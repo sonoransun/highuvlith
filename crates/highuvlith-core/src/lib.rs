@@ -65,6 +65,7 @@ pub mod deep_xray;
 pub mod double_patterning;
 pub mod dsa;
 pub mod error;
+pub mod ghost;
 pub mod grayscale;
 pub mod ilt;
 pub mod interference;

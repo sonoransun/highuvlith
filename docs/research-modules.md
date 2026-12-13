@@ -163,6 +163,17 @@ Representative low-k₁ case (validated on a textbook **Abbe reference model** i
 <figcaption><strong>Why pitch splitting works.</strong> One dry ArF exposure of a 76 nm pitch (k<sub>1</sub> = 0.18) has no modulation, but each LELE exposure carries every other line at 152 nm pitch; each is thresholded at the dose that prints 38 nm lines (dashed) and the two printed patterns are united (bottom) — the page's LELE example. Default 2 % flare; perfect overlay. <em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (constant-threshold resist, no etch).</em></figcaption>
 </figure>
 
+The same split as a process sequence: each exposure is engine output printed by its own constant threshold, a 3 nm overlay error on the second exposure walks the pitch by 6 nm while the widths stay fixed, and the hard-mask etch, strips and final transfer are drawn as a schematic, since no etch is modelled.
+
+<!-- lele-sequence -> research-modules.md -->
+<figure markdown="span">
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/lele-sequence-still-light.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/lele-sequence-anim-light.png#gh-light-mode-only" alt="Animation of litho-etch-litho-etch for 38 nm lines at 76 nm pitch, dry ArF: exposure 1 and its printed resist lines, a schematic hard-mask etch, exposure 2 one pitch over with a 3 nm overlay error, and a schematic etch of the union whose pitch alternates 73 and 79 nm." data-huv-still="assets/images/sim/anim/lele-sequence-still-light.png"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/lele-sequence-still-dark.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/lele-sequence-anim-dark.png#gh-dark-mode-only" alt="Animation of litho-etch-litho-etch for 38 nm lines at 76 nm pitch, dry ArF: exposure 1 and its printed resist lines, a schematic hard-mask etch, exposure 2 one pitch over with a 3 nm overlay error, and a schematic etch of the union whose pitch alternates 73 and 79 nm." data-huv-still="assets/images/sim/anim/lele-sequence-still-dark.png"></picture>
+
+<figcaption><strong>Litho-etch-litho-etch, step by step.</strong> 38 nm lines at 76 nm pitch (k<sub>1</sub> = 0.18, unprintable in one dry ArF exposure) split into two 152 nm-pitch exposures (ArF, NA 0.93, σ 0.8): each aerial image is engine output and is printed by a constant threshold set to print 38 nm lines; a 3 nm overlay error on exposure 2 leaves the widths unchanged and walks the pitch by 6 nm (73/79 nm) — the engine's printed union. The hard-mask etch, the strips and the final etch are a schematic, not computed. <em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (two engine exposures, constant-threshold resist) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
+</figure>
+
 **SADP / SAQP** (self-aligned double / quadruple patterning) — a **geometric** model on a periodic 1D `LinePattern`: `spacer_process` replaces every mandrel $[x_0, x_1]$ by the sidewall spacers $[x_0 - t, x_0]$ and $[x_1, x_1 + t]$ (conformal deposition, spacer etch, mandrel pull) and fails if spacers of neighbouring mandrels merge. `sadp` applies it once, `saqp` twice (the first spacers become the second mandrels); in the spacer-is-dielectric tone the final lines are the gaps between spacers. Outputs: line CDs, spaces, centre-to-centre pitches, pitch walk (max − min pitch), CD range.
 
 ```math
@@ -224,7 +235,7 @@ Monte-Carlo LER/LWR estimate. The photon statistics are exact (Implemented in th
 1. **Photon shot noise** — per-pixel Poisson sampling of the photon count (Gaussian approximation above 1000 photons), normalized back to intensity. The density is the *incident* one by default; `StochasticParams::with_resist_absorption(thickness_nm, absorption_per_um)` (or `with_absorbed_fraction`) rescales it to the absorbed density with Beer–Lambert.
 2. **Shot-to-shot dose jitter** — per-realization dose factor drawn from a **Gamma distribution** with mean 1 and rms `dose_jitter_rms` (Gamma(k, 1/k), k = 1/rms²), the textbook SASE pulse-energy statistic. `StochasticParams::from_source` pulls this **directly from the source model** via `LithographySource::shot_to_shot_rms()` — e.g. the BELLA-target LPA-FEL reports 3 % — and applies the single-pulse rms to the whole exposure (exact for single-shot exposures, conservative otherwise); `from_source_multi_pulse(source, N)` divides it by √N for an exposure integrating N pulses (e.g. the `pulses_per_point` of the throughput model). Because the print threshold is an absolute dose criterion, a hot/cold pulse shifts the printed edge; the jitter measurably raises LWR.
 
-**Why 🔶.** The "LER" is the spread of threshold crossings on one row of the noisy aerial image across realizations, not roughness measured along an edge; there is no resist chemistry, secondary-electron or acid-diffusion blur inside the loop, so the result is the photon-noise floor at the chosen pixel size. A third channel, **acid diffusion noise** (`apply_acid_noise` — Gaussian perturbation of the PAC field with an empirical scale), exists as a standalone tested function but is **not wired into the `compute_ler_lwr` loop**. Photon counting is one-photon: N-photon absorption of entangled sources is not modeled.
+**Why 🔶.** The "LER" is the spread of threshold crossings on one row of the noisy aerial image across realizations, not roughness measured along an edge; there is no resist chemistry, secondary-electron or acid-diffusion blur inside the loop, so the result is the photon-noise floor at the chosen pixel size. A third channel, **acid diffusion noise** (`apply_acid_noise` — Gaussian perturbation of the PAC field with an empirical scale), exists as a standalone tested function but is **not wired into the `compute_ler_lwr` loop**. Photon counting is one-photon: N-photon absorption of entangled sources is not modeled. Electron counting is not in this module either: the sub-Poissonian dose of a heralded electron-beam writer, its Fano factor and the shot-noise edge roughness of a Poisson and a counted exposure are computed by the separate [heralded ghost lithography](processes/ghost-lithography.md) process (`ghost.rs`, 🧪) with its own seeded Monte Carlo. `stochastic.rs` is unchanged by it, and neither module calls the other.
 
 **Photon density** is derived from wavelength through the trait: at 157 nm, 1 mJ/cm² carries
 
@@ -313,6 +324,8 @@ The flux budget (`FluxBudget`) comes from the entangled-photon source's document
 
 No entangled sub-Rayleigh pattern has been recorded in a material. The two-photon demonstration of D'Angelo, Chekhova and Shih (*Phys. Rev. Lett.* **87**, 013602 (2001)) used coincidence detection.
 
+**The other entanglement route is not in this module.** Entangled electron–photon pairs — a fast electron and the photon it emits, reported entangled in position and momentum in December 2026 — belong to the [heralded ghost lithography](processes/ghost-lithography.md) process (`ghost.rs`, 🧪), where a detected photon gates and counts the electrons of an assumed electron-beam writer. That process has no N-photon absorption, makes no λ/N claim, forms no projection image and does not use `quantum.rs`; the experiment and its sources are on that page.
+
 <details markdown="1">
 <summary>Validation — 9 tests</summary>
 
@@ -363,7 +376,7 @@ the period of the difference of the two reciprocal vectors. `test_moire_period_f
 - Every module above inherits the engine's approximations: scalar or vector Hopkins imaging of a thin mask, no mask 3-D; the "resist" of ILT, OPC, SRAF and LELE is a constant threshold on the aerial image.
 - ILT returns a continuous pixel mask with no mask-rule check or polygon extraction; fragment OPC corrects rectangles and rectilinear polygons only; SRAF places assists for parallel lines and isolated contacts only.
 - SADP/SAQP is geometry without deposition or etch physics; DSA is analytic, not SCFT, and its defect index is an uncalibrated heuristic.
-- The stochastic LER is the photon-noise floor on one image row; acid-diffusion noise exists but is not in the loop.
+- The stochastic LER is the photon-noise floor on one image row; acid-diffusion noise exists but is not in the loop. Electron counting statistics (a Poisson or a counted, sub-Poissonian electron dose) are not here: they belong to the theoretical [heralded ghost lithography](processes/ghost-lithography.md) process.
 - Ptychography is fully coherent and noise-free with no position refinement; the quantum module's N00N limit presumes undemonstrated state preparation; MNSL's emission map is a heuristic, not a solution of Maxwell's equations.
 - None of the nine modules is exposed in the desktop GUI; use the Python API and, where a `method` exists, the CLI `optimize` command.
 
@@ -374,4 +387,4 @@ the period of the difference of the two reciprocal vectors. `test_moire_period_f
 3. B. Dayan et al., "Two photon absorption and coherent control with broadband down-converted light," *Phys. Rev. Lett.* **94**, 043602 (2005).
 4. L. Leibler, "Theory of microphase separation in block copolymers," *Macromolecules* **13**, 1602 (1980).
 
-**Read next:** [Architecture](architecture.md) · related: [Capability matrix](capability-matrix.md) · [Processes](processes/index.md) · [Roadmap](roadmap.md) · [The stochastic frontier](future/stochastic-frontier.md) · [Alternatives to projection](future/alternative-patterning.md) · [Python API](python-api.md)
+**Read next:** [Architecture](architecture.md) · related: [Capability matrix](capability-matrix.md) · [Processes](processes/index.md) · [Heralded ghost lithography](processes/ghost-lithography.md) · [Roadmap](roadmap.md) · [The stochastic frontier](future/stochastic-frontier.md) · [Alternatives to projection](future/alternative-patterning.md) · [Python API](python-api.md)

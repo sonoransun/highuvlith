@@ -117,6 +117,17 @@ The worked numbers the tests pin, for the default scene (2.5 GeV / 1.5 T / 200 m
 | none | **20.8** (top 62 kJ/cm³: damaged) | 62 kJ/cm³ | **605 s** | 6.0 → 8.7 keV |
 | 20 µm Al | **2.86** | 8.6 kJ/cm³ | **996 s** (55 mA·h) | rises further with filtering |
 
+The same filtered scene as an exposure in time: the absorbed dose grows linearly over the scan, the clearing-dose contour descends until it reaches the substrate at 996 s, and the engine's threshold development opens the columns. The electroforming and strip that close the sequence are a schematic; the engine stops at the developed resist.
+
+<!-- liga-exposure-sequence -> processes/liga-deep-xray.md -->
+<figure markdown="span">
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/liga-exposure-sequence-still-light.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/liga-exposure-sequence-anim-light.png#gh-light-mode-only" alt="Animation of a LIGA exposure of 500 micrometre PMMA through 100 micrometre lines: the filtered depth dose, the dose building up over the 996 s scan as the clearing-dose contour descends to the substrate, the developed openings, then a labelled schematic electroforming and strip." data-huv-still="../assets/images/sim/anim/liga-exposure-sequence-still-light.png"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/liga-exposure-sequence-still-dark.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/liga-exposure-sequence-anim-dark.png#gh-dark-mode-only" alt="Animation of a LIGA exposure of 500 micrometre PMMA through 100 micrometre lines: the filtered depth dose, the dose building up over the 996 s scan as the clearing-dose contour descends to the substrate, the developed openings, then a labelled schematic electroforming and strip." data-huv-still="../assets/images/sim/anim/liga-exposure-sequence-still-dark.png"></picture>
+
+<figcaption><strong>LIGA from exposure to developed PMMA.</strong> A 2.5 GeV / 1.5 T bending magnet at 15 m, 50 mm vertical scan, 20 µm Al filter, 20 µm Au absorbers on 2 µm Ti: (a) the depth dose (top 8.6 kJ/cm³, below the 20 kJ/cm³ ceiling; 996 s to put 3 kJ/cm³ at the bottom of 500 µm); (b) the dose accumulating over the scan — the engine's absolute dose scaled by t/T — and the clearing-dose contour descending; (c) the engine's threshold-developed depth (a threshold, not development kinetics; lateral dose pixel-averaged at 3.1 µm); (d, e) electroforming and strip are a schematic, not computed. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber; pixel-averaged here) · Etch and pattern transfer 🗺️ (electroforming and strip schematic).</em></figcaption>
+</figure>
+
 ### Proximity diffraction
 
 Per energy bin the mask is a thin complex screen, $t_j(x,y) = m + (1-m) a_j$ with the open fraction $m$ and the Au absorber transmission

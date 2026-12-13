@@ -134,7 +134,7 @@ The frontends apply the rule automatically:
 |---|---|
 | Python `simulate_line_space`, `simulate_contact_hole`, `sweep_focus` | pick `mask.commensurate_grid(grid_size, pixel_nm)`; the returned config records `pixel_nm` (used), `pixel_nm_requested`, `field_nm`, `periods_in_field` |
 | Python `SimulationEngine`, `BatchSimulator` | run on the grid given (or the 512 × 1 nm default), but emit a `UserWarning` quoting the fix when it is incommensurate |
-| CLI (`simulate`, `sweep`, `deep` volumetric/LIGA) | `[grid] commensurate = true` (default) adjusts `pixel_nm` and prints a `note:` line; `false` keeps the configured pixel |
+| CLI (`simulate`, `sweep`, `deep` volumetric/LIGA/ghost) | `[grid] commensurate = true` (default) adjusts `pixel_nm` and prints a `note:` line; `false` keeps the configured pixel |
 
 <details markdown="1">
 <summary>History — the v1 incommensurate-grid bug and how it was fixed</summary>

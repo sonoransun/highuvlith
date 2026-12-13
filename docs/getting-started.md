@@ -260,7 +260,7 @@ of them headlessly.
 |---|---|
 | [`01_quickstart_aerial.ipynb`](../examples/notebooks/01_quickstart_aerial.ipynb) | The one-liner, the explicit engine on a commensurate grid, through-focus imaging, a dose-aware process window and a 2-D resist profile |
 | [`02_source_gallery.ipynb`](../examples/notebooks/02_source_gallery.ipynb) | Every preset of the fourteen source families: spectra, pupil fills, the same pattern through each, the per-family status |
-| [`03_deep_litho.ipynb`](../examples/notebooks/03_deep_litho.ipynb) | LIGA depth dose and exposure time, the Fresnel edge, an X-ray tube as LIGA source, interference lattices, volumetric exposure and level-set development |
+| [`03_deep_litho.ipynb`](../examples/notebooks/03_deep_litho.ipynb) | LIGA depth dose and exposure time, the Fresnel edge, an X-ray tube as LIGA source, interference lattices, volumetric exposure and level-set development, heralded ghost lithography (🧪) |
 | [`04_imaging_physics.ipynb`](../examples/notebooks/04_imaging_physics.ipynb) | Partial coherence, off-axis illumination and depth of focus, vector TE/TM imaging, immersion, broadband HHG imaging, EUV NA 0.33 against 0.55 |
 | [`05_source_physics.ipynb`](../examples/notebooks/05_source_physics.ipynb) | The power-versus-wavelength landscape, derived quantities, dose-limited throughput, parameter sensitivities, the honest gaps, photon shot noise |
 | [`06_process_and_optimization.ipynb`](../examples/notebooks/06_process_and_optimization.ipynb) | Dose-aware process windows, ILT, OPC, SRAFs, level-set against fast-marching development, Talbot and EUV interference lithography |

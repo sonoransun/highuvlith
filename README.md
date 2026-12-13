@@ -19,11 +19,11 @@
 
 ## What it is
 
-highuvlith is a Rust physics engine that images a mask through partially coherent projection optics — refractive, immersion, EUV mirrors, Schwarzschild or zone plate — from the mercury g-line to hard X-rays. It has four front ends: a Python package, a TOML-driven command line, an egui desktop app and six Jupyter notebooks, all running the same engine. The aerial image is carried into resist and development models, process-window analysis, stochastics and mask optimization, with deep-layer modules for LIGA, volumetric exposure, grayscale, interference and Talbot lithography.
+highuvlith is a Rust physics engine that images a mask through partially coherent projection optics — refractive, immersion, EUV mirrors, Schwarzschild or zone plate — from the mercury g-line to hard X-rays. It has four front ends: a Python package, a TOML-driven command line, an egui desktop app and six Jupyter notebooks, all running the same engine. The aerial image is carried into resist and development models, process-window analysis, stochastics and mask optimization, with deep-layer modules for LIGA, volumetric exposure, grayscale, interference and Talbot lithography, and a theoretical (🧪) projection of heralded electron–photon ghost lithography, for which no writer exists.
 
 <!-- huv-legend:start -->
 <!-- huv-table: stack -->
-| ✅ Implemented · 44 | 🔶 Simplified · 23 | 🧪 Theoretical · 7 | 🗺️ Planned · 1 |
+| ✅ Implemented · 44 | 🔶 Simplified · 23 | 🧪 Theoretical · 8 | 🗺️ Planned · 2 |
 |---|---|---|---|
 | Computed by code, covered by tests, physics validated against analytical results | Runs end-to-end but with documented approximations or reduced dimensionality; the assumption is stated inline wherever the capability is described | Parameterized and runnable, but models speculative physics; outputs are research projections, not validated engineering | Not in code; roadmap only. Never described in prose as if it runs |
 <!-- huv-legend:end -->
@@ -77,6 +77,15 @@ Inverse lithography of a contact array with the exact adjoint gradient (ILT ✅)
 </picture>
 
 *Through focus: conventional σ 0.7 against an x-dipole, 90 nm lines at 180 nm pitch (through-focus imaging ✅). A still frame is on the [getting-started page](docs/getting-started.md).*
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-dark.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-anim-dark.gif">
+  <img alt="Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip." width="800" src="docs/assets/images/sim/anim/photon-to-pattern-anim-light.gif">
+</picture>
+
+*From photon to pattern: one exposure from pupil fill to developed resist, every stage computed by the engine with the grade chip of its model on each frame. The etch and strip at the end are a labelled schematic, because etch and pattern transfer is 🗺️ Planned. Walkthrough on the [pipeline page](docs/pipeline.md#from-photon-to-pattern).*
 
 ## Quick start
 
@@ -368,6 +377,7 @@ $B simulate --config examples/sim_lpp_sn.toml --output euv.png  # 13.5 nm Sn LPP
 $B deep --config examples/liga.toml --output liga.png           # LIGA with an Al filter
 $B deep --config examples/volumetric.toml --output profile.png  # bake + level-set develop
 $B deep --config examples/talbot.toml --output talbot.png       # achromatic Talbot
+$B deep --config examples/ghost.toml                            # heralded ghost lithography (theoretical)
 $B optimize --config examples/optimize_opc.toml                 # fragment OPC
 $B throughput --config examples/sim_lpp_sn.toml                 # dose-limited wafers/hour
 $B sources                                                      # every preset, with badges
@@ -394,11 +404,11 @@ Grades are copied row by row from the [capability matrix](docs/capability-matrix
 | Masks and metrics | exact thin-mask spectrum ✅ · commensurate periodic grids ✅ · antialiased rasterization ✅ · CD / ILS / NILS / MEEF ✅ · mask model and types 🔶 · process window / ED analysis 🔶 | ✅ Implemented · 🔶 Simplified |
 | Sources | VUV excimer ✅ (🧪 Ar₂ preset) · DUV/UV heritage ✅ (🔶 representative parameters) · Sn laser-produced plasma ✅ (🔶 CE defaults, étendue; 🧪 Gd/Tb power) · synchrotron ✅ (🔶 coherence bound) · XFEL ✅ (🧪 CW-SC and ERL presets) · high-harmonic generation ✅ (🔶 harmonic intensities) · soft-X-ray laser ✅ (🔶 assumed splits, no gain) · machine-parameter physics layer ✅ · X-ray tube 🔶 (✅ lines, edges, Duane–Hunt, Be window) · discharge plasma 🔶 · LPA-FEL 🔶 · dose-limited throughput 🔶 · inverse Compton 🧪 · betatron 🧪 · SSMB 🧪 · Smith–Purcell 🧪 · entangled-photon 🧪 | ✅ Implemented · 🔶 Simplified · 🧪 Theoretical |
 | Resist | anisotropic Gaussian bake ✅ · 3D development by fast marching ✅ · 3D development by level set ✅ (🔶 first-order front) · 2D Dill exposure 🔶 · 2D Mack development 🔶 · chemically amplified bake 🔶 · volumetric exposure 🔶 · grayscale 🔶 | ✅ Implemented · 🔶 Simplified |
-| Deep layers | LIGA depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber) · multi-beam interference / two-photon ✅ (🔶 two-photon, scalar absorption) · Talbot / DTL / ATL 🔶 · two-grating EUV interference 🔶 | ✅ Implemented · 🔶 Simplified |
+| Deep layers | LIGA depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber) · multi-beam interference / two-photon ✅ (🔶 two-photon, scalar absorption) · Talbot / DTL / ATL 🔶 · two-grating EUV interference 🔶 · heralded ghost lithography (electron–photon pairs) 🧪 | ✅ Implemented · 🔶 Simplified · 🧪 Theoretical |
 | Optimization and stochastics | ILT mask optimization ✅ · OPC ✅ · photon shot noise ✅ · dose jitter ✅ · SRAF insertion 🔶 · multiple patterning (LELE, SADP, SAQP) 🔶 · DSA 🔶 · LER/LWR Monte Carlo 🔶 | ✅ Implemented · 🔶 Simplified |
 | Materials | CXRO/Henke optical constants ✅ · NIST X-ray attenuation ✅ · EUV/BEUV multilayer mirrors ✅ · thin-film transfer matrix ✅ · materials database 🔶 | ✅ Implemented · 🔶 Simplified |
 | Research | ptychography (ePIE) 🔶 · quantum lithography (N-photon / N00N) 🧪 · MNSL moiré nanosphere emission 🧪 | 🔶 Simplified · 🧪 Theoretical |
-| Roadmap | GPU compute backend 🗺️; depth-resolved vector imaging in the resist stack, a Jones-pupil lens model, the anamorphic High-NA mask side, a stochastic resist Monte Carlo and resist models inside OPC/ILT are listed in [docs/roadmap.md](docs/roadmap.md); rigorous mask 3D (EMF) is an explicit non-goal | 🗺️ Planned |
+| Roadmap | GPU compute backend 🗺️; etch and pattern transfer 🗺️ (the engine stops at the developed resist); depth-resolved vector imaging in the resist stack, a Jones-pupil lens model, the anamorphic High-NA mask side, a stochastic resist Monte Carlo and resist models inside OPC/ILT are listed in [docs/roadmap.md](docs/roadmap.md); rigorous mask 3D (EMF) is an explicit non-goal | 🗺️ Planned |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/process-pipeline-strip-dark.png">
@@ -467,7 +477,7 @@ All physics lives in one Rust crate, `highuvlith-core`; the Python package (PyO3
 <td align="center" valign="top" width="33%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/future/readiness-matrix-dark.svg">
-  <img alt="31 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 10 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today." width="300" src="docs/assets/images/future/readiness-matrix-light.svg">
+  <img alt="34 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 13 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today." width="300" src="docs/assets/images/future/readiness-matrix-light.svg">
 </picture>
 
 <a href="https://sonoransun.github.io/highuvlith/future/"><b>The Future</b></a> — High-NA, beyond EUV, accelerator sources, stochastics and exotic ideas, each with its readiness and its model grade.
@@ -479,7 +489,7 @@ All physics lives in one Rust crate, `highuvlith-core`; the Python package (PyO3
 |---|---|
 | Simulator | [Simulator index](https://sonoransun.github.io/highuvlith/simulator/) · [Getting started](https://sonoransun.github.io/highuvlith/getting-started/) · [Simulation pipeline](https://sonoransun.github.io/highuvlith/pipeline/) · [Optical systems](https://sonoransun.github.io/highuvlith/optics/) · [Vector imaging](https://sonoransun.github.io/highuvlith/vector-imaging/) · [Masks](https://sonoransun.github.io/highuvlith/masks/) · [Metrics and process window](https://sonoransun.github.io/highuvlith/metrics-and-process-window/) · [Materials](https://sonoransun.github.io/highuvlith/materials/) · [Research modules](https://sonoransun.github.io/highuvlith/research-modules/) · [Architecture](https://sonoransun.github.io/highuvlith/architecture/) |
 | Sources | [Overview](https://sonoransun.github.io/highuvlith/sources/) · [DUV/UV heritage](https://sonoransun.github.io/highuvlith/sources/duv-heritage/) · [VUV excimer](https://sonoransun.github.io/highuvlith/sources/vuv-excimer/) · [Laser-produced plasma](https://sonoransun.github.io/highuvlith/sources/lpp/) · [Discharge-produced plasma](https://sonoransun.github.io/highuvlith/sources/dpp/) · [Synchrotron](https://sonoransun.github.io/highuvlith/sources/synchrotron/) · [XFEL](https://sonoransun.github.io/highuvlith/sources/xfel/) · [LPA-FEL](https://sonoransun.github.io/highuvlith/sources/lpa-fel/) · [SSMB](https://sonoransun.github.io/highuvlith/sources/ssmb/) · [Inverse Compton](https://sonoransun.github.io/highuvlith/sources/inverse-compton/) · [Smith–Purcell](https://sonoransun.github.io/highuvlith/sources/smith-purcell/) · [High-harmonic generation](https://sonoransun.github.io/highuvlith/sources/hhg/) · [Soft X-ray laser](https://sonoransun.github.io/highuvlith/sources/soft-xray-laser/) · [X-ray tube](https://sonoransun.github.io/highuvlith/sources/xray-tube/) · [Betatron](https://sonoransun.github.io/highuvlith/sources/betatron/) · [Entangled photons](https://sonoransun.github.io/highuvlith/sources/entangled-photon/) |
-| Processes | [Overview](https://sonoransun.github.io/highuvlith/processes/) · [Thin film](https://sonoransun.github.io/highuvlith/processes/thin-film/) · [Resist models](https://sonoransun.github.io/highuvlith/processes/resist-models/) · [Volumetric exposure](https://sonoransun.github.io/highuvlith/processes/volumetric-exposure/) · [LIGA deep X-ray](https://sonoransun.github.io/highuvlith/processes/liga-deep-xray/) · [Grayscale](https://sonoransun.github.io/highuvlith/processes/grayscale/) · [Interference and two-photon](https://sonoransun.github.io/highuvlith/processes/interference-volumetric/) · [Talbot lithography](https://sonoransun.github.io/highuvlith/processes/talbot/) |
+| Processes | [Overview](https://sonoransun.github.io/highuvlith/processes/) · [Thin film](https://sonoransun.github.io/highuvlith/processes/thin-film/) · [Resist models](https://sonoransun.github.io/highuvlith/processes/resist-models/) · [Volumetric exposure](https://sonoransun.github.io/highuvlith/processes/volumetric-exposure/) · [LIGA deep X-ray](https://sonoransun.github.io/highuvlith/processes/liga-deep-xray/) · [Grayscale](https://sonoransun.github.io/highuvlith/processes/grayscale/) · [Interference and two-photon](https://sonoransun.github.io/highuvlith/processes/interference-volumetric/) · [Talbot lithography](https://sonoransun.github.io/highuvlith/processes/talbot/) · [Heralded ghost lithography](https://sonoransun.github.io/highuvlith/processes/ghost-lithography/) |
 | Reference | [Reference index](https://sonoransun.github.io/highuvlith/reference/) · [Capability matrix](https://sonoransun.github.io/highuvlith/capability-matrix/) · [TOML configuration](https://sonoransun.github.io/highuvlith/configuration/) · [CLI](https://sonoransun.github.io/highuvlith/cli/) · [GUI](https://sonoransun.github.io/highuvlith/gui/) · [Python API](https://sonoransun.github.io/highuvlith/python-api/) |
 | Develop and try | [Extending highuvlith](https://sonoransun.github.io/highuvlith/extending/) · [Roadmap](https://sonoransun.github.io/highuvlith/roadmap/) · [Playground](https://sonoransun.github.io/highuvlith/playground/) (in-browser calculators: teaching toys, not the engine) · [Contributing](CONTRIBUTING.md) |
 

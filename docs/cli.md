@@ -25,7 +25,7 @@ description: "The highuvlith command line: seven subcommands over TOML configs, 
 |---|---|---|
 | image one condition and read contrast, CD and NILS | `highuvlith simulate --config examples/sim.toml` | [`simulate`](#simulate) |
 | sweep dose × focus into a process window | `highuvlith sweep --config examples/sim_arf.toml --dose-range 20,40,5` | [`sweep`](#sweep) |
-| run a deep-layer process (LIGA, grayscale, interference, volumetric, Talbot) | `highuvlith deep --config examples/liga.toml` | [`deep`](#deep) |
+| run a deep-layer process (LIGA, grayscale, interference, volumetric, Talbot) or the theoretical ghost-lithography projection | `highuvlith deep --config examples/liga.toml` | [`deep`](#deep) |
 | optimize a mask or lay out spacers | `highuvlith optimize --config examples/optimize_ilt.toml` | [`optimize`](#optimize) |
 | estimate wafers per hour for a source | `highuvlith throughput --config examples/sim_lpp_sn.toml` | [`throughput`](#throughput) |
 | list every source preset with its grade | `highuvlith sources` | [`sources`](#sources) |
@@ -41,7 +41,7 @@ description: "The highuvlith command line: seven subcommands over TOML configs, 
 |---|---|---|---|---|---|
 | [`simulate`](#simulate) | config | aerial image, contrast, printed CD and NILS at one dose/focus | ✅ Implemented imaging; source/optics grades per family | [`simulate_line_space`](python-api.md#high-level-functions), [`compute_aerial_image`](python-api.md#imaging-engine) | Aerial image tab |
 | [`sweep`](#sweep) | config | dose × focus matrix, Bossung data, exposure-defocus (ED) window | 🔶 Simplified constant-threshold resist | [`process_window`](python-api.md#process-window-and-ed-analysis), `BatchSimulator` | Process window tab |
-| [`deep`](#deep) | config with `[deep]` | LIGA, grayscale, interference, volumetric, Talbot | grade per mode (table below) | [`simulate_liga`](python-api-modules.md#liga-x-ray-materials-and-multilayers), [`simulate_grayscale`, `simulate_volumetric`](python-api-modules.md#volumetric-development-and-bake), [`simulate_interference`, `simulate_talbot`](python-api-modules.md#interference-talbot-and-euv-il) | Volume viewer, LIGA depth dose tabs |
+| [`deep`](#deep) | config with `[deep]` | LIGA, grayscale, interference, volumetric, Talbot, ghost lithography | grade per mode (table below) | [`simulate_liga`](python-api-modules.md#liga-x-ray-materials-and-multilayers), [`simulate_grayscale`, `simulate_volumetric`](python-api-modules.md#volumetric-development-and-bake), [`simulate_interference`, `simulate_talbot`](python-api-modules.md#interference-talbot-and-euv-il), [`simulate_ghost_lithography`](python-api-modules.md#heralded-ghost-lithography) | Volume viewer, LIGA depth dose tabs |
 | [`optimize`](#optimize) | config with `[optimize]` | ILT, fragment OPC, SRAF insertion, SADP / SAQP geometry | ILT ✅, OPC ✅, SRAF 🔶, SADP/SAQP 🔶 | [`optimize_ilt`, `fragment_opc`, `insert_srafs`, `sadp`, `saqp`](python-api.md#optimization-and-patterning) | not in the GUI |
 | [`throughput`](#throughput) | config | dose-limited wafers per hour, photons per feature | 🔶 Simplified illustrative scanner presets | [`wafer_throughput`](python-api-modules.md#sources-landscape-and-throughput) | not in the GUI |
 | [`sources`](#sources) | flags | every source family / preset with derived physics | grade per preset | [`source_landscape()`](python-api-modules.md#sources-landscape-and-throughput) | Source tab |
@@ -89,7 +89,7 @@ Error: [source] type = "lpp" does not use 1 of the given keys:
 keys read by [source] type = "lpp": type, fuel, preset, drive_laser, ...
 ```
 
-**Notes and warnings** (stderr, the run continues): the commensurate auto-grid (`note: pixel 2 nm -> 1.875000 nm so the 240.000 nm field holds 4 whole periods ...`; turn off with `[grid] commensurate = false`), tables the command ignores (`note: [optics] is not read by deep mode "grayscale"`; `simulate` / `sweep` likewise note a `[deep]`, `[optimize]` or `[throughput]` table), dark-field imaging, a pixel too coarse for the pupil band, and LIGA pixels coarser than the Fresnel scale.
+**Notes and warnings** (stderr, the run continues): the commensurate auto-grid (`note: pixel 2 nm -> 1.875000 nm so the 240.000 nm field holds 4 whole periods ...`; turn off with `[grid] commensurate = false`), tables the command ignores (`note: [optics] is not read by deep mode "grayscale"`; `simulate` / `sweep` likewise note a `[deep]`, `[optimize]` or `[throughput]` table), dark-field imaging, a pixel too coarse for the pupil band, LIGA pixels coarser than the Fresnel scale, and a ghost design without a measurable edge. A ghost `resist_blur_nm` finer than the `[grid]` pixel is an error, not a warning: the Monte Carlo bins the electrons per pixel.
 
 ---
 
@@ -260,7 +260,7 @@ See also: Python [`process_window`](python-api.md#process-window-and-ed-analysis
 
 ## `deep`
 
-Deep-layer / 3D process modes, selected by `[deep] mode`. Each mode reads only the tables it needs and notes the ones it ignores; keys are documented per mode in [Configuration → `[deep]`](./configuration.md#deep).
+Deep-layer / 3D process modes and one research projection (`ghost`), selected by `[deep] mode`. Each mode reads only the tables it needs and notes the ones it ignores; keys are documented per mode in [Configuration → `[deep]`](./configuration.md#deep).
 
 ```text
 highuvlith deep --config <FILE> [--output <FILE>]
@@ -275,6 +275,7 @@ highuvlith deep --config <FILE> [--output <FILE>]
 | `interference` | ✅ Implemented (🔶 two-photon, scalar absorption) | `examples/interference.toml` | mid-depth PAC slice | [Interference](./processes/interference-volumetric.md) |
 | `volumetric` | 🔶 Simplified chain | `examples/volumetric.toml` | x–z developed profile (or the mid-depth latent slice with `develop = "threshold"`) | [Volumetric](./processes/volumetric-exposure.md) |
 | `talbot` | 🔶 Simplified | `examples/talbot.toml` | carpet (x–z) or printed image | [Talbot](./processes/talbot.md) |
+| `ghost` | 🧪 Theoretical | `examples/ghost.toml` | one Monte Carlo field of the writer's deposited dose | [Ghost lithography](./processes/ghost-lithography.md) |
 
 The LIGA spectrum comes from one source, in this precedence: `[deep] flux_density` → `[deep] critical_energy_kev` → the `[source]` table (absolute, with an exposure time, when `source_distance_m` is given) — the full rule is on the [LIGA page](./processes/liga-deep-xray.md). The volumetric defaults the CLI applies when `[deep]` omits them (bake, resist thickness) are stated once, beside the Python and GUI defaults, in [Reference → Defaults by front end](reference/index.md#defaults-by-front-end); `examples/volumetric.toml` sets its own thickness and bake, so its output does not depend on them.
 
@@ -294,6 +295,39 @@ Talbot (atl):
   Fill fraction:     0.445  (m < 0.50, 50 nm resist)
 ```
 
+The `ghost` mode is a research projection (🧪): the pair correlations and ghost imaging were demonstrated in an electron microscope, but no such writer exists and nothing has been written with heralded electrons — the `membrane` and `chip_probe` writers are assumed design points — and the summary says so on its first and last lines. For the example, counting is worth less than a factor of two in dose even in the best case (100 µC/cm² counted has the primary-counting noise of 138 µC/cm² of Poisson exposure; a random energy deposit per primary dilutes it further), at 11 fA of delivered current, and the addressed writer's time includes the wait for the slowest pixel of each field. It prints each Monte Carlo result beside the closed form it should approach; what the closed forms assume, and how far the Monte Carlo scatters, is on [Configuration → mode: ghost](./configuration.md#mode-ghost).
+
+**stderr** (`highuvlith deep --config examples/ghost.toml`):
+
+```text
+Deep mode: Ghost
+Heralded ghost lithography (🧪 theoretical; preset membrane, architecture addressed):
+  Baseline:          an ASSUMED membrane writer (design points for the pair source, the herald chain and the column, not a machine)
+  Electrons:         200.0 keV (λ_e = 2.508 pm), 1000 pA at the emitter
+  Photons:           550.0 nm (2.254 eV), pair probability 7.100e-5 per electron
+  Δx_− (position):   207.2 nm rms of x_e − x_γ in the emitter plane
+  Δk_+ (momentum):   0.5011 rad/µm rms of k_e + k_γ (k_e × 0.2000 µrad)
+  Variance product:  0.01078 = Δx_−²·Δk_+²; every separable state has ≥ 1 — below the bound (assumed widths at the scalar-Airy reference, a convention and not a limit; not a measurement)
+  Mask:              line/space 16 nm / 32 nm (Vertical), bright field, binary; open fraction 0.500
+  Grid:              64×64, pixel = 1.0000 nm (field 64.0 nm, periodic)
+  Address blur:      1.440 nm rms at the wafer (Δx_− / demagnification and the column blur in quadrature)
+  Field:             1.000 µm diameter at the wafer, 30147 resolvable spots
+  Herald rate:       1.994e5 /s (1.995e5 gates/s, gate duty 1.995e-5)
+  Delivery prob.:    0.3455 partner electrons per gate
+  Accidentals/gate:  2.996e-3
+  Background:        0.902 % of the delivered electrons (not heralded partners: a uniform background that carries no pattern)
+  Fano factor:       0.6576 for a fixed number of gates (Poisson = 1); 0.6561 per clear address pixel (the stray electrons spread over the field and reach a pixel as a Poisson background)
+  Delivered current: 0.01114 pA
+  Image contrast:    1.0000 ideal, 0.9910 with the background
+  Exposure:          100 µC/cm² = 6.242 electrons/nm² (6.242 per address pixel); resist blur 3 nm, threshold 0.5, 128 Monte Carlo fields, seed 2026
+  LER 3σ (Poisson):  0.673 nm Monte Carlo, 0.666 nm closed form (isolated edge)
+  LER 3σ (writer):   0.567 nm Monte Carlo, 0.566 nm closed form (isolated edge, counted dose)
+  Noise variance:    writer / Poisson = 0.6797 Monte Carlo, 0.7226 closed form
+  Dose equivalent:   138.4 µC/cm² of Poisson exposure has this dose noise (closed form; requested dose / noise-variance ratio; a best case: primaries counted, identical energy deposits)
+  Write time:        226.3 s per µm² of exposed resist at this open fraction (including × 2.510 for the wait for the slowest pixel); a 300 mm wafer area 2.588e5 years at the current delivered with every herald accepted (charge / current × the slowest-pixel wait of a fully open field, no other overheads)
+note: theoretical projection — the pair correlations and ghost imaging were demonstrated in an electron microscope (Preimesberger et al., Nature Physics 2026), but no such writer exists: the gated writer is an extrapolation
+```
+
 <details markdown="1">
 <summary>JSON keys of `deep` — per mode</summary>
 
@@ -304,8 +338,46 @@ Talbot (atl):
 | `interference` | `fringe_period_nm`, `pac_min`, `pac_max`, `fill_fraction`, `fill_threshold` (+ `preset`, `wavelength_nm`, `n_medium`, `half_angle_deg`, `dose_scale`, `dill_c`, `two_photon`) |
 | `volumetric` | `cd_top_nm`, `cd_mid_nm`, `cd_bottom_nm`, `sidewall_angle_deg`, `developed`, `develop_threshold`, `car_neutralized_total` (+ `source_type`, `wavelength_nm`, `dose_mj_cm2`, `dose_steps`, `n_defocus_planes`, `nz`, `resist_thickness_nm`, `peb`, `develop`, `dev_time_s`) |
 | `talbot` | `talbot_length_nm`, `talbot_length_exact_nm`, `achromatic_distance_nm`, `printed_period_nm`, `image_contrast`, `fill_fraction` (+ `grating_period_nm`, `grating_type`, `duty_cycle`, `max_order`, `propagation`, `talbot_mode`, `gap_nm`, `bandwidth_nm`, `wavelength_nm`) |
+| `ghost` | `status`, `open_fraction`, `address_blur_nm`, `ideal_contrast`, `image_contrast`, `background_ratio`, `budget`, `witness`, `derived_quantities`, `exposure`, `warnings`, `notes` (+ `preset`, `architecture`, `overrides`, `parameters`, `mask`, `grid_size`, `pixel_nm`, `field_nm`) |
 
 The LIGA examples use a 1.875 µm pixel and warn that it under-resolves the Fresnel scale (~0.16 µm at the resist top); the lateral dose is then the pixel-averaged shadow, and the printed edge profile (`Edge profile` lines) comes from the separate 1D Fresnel edge calculation.
+
+The `ghost` objects: `status` is `"theoretical"` and `notes` lists the model's stated approximations, the preset's own line first. `parameters` is the resolved writer (`source`, `channel`, `optics`, `architecture`) after the `overrides`, the `[deep]` keys that changed the preset. `budget` is the counting budget at the mask's open fraction (`herald_rate_hz`, `gate_rate_hz`, `gate_duty`, `gates` with `delivery_probability`, `accidentals_per_gate` and `leakage_per_gate`, `background_fraction`, `fano_factor`, `delivered_current_pa` and the other rates). `witness` holds the two correlation widths, their `variance_product` and the `entangled` and `steering` flags; it is `null` for a source without spatial correlation. `derived_quantities` are `{name, value, unit, note}` records, as for `simulate`. `exposure` is recorded below. A number that is not finite — a roughness that cannot be measured, a signal-to-background ratio without background — is written as `null`.
+
+Recorded sample, the `exposure` object of `highuvlith deep --config examples/ghost.toml --output ghost.json` (`poisson` and `writer` are the edge statistics of the Poisson reference and of the writer; the two `predicted_…_ler_3sigma_nm` values and `predicted_noise_ratio` are the closed forms):
+
+```json
+{
+ "dose_control": "counted",
+ "dose_uc_cm2": 100.0,
+ "electrons_per_nm2": 6.241509074460763,
+ "electrons_per_pixel": 6.241509074460763,
+ "measured_noise_ratio": 0.6796655215759233,
+ "poisson": {
+  "cd_mean_nm": 15.990132151694148,
+  "ler_3sigma_nm": 0.6727679556888481,
+  "lwr_3sigma_nm": 0.9356449735665853,
+  "rows_lost": 0,
+  "rows_measured": 8192
+ },
+ "poisson_noise_variance": 0.0014282338636010547,
+ "predicted_noise_ratio": 0.7225647931208711,
+ "predicted_poisson_ler_3sigma_nm": 0.6659793350958968,
+ "predicted_writer_ler_3sigma_nm": 0.5661078171327872,
+ "print_threshold": 0.5,
+ "realizations": 128,
+ "resist_blur_nm": 3.0,
+ "seed": 2026,
+ "writer": {
+  "cd_mean_nm": 15.963277621706506,
+  "ler_3sigma_nm": 0.5665978683918698,
+  "lwr_3sigma_nm": 0.7926714763370173,
+  "rows_lost": 0,
+  "rows_measured": 8192
+ },
+ "writer_noise_variance": 0.0009707213138368069
+}
+```
 
 </details>
 
@@ -316,9 +388,10 @@ highuvlith deep --config examples/grayscale.toml --output gray.json
 highuvlith deep --config examples/interference.toml --output fringes.png
 highuvlith deep --config examples/volumetric.toml --output vol.png      # ~5 s release
 highuvlith deep --config examples/talbot.toml --output talbot.json
+highuvlith deep --config examples/ghost.toml --output ghost.json        # ~0.1 s release, ~6 s debug (timed on Apple silicon)
 ```
 
-See also: Python [`simulate_liga`](python-api-modules.md#liga-x-ray-materials-and-multilayers), [`simulate_volumetric`](python-api-modules.md#volumetric-development-and-bake), [`simulate_talbot`](python-api-modules.md#interference-talbot-and-euv-il) · GUI [Volume viewer and LIGA depth dose](gui.md#views) · physics [Processes](processes/index.md)
+See also: Python [`simulate_liga`](python-api-modules.md#liga-x-ray-materials-and-multilayers), [`simulate_volumetric`](python-api-modules.md#volumetric-development-and-bake), [`simulate_talbot`](python-api-modules.md#interference-talbot-and-euv-il), [`simulate_ghost_lithography`](python-api-modules.md#heralded-ghost-lithography) · GUI [Volume viewer and LIGA depth dose](gui.md#views) · physics [Processes](processes/index.md)
 
 ---
 
@@ -484,4 +557,4 @@ See also: Python [`refractive_index`, `xray_optical_constants`, `MultilayerMirro
 
 ---
 
-**Where next:** [GUI](gui.md) · [TOML configuration](configuration.md) · [Python API](python-api.md) · [`examples/`](../examples) — 30 runnable configs, each file's header says which command runs it · [Reference](reference/index.md)
+**Where next:** [GUI](gui.md) · [TOML configuration](configuration.md) · [Python API](python-api.md) · [`examples/`](../examples) — 31 runnable configs, each file's header says which command runs it · [Reference](reference/index.md)

@@ -3,6 +3,7 @@ light/dark export, and that themes do not leak into matplotlib's rcParams."""
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 
@@ -246,6 +247,55 @@ def test_optimization_helpers(theme):
     _check(viz.plot_sraf_dof(SimpleNamespace(dof=dof, cd_nm=80.0), theme=theme))
     with pytest.raises(ValueError):
         viz.plot_sraf_dof(dof)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_ghost_lithography_figure(theme):
+    result = api.simulate_ghost_lithography(grid_size=32, realizations=2)
+    fig = viz.plot_ghost_lithography(result, theme=theme)
+    _check(fig, Figure)
+    assert [ax.get_title() for ax in fig.axes] == [
+        "Ghost image",
+        "Poisson reference, one field",
+        "Writer (counted dose), one field",
+    ]
+    assert len(fig.axes[-1].child_axes) == 1  # the shared dose colorbar
+    # Solid print contour on the two exposures, dashed noise-free contour on all three.
+    assert [len(ax.collections) for ax in fig.axes] == [1, 2, 2]
+    text = " ".join(t.get_text() for t in fig.texts)
+    assert f"Fano factor {result.fano_factor:.3f} (Poisson = 1)" in text
+    assert f"Poisson {result.ler_poisson_3sigma_nm:.2f} nm" in text
+    assert f"writer {result.ler_writer_3sigma_nm:.2f} nm" in text
+    assert "no such writer exists" in text
+    labels = [t.get_text() for t in fig.legends[0].get_texts()]
+    assert labels == ["print contour (dose = 0.5)", "the same without shot noise"]
+
+
+def test_ghost_lithography_figure_of_a_scanned_probe():
+    # A scanned probe's dose control is "counted_probe": counted, like the
+    # addressed writer, so the figure reports the gate count's Fano factor.
+    probe = api.simulate_ghost_lithography(preset="chip_probe", grid_size=32, realizations=2)
+    assert probe.exposure.dose_control == "counted_probe"
+    fig = viz.plot_ghost_lithography(probe)
+    assert fig.axes[2].get_title() == "Writer (counted dose), one field"
+    text = " ".join(t.get_text() for t in fig.texts)
+    assert f"Fano factor {probe.fano_factor:.3f} (Poisson = 1)" in text
+
+
+def test_ghost_lithography_figure_without_edges_or_counting():
+    # The experiment's 1.164 µm correlation washes out a 32 nm pitch: no
+    # noise-free contour, no roughness, and a bucket detector counts only the
+    # field total. The figure says so instead of failing.
+    washed = api.simulate_ghost_lithography(preset="tu_wien_2026", grid_size=32, realizations=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        fig = viz.plot_ghost_lithography(washed)
+        _check(fig, Figure)
+    assert fig.axes[-1].get_title() == "Writer (Poisson dose), one field"
+    text = " ".join(t.get_text() for t in fig.texts)
+    assert "for the field total only" in text and "writer n/a" in text
+    existing = plt.figure(figsize=(9.0, 4.0))
+    assert viz.plot_ghost_lithography(washed, fig=existing, theme="dark") is existing
 
 
 def test_export_light_dark_writes_both_themes(tmp_path, aerial):

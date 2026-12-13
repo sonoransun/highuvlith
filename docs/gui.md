@@ -227,7 +227,7 @@ Both are written to the working directory as compressed RGBA PNGs (adaptive row 
 
 ## What the GUI does not show
 
-- Grayscale lithography, interference lithography, ILT/OPC/SRAF, double patterning, DSA, ptychography, MNSL, stochastic/shot-noise analysis and the quantum N-photon imaging module are not in the GUI; use the [Python API](./python-api.md) (and, where a mode exists, the [CLI](./cli.md)).
+- Grayscale lithography, interference lithography, heralded ghost lithography, ILT/OPC/SRAF, double patterning, DSA, ptychography, MNSL, stochastic/shot-noise analysis and the quantum N-photon imaging module are not in the GUI; use the [Python API](./python-api.md) (and, where a mode exists, the [CLI](./cli.md)).
 - Thin-film stack reflectivity (swing curves) and resist chemistry beyond the volumetric exposure / bake / development chain are not exposed as separate views.
 - Entangled-photon sources are imaged classically, like the rest of the pipeline; the λ/N figure appears only as a derived quantity.
 - Two views have no capture on this page: Cross-section and LIGA depth dose (named as uncaptured above).

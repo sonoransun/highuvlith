@@ -1,7 +1,8 @@
 //! `highuvlith deep` — deep-layer (3D / high-aspect-ratio) process modes.
 //!
-//! One subcommand over the process modules that sculpt resist in depth or
-//! print periodic patterns without a projection lens:
+//! One subcommand over the process modules that sculpt resist in depth, print
+//! periodic patterns without a projection lens, or — one research projection —
+//! write with counted electrons:
 //!
 //! - `liga` — LIGA deep X-ray shadow printing ([`highuvlith_core::deep_xray`]):
 //!   a synchrotron bending-magnet white beam (or an absolute flux-density
@@ -26,6 +27,15 @@
 //!   ([`highuvlith_core::talbot`]): the Talbot carpet of a transmission
 //!   grating, displacement-Talbot (DTL) and achromatic-Talbot (ATL) stationary
 //!   images, and two-grating EUV interference lithography (`talbot_mode`).
+//! - `ghost` — heralded electron–photon ghost lithography
+//!   ([`highuvlith_core::ghost`]), a THEORETICAL research projection: the
+//!   ghost image of the `[mask]` design under a pair source's position
+//!   correlation, the herald channel's counting budget, and a Monte Carlo of
+//!   the exposure next to its Poisson reference, for a `preset` writer
+//!   (`membrane`, `tu_wien_2026`, `chip_probe`) and an `architecture`
+//!   (`addressed`, `mask_bucket`, `scanned_probe`). The pair correlations and
+//!   ghost imaging were demonstrated in an electron microscope; no such
+//!   writer exists.
 //!
 //! The TOML reuses the standard `[source]` / `[optics]` / `[mask]` / `[grid]`
 //! sections (via [`SimConfig`]) plus a `[deep]` table parsed by [`DeepConfig`].
@@ -41,6 +51,10 @@ use serde::{Deserialize, Serialize};
 use highuvlith_core::deep_xray::{
     self, BeamFilter, BendingMagnetBeamline, DeepXrayConfig, LigaExposure, ProximityModel,
     XraySpectrum,
+};
+use highuvlith_core::error::LithographyError;
+use highuvlith_core::ghost::{
+    self, CountedExposure, DoseControl, HeraldedWriter, WriterArchitecture,
 };
 use highuvlith_core::grayscale::{self, ContrastCurve};
 use highuvlith_core::interference::{self, ExposureKinetics, InterferenceSetup};
@@ -61,6 +75,7 @@ pub enum DeepMode {
     Interference,
     Volumetric,
     Talbot,
+    Ghost,
 }
 
 impl DeepMode {
@@ -72,10 +87,11 @@ impl DeepMode {
             "interference" => Ok(Self::Interference),
             "volumetric" => Ok(Self::Volumetric),
             "talbot" => Ok(Self::Talbot),
+            "ghost" => Ok(Self::Ghost),
             other => anyhow::bail!(
-                "unknown deep mode '{}' (expected one of: liga, grayscale, interference, \
-                 volumetric, talbot)",
-                other
+                "unknown deep mode '{}' (expected one of: {})",
+                other,
+                DEEP_MODES.join(", ")
             ),
         }
     }
@@ -89,8 +105,8 @@ impl DeepMode {
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct DeepConfig {
-    /// Process mode: `liga`, `grayscale`, `interference`, `volumetric`, or
-    /// `talbot`.
+    /// Process mode: `liga`, `grayscale`, `interference`, `volumetric`,
+    /// `talbot`, or `ghost`.
     pub mode: Option<String>,
 
     // --- liga ---
@@ -169,8 +185,10 @@ pub struct DeepConfig {
     /// Contrast-curve clearing dose D_clear in mJ/cm².
     pub d_clear: Option<f64>,
 
-    // --- interference ---
-    /// Beam preset: `two_beam`, `three_beam_hex`, or `four_beam_umbrella`.
+    // --- interference (and the `preset` of ghost) ---
+    /// Interference: beam preset `two_beam`, `three_beam_hex`, or
+    /// `four_beam_umbrella`. Ghost: baseline writer `membrane`,
+    /// `tu_wien_2026`, or `chip_probe`.
     pub preset: Option<String>,
     /// Air-side incidence half-angle in degrees.
     pub half_angle_deg: Option<f64>,
@@ -284,6 +302,66 @@ pub struct DeepConfig {
     pub il_order: Option<u32>,
     /// Resist intensity absorption coefficient in 1/nm (talbot volumes).
     pub absorption_per_nm: Option<f64>,
+
+    // --- ghost (heralded electron–photon ghost lithography; theoretical) ---
+    // The baseline writer is `preset` (above); every key below overrides one
+    // number of it.
+    /// How the pattern reaches the electrons: `addressed`, `mask_bucket`, or
+    /// `scanned_probe` (default: the preset's).
+    pub architecture: Option<String>,
+    /// Electron kinetic energy in keV.
+    pub electron_energy_kev: Option<f64>,
+    /// Beam current at the emitter in pA.
+    pub beam_current_pa: Option<f64>,
+    /// Centre wavelength of the collected photons in nm.
+    pub photon_wavelength_nm: Option<f64>,
+    /// Photons per incident electron (what it counts depends on the preset).
+    pub pair_probability: Option<f64>,
+    /// Numerical aperture of the photon collection optics.
+    pub collection_na: Option<f64>,
+    /// rms beam divergence per axis in µrad (`membrane`: Δk_+ = k_e·divergence).
+    pub divergence_urad: Option<f64>,
+    /// Radius of the illuminated disc on the emitter in µm.
+    pub illuminated_radius_um: Option<f64>,
+    /// Δx_−: rms width of x_e − x_γ in the emitter plane, in nm.
+    pub position_correlation_nm: Option<f64>,
+    /// Δk_+: rms width of k_e + k_γ in rad/µm.
+    pub momentum_correlation_per_um: Option<f64>,
+    /// Transmission of the photon optics (the pattern mask excluded).
+    pub collection_efficiency: Option<f64>,
+    /// Detection efficiency of the herald detector.
+    pub detector_efficiency: Option<f64>,
+    /// Dark-count rate of the herald detector in Hz.
+    pub dark_count_rate_hz: Option<f64>,
+    /// Width of the gate that admits the partner electron, in ps.
+    pub gate_window_ps: Option<f64>,
+    /// rms jitter of the herald relative to its electron, in ps.
+    pub timing_jitter_ps: Option<f64>,
+    /// Fraction of the beam that passes a closed gate.
+    pub blanker_leakage: Option<f64>,
+    /// Fraction of the electrons without a detected herald that reach the
+    /// resist while the gate is open (the energy-filter tail).
+    pub filter_leakage: Option<f64>,
+    /// Probability that a partner electron inside its gate reaches the resist.
+    pub electron_transmission: Option<f64>,
+    /// Demagnification of the electron arm from the emitter to the wafer.
+    pub electron_demagnification: Option<f64>,
+    /// Magnification of the photon arm from the emitter to the mask.
+    pub photon_magnification: Option<f64>,
+    /// rms blur of the electron column at the wafer in nm (the probe radius
+    /// of a scanned probe).
+    pub column_blur_nm: Option<f64>,
+    /// Clear-field dose of primary electrons in µC/cm² (default 100).
+    pub dose_uc_cm2: Option<f64>,
+    /// rms blur of the deposited energy in nm (default 3); at least the
+    /// `[grid]` pixel, the writer's address pixel.
+    pub resist_blur_nm: Option<f64>,
+    /// Print threshold as a fraction of the clear-field dose (default 0.5).
+    pub print_threshold: Option<f64>,
+    /// Independent Monte Carlo fields (default 8).
+    pub realizations: Option<usize>,
+    /// Seed of the Monte Carlo (default 2026; the run is reproducible).
+    pub seed: Option<u64>,
 }
 
 /// One `[[deep.filters]]` entry: an upstream LIGA beam filter.
@@ -442,17 +520,103 @@ const TALBOT_KEYS: &[&str] = &[
     "dill_c",
     "fill_threshold",
 ];
+/// Ghost: overrides of the pair source every preset reads.
+const GHOST_SOURCE_KEYS: &[&str] = &[
+    "electron_energy_kev",
+    "beam_current_pa",
+    "photon_wavelength_nm",
+    "pair_probability",
+];
+/// Ghost: overrides of the spatial correlation (sources that have one).
+const GHOST_SPATIAL_KEYS: &[&str] = &[
+    "collection_na",
+    "divergence_urad",
+    "illuminated_radius_um",
+    "position_correlation_nm",
+    "momentum_correlation_per_um",
+];
+/// Ghost: overrides of the herald channel.
+const GHOST_CHANNEL_KEYS: &[&str] = &[
+    "collection_efficiency",
+    "detector_efficiency",
+    "dark_count_rate_hz",
+    "gate_window_ps",
+    "timing_jitter_ps",
+    "blanker_leakage",
+    "filter_leakage",
+    "electron_transmission",
+];
+/// Ghost: overrides of the two imaging arms.
+const GHOST_OPTICS_KEYS: &[&str] = &[
+    "electron_demagnification",
+    "photon_magnification",
+    "column_blur_nm",
+];
+/// Ghost: exposure and Monte Carlo settings.
+#[cfg(test)]
+const GHOST_EXPOSURE_KEYS: &[&str] = &[
+    "dose_uc_cm2",
+    "resist_blur_nm",
+    "print_threshold",
+    "realizations",
+    "seed",
+];
+/// `mode`, `preset`, `architecture`, then the five groups above in order
+/// (pinned by `test_ghost_key_groups_make_up_the_mode_keys`).
+const GHOST_KEYS: &[&str] = &[
+    "mode",
+    "preset",
+    "architecture",
+    "electron_energy_kev",
+    "beam_current_pa",
+    "photon_wavelength_nm",
+    "pair_probability",
+    "collection_na",
+    "divergence_urad",
+    "illuminated_radius_um",
+    "position_correlation_nm",
+    "momentum_correlation_per_um",
+    "collection_efficiency",
+    "detector_efficiency",
+    "dark_count_rate_hz",
+    "gate_window_ps",
+    "timing_jitter_ps",
+    "blanker_leakage",
+    "filter_leakage",
+    "electron_transmission",
+    "electron_demagnification",
+    "photon_magnification",
+    "column_blur_nm",
+    "dose_uc_cm2",
+    "resist_blur_nm",
+    "print_threshold",
+    "realizations",
+    "seed",
+];
 
 /// Every `[deep] mode` tag.
-pub const DEEP_MODES: &[&str] = &["liga", "grayscale", "interference", "volumetric", "talbot"];
+pub const DEEP_MODES: &[&str] = &[
+    "liga",
+    "grayscale",
+    "interference",
+    "volumetric",
+    "talbot",
+    "ghost",
+];
+
+/// Every `[deep] preset` of mode `ghost` (the baseline writers).
+pub const GHOST_PRESETS: &[&str] = &["membrane", "tu_wien_2026", "chip_probe"];
+
+/// Every `[deep] architecture` of mode `ghost`.
+pub const GHOST_ARCHITECTURES: &[&str] = &["addressed", "mask_bucket", "scanned_probe"];
 
 impl DeepConfig {
     /// Resolve and validate the process mode tag.
     pub fn resolve_mode(&self) -> anyhow::Result<DeepMode> {
         let tag = self.mode.as_deref().ok_or_else(|| {
             anyhow::anyhow!(
-                "[deep] mode is required (one of: liga, grayscale, interference, volumetric, \
-                 talbot)"
+                "[deep] mode is required (one of: {})",
+                DEEP_MODES.join(", ")
             )
         })?;
         DeepMode::parse(tag)
@@ -466,8 +630,14 @@ impl DeepConfig {
             "interference" => INTERFERENCE_KEYS,
             "volumetric" => VOLUMETRIC_KEYS,
             "talbot" => TALBOT_KEYS,
+            "ghost" => GHOST_KEYS,
             _ => return None,
         })
+    }
+
+    /// The ghost preset tag (`membrane` when `preset` is absent).
+    pub fn ghost_preset(&self) -> &str {
+        self.preset.as_deref().unwrap_or(DEFAULT_GHOST_PRESET)
     }
 
     /// The keys the selected mode reads, after the conditional rules (a
@@ -699,6 +869,40 @@ impl DeepConfig {
                     rules.exclude(key, reason);
                 }
             }
+            DeepMode::Ghost => {
+                // The rules follow the baseline writer itself: what its
+                // source carries and what its architecture reads.
+                let baseline = ghost_baseline(self)?;
+                let preset = self.ghost_preset();
+                if baseline.source.spatial.is_none() {
+                    rules.exclude_all(
+                        GHOST_SPATIAL_KEYS,
+                        &format!(
+                            "preset = \"{preset}\" is a single-guided-mode source without spatial \
+                             correlation (it heralds, it does not image)"
+                        ),
+                    );
+                } else if preset == "tu_wien_2026" {
+                    rules.exclude(
+                        "divergence_urad",
+                        "preset = \"tu_wien_2026\" stores the measured momentum correlation; set \
+                         momentum_correlation_per_um",
+                    );
+                }
+                match baseline.architecture {
+                    WriterArchitecture::ScannedProbe => rules.exclude_all(
+                        &["electron_demagnification", "photon_magnification"],
+                        "architecture = \"scanned_probe\" reads only column_blur_nm (the probe's \
+                         rms radius)",
+                    ),
+                    WriterArchitecture::Addressed => rules.exclude(
+                        "photon_magnification",
+                        "photon_magnification only sets the mask scale reported for architecture \
+                         = \"mask_bucket\" (an addressed writer has no mask)",
+                    ),
+                    WriterArchitecture::MaskBucket => {}
+                }
+            }
         }
         Ok(rules)
     }
@@ -757,6 +961,9 @@ fn tables_read(mode: DeepMode, deep: &DeepConfig) -> &'static [&'static str] {
             "illumination",
         ],
         DeepMode::Talbot => &["source", "mask", "grid"],
+        // The pair source, herald chain and column are [deep] keys: the
+        // electrons are not a `[source]` family and there is no projection lens.
+        DeepMode::Ghost => &["mask", "grid"],
     }
 }
 
@@ -810,6 +1017,25 @@ pub fn validate(config: &SimConfig, deep: &DeepConfig) -> anyhow::Result<()> {
             config.imaging.spectrum()
         );
     }
+    if mode == DeepMode::Ghost {
+        // The design, and every value check of the writer and the exposure
+        // (ranges, the uncertainty-relation floors, an architecture the
+        // source cannot drive), before any work runs.
+        if config.mask.is_none() {
+            anyhow::bail!(
+                "deep mode \"ghost\" needs a [mask] table: the design at wafer scale (e.g. [mask] \
+                 cd_nm = 16.0, pitch_nm = 32.0)"
+            );
+        }
+        let writer = ghost_writer(deep)?;
+        let exposure = ghost_exposure(deep)?;
+        ghost_check_blur_covers_pixel(
+            exposure.resist_blur_nm,
+            config.grid.pixel_nm,
+            config.grid.pixel_nm,
+        )?;
+        ghost_check_address_blur_covers_pixel(&writer, config.grid.pixel_nm, config.grid.pixel_nm)?;
+    }
     Ok(())
 }
 
@@ -825,6 +1051,7 @@ pub fn run_mode(
         DeepMode::Interference => run_interference(config, deep, output),
         DeepMode::Volumetric => run_volumetric(config, deep, output),
         DeepMode::Talbot => run_talbot(config, deep, output),
+        DeepMode::Ghost => run_ghost(config, deep, output),
     }
 }
 
@@ -2089,6 +2316,705 @@ fn run_talbot(config: &SimConfig, deep: &DeepConfig, output: Option<&Path>) -> a
     write_output(output, &summary, &image, Colormap::Inferno)
 }
 
+// ============================================================================
+// Heralded electron–photon ghost lithography (theoretical)
+// ============================================================================
+
+/// Default `[deep] preset` of mode `ghost`.
+const DEFAULT_GHOST_PRESET: &str = "membrane";
+
+/// rms beam divergence per axis (µrad) of the `membrane` preset: the value the
+/// core's `PairSource::membrane_design_point` hands to `PairSource::membrane`.
+/// The source itself stores only `Δk_+ = k_e·α`
+/// (`test_ghost_membrane_overrides_rederive_the_correlations` pins the two
+/// against each other).
+const MEMBRANE_DIVERGENCE_URAD: f64 = 0.2;
+
+/// The closing line of every ghost summary.
+const GHOST_HONESTY_NOTE: &str =
+    "theoretical projection — the pair correlations and ghost imaging were demonstrated in an \
+     electron microscope (Preimesberger et al., Nature Physics 2026), but no such writer exists: \
+     the gated writer is an extrapolation";
+
+/// The model's stated approximations (the `# Model status` section of
+/// `highuvlith_core::ghost`), carried in the JSON after the preset's own line.
+const GHOST_MODEL_NOTES: [&str; 4] = [
+    "Entanglement is not what writes: a near-field ghost image needs only the position \
+     correlation, which classically correlated sources also give; the writer uses Δx_− alone \
+     and far-field (momentum-plane) patterning is not modelled.",
+    "Gaussian correlation, uniform illumination of the emitter, an incoherent image and a \
+     periodic simulation field; the pair probability is an input, not derived from the emitter.",
+    "Each primary electron is one counted quantum whose energy lands in a Gaussian blur: no \
+     scattering in the resist or substrate (proximity effect), no secondary-electron or \
+     resist-chemistry statistics, no development. The Poisson edge statistics are the primary \
+     shot-noise floor; the counted-versus-Poisson ratio counts primaries only and is a best \
+     case, which a random energy deposit per primary dilutes to (CV² + R)/(CV² + 1).",
+    "Not modelled: Coulomb interactions, blanker dynamics, the herald latency (detect, locate \
+     and decide before the partner arrives: 4–10 m of flight path or a delay line at 200 keV), \
+     detector dead time and afterpulsing, multi-photon events, field stitching and stage \
+     motion.",
+];
+
+/// What the numbers of a ghost preset rest on.
+fn ghost_provenance(preset: &str) -> &'static str {
+    match preset {
+        "tu_wien_2026" => {
+            "the 2026 TU Wien experiment read as a ghost imager: pair source as reported, \
+             efficiencies derived from its stated rates; it post-selected coincidences and imaged \
+             a mask, it did not gate and wrote nothing"
+        }
+        "chip_probe" => {
+            "an ASSUMED scanned probe fed by a photonic-chip pair source at the demonstrated \
+             generation probability of about 2.5 % (Feist et al., Science 2022) and an assumed \
+             1 nA (a design point, not a machine)"
+        }
+        _ => {
+            "an ASSUMED membrane writer (design points for the pair source, the herald chain and \
+             the column, not a machine)"
+        }
+    }
+}
+
+/// Where the correlation widths of a run come from: what the witness line
+/// may be quoted as.
+fn ghost_width_provenance(deep: &DeepConfig) -> &'static str {
+    if deep.position_correlation_nm.is_some() || deep.momentum_correlation_per_um.is_some() {
+        "widths as set in [deep]"
+    } else if deep.ghost_preset() == "tu_wien_2026" {
+        "the published upper bounds on both widths"
+    } else {
+        "assumed widths at the scalar-Airy reference, a convention and not a limit; not a \
+         measurement"
+    }
+}
+
+/// The baseline writer of `[deep] preset` with `[deep] architecture` applied
+/// and no other key yet. Unknown tags are errors that list the valid ones.
+fn ghost_baseline(deep: &DeepConfig) -> anyhow::Result<HeraldedWriter> {
+    let architecture = deep
+        .architecture
+        .as_deref()
+        .map(|tag| {
+            WriterArchitecture::parse(tag).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown [deep] architecture '{}' (expected one of: {})",
+                    tag,
+                    GHOST_ARCHITECTURES.join(", ")
+                )
+            })
+        })
+        .transpose()?;
+    let mut writer = match deep.ghost_preset() {
+        "membrane" => {
+            HeraldedWriter::membrane_writer(architecture.unwrap_or(WriterArchitecture::Addressed))
+        }
+        "tu_wien_2026" => HeraldedWriter::tu_wien_2026(),
+        "chip_probe" => HeraldedWriter::chip_probe(),
+        other => anyhow::bail!(
+            "unknown ghost preset '{}' (expected one of: {})",
+            other,
+            GHOST_PRESETS.join(", ")
+        ),
+    };
+    if let Some(architecture) = architecture {
+        writer.architecture = architecture;
+    }
+    Ok(writer)
+}
+
+/// A core error of the ghost module under the TOML name of its parameter
+/// (`[deep] print_threshold` is the core's `threshold`).
+fn ghost_error(error: LithographyError) -> anyhow::Error {
+    match error {
+        LithographyError::InvalidParameter {
+            name: "threshold",
+            value,
+            reason,
+        } => anyhow::anyhow!("invalid parameter: print_threshold = {value} ({reason})"),
+        other => anyhow::anyhow!("{other}"),
+    }
+}
+
+/// The writer of a ghost run: the baseline of `preset` / `architecture` with
+/// every `[deep]` override applied, then validated by the core — value
+/// ranges, the two uncertainty-relation floors on the correlation widths, and
+/// an architecture the source can drive. Expects validated keys: the key
+/// rules reject what this preset and architecture do not read.
+fn ghost_writer(deep: &DeepConfig) -> anyhow::Result<HeraldedWriter> {
+    fn set(field: &mut f64, value: Option<f64>) {
+        if let Some(value) = value {
+            *field = value;
+        }
+    }
+    let mut writer = ghost_baseline(deep)?;
+    let preset = deep.ghost_preset();
+    if deep.divergence_urad.is_some() && deep.momentum_correlation_per_um.is_some() {
+        anyhow::bail!(
+            "[deep] give the momentum correlation once: divergence_urad (Δk_+ = k_e × \
+             divergence) OR momentum_correlation_per_um"
+        );
+    }
+
+    let source = &mut writer.source;
+    set(&mut source.electron_energy_kev, deep.electron_energy_kev);
+    set(&mut source.beam_current_pa, deep.beam_current_pa);
+    set(&mut source.photon_wavelength_nm, deep.photon_wavelength_nm);
+    set(&mut source.pair_probability, deep.pair_probability);
+    let photon_wavelength_nm = source.photon_wavelength_nm;
+    let wavenumber_per_um = source.electron_wavenumber_per_nm() * 1e3;
+    let mut momentum_is_derived = false;
+    if let Some(spatial) = source.spatial.as_mut() {
+        if let Some(na) = deep.collection_na {
+            if !(na > 0.0 && na <= 1.0) {
+                anyhow::bail!("[deep] collection_na must be in (0, 1], got {na}");
+            }
+            spatial.collection_na = na;
+        }
+        set(
+            &mut spatial.illuminated_radius_um,
+            deep.illuminated_radius_um,
+        );
+        if preset == "membrane" {
+            // Diffraction-limited by construction: both widths follow the
+            // photon wavelength, the collection NA, the beam energy and the
+            // divergence exactly as `PairSource::membrane` derives them
+            // (same expressions, same order), unless a width is given.
+            let divergence_urad = deep.divergence_urad.unwrap_or(MEMBRANE_DIVERGENCE_URAD);
+            if !(divergence_urad.is_finite() && divergence_urad > 0.0) {
+                anyhow::bail!(
+                    "[deep] divergence_urad must be positive and finite, got {divergence_urad}"
+                );
+            }
+            spatial.position_correlation_nm = ghost::diffraction_limited_correlation_nm(
+                photon_wavelength_nm,
+                spatial.collection_na,
+            );
+            spatial.momentum_correlation_per_um = wavenumber_per_um * divergence_urad * 1e-6;
+            momentum_is_derived = deep.momentum_correlation_per_um.is_none();
+        }
+        // The other presets store their widths (`tu_wien_2026`: measured), so
+        // a new NA, wavelength or energy never replaces them.
+        set(
+            &mut spatial.position_correlation_nm,
+            deep.position_correlation_nm,
+        );
+        set(
+            &mut spatial.momentum_correlation_per_um,
+            deep.momentum_correlation_per_um,
+        );
+    }
+
+    let channel = &mut writer.channel;
+    set(
+        &mut channel.collection_efficiency,
+        deep.collection_efficiency,
+    );
+    set(&mut channel.detector_efficiency, deep.detector_efficiency);
+    set(&mut channel.dark_count_rate_hz, deep.dark_count_rate_hz);
+    set(&mut channel.gate_window_ps, deep.gate_window_ps);
+    set(&mut channel.timing_jitter_ps, deep.timing_jitter_ps);
+    set(&mut channel.blanker_leakage, deep.blanker_leakage);
+    set(&mut channel.filter_leakage, deep.filter_leakage);
+    set(
+        &mut channel.electron_transmission,
+        deep.electron_transmission,
+    );
+
+    let optics = &mut writer.optics;
+    set(
+        &mut optics.electron_demagnification,
+        deep.electron_demagnification,
+    );
+    set(&mut optics.photon_magnification, deep.photon_magnification);
+    set(&mut optics.column_blur_nm, deep.column_blur_nm);
+
+    // `HeraldedWriter::validate` starts with `PairSource::validate`.
+    writer.validate().map_err(|error| {
+        let hint = match (&error, &writer.source.spatial) {
+            (
+                LithographyError::InvalidParameter {
+                    name: "momentum_correlation_per_um",
+                    ..
+                },
+                Some(spatial),
+            ) if momentum_is_derived => format!(
+                " — preset \"membrane\" derives it as k_e × divergence_urad; the floor 1/R is \
+                 {:.4} rad/µm for illuminated_radius_um = {}",
+                ghost::momentum_correlation_floor_per_um(spatial.illuminated_radius_um),
+                spatial.illuminated_radius_um
+            ),
+            _ => String::new(),
+        };
+        anyhow::anyhow!(
+            "[deep] mode = \"ghost\", preset = \"{preset}\", architecture = \"{}\": {}{hint}",
+            writer.architecture.tag(),
+            ghost_error(error)
+        )
+    })?;
+    Ok(writer)
+}
+
+/// Exposure and Monte Carlo settings of a ghost run (defaults: the core's
+/// `CountedExposure::default()`), validated.
+fn ghost_exposure(deep: &DeepConfig) -> anyhow::Result<CountedExposure> {
+    let default = CountedExposure::default();
+    let exposure = CountedExposure {
+        dose_uc_cm2: deep.dose_uc_cm2.unwrap_or(default.dose_uc_cm2),
+        resist_blur_nm: deep.resist_blur_nm.unwrap_or(default.resist_blur_nm),
+        threshold: deep.print_threshold.unwrap_or(default.threshold),
+        realizations: deep.realizations.unwrap_or(default.realizations),
+        seed: deep.seed.unwrap_or(default.seed),
+    };
+    exposure
+        .validate()
+        .map_err(|e| anyhow::anyhow!("[deep] {}", ghost_error(e)))?;
+    Ok(exposure)
+}
+
+/// A length in nm for the summary, `n/a` when it is not a finite number.
+fn nm_or_na(value: f64) -> String {
+    if value.is_finite() {
+        format!("{value:.3} nm")
+    } else {
+        "n/a".to_string()
+    }
+}
+
+/// Four significant digits for quantities that span many decades between
+/// presets: fixed notation from 0.01 up to 10⁵, `1.234e5` outside, `n/a`
+/// when not finite.
+fn sig4(value: f64) -> String {
+    let magnitude = value.abs();
+    if !value.is_finite() {
+        "n/a".to_string()
+    } else if magnitude == 0.0 {
+        "0".to_string()
+    } else if (1e-2..1e5).contains(&magnitude) {
+        let decimals = (3 - magnitude.log10().floor() as i32).max(0) as usize;
+        format!("{value:.decimals$}")
+    } else {
+        format!("{value:.3e}")
+    }
+}
+
+/// The resist blur must span at least one address pixel (the grid pixel):
+/// the core's Monte Carlo bins the electrons per pixel and rejects a finer
+/// blur (`InvalidParameter("resist_blur_nm")`). Checked here first so that
+/// the message names both TOML keys; `configured_pixel_nm` is the `[grid]
+/// pixel_nm` as written, which a commensurate grid may have enlarged.
+fn ghost_check_blur_covers_pixel(
+    resist_blur_nm: f64,
+    pixel_nm: f64,
+    configured_pixel_nm: f64,
+) -> anyhow::Result<()> {
+    if resist_blur_nm >= pixel_nm {
+        return Ok(());
+    }
+    let commensurate = if (pixel_nm - configured_pixel_nm).abs() > 1e-12 * configured_pixel_nm {
+        format!(
+            " (the commensurate grid enlarged the configured {configured_pixel_nm} nm pixel; set \
+             [grid] commensurate = false to keep it)"
+        )
+    } else {
+        String::new()
+    };
+    anyhow::bail!(
+        "[deep] resist_blur_nm = {resist_blur_nm} nm is smaller than the address pixel, [grid] \
+         pixel_nm = {pixel_nm} nm{commensurate}: the Monte Carlo bins the electrons per grid \
+         pixel, so the resist blur must be at least one pixel; use a finer [grid] pixel_nm or a \
+         larger resist_blur_nm"
+    )
+}
+
+/// A counted dose (`addressed`, `scanned_probe`) needs an address blur of at
+/// least one address pixel: the core's Monte Carlo bins the electrons per
+/// pixel, which erases where an electron lands inside its pixel, and rejects
+/// a finer blur (`InvalidParameter("address_blur_nm")`). Checked here first
+/// so that the message names the TOML keys the blur comes from.
+fn ghost_check_address_blur_covers_pixel(
+    writer: &HeraldedWriter,
+    pixel_nm: f64,
+    configured_pixel_nm: f64,
+) -> anyhow::Result<()> {
+    if !writer.architecture.dose_control().is_counted() {
+        return Ok(());
+    }
+    let blur = writer
+        .address_blur_nm()
+        .map_err(|e| anyhow::anyhow!("[deep] {}", ghost_error(e)))?;
+    if blur >= pixel_nm {
+        return Ok(());
+    }
+    let keys = if writer.architecture == WriterArchitecture::ScannedProbe {
+        "column_blur_nm, the probe radius"
+    } else {
+        "position_correlation_nm / electron_demagnification and column_blur_nm in quadrature"
+    };
+    let commensurate = if (pixel_nm - configured_pixel_nm).abs() > 1e-12 * configured_pixel_nm {
+        format!(
+            " (the commensurate grid enlarged the configured {configured_pixel_nm} nm pixel; set \
+             [grid] commensurate = false to keep it)"
+        )
+    } else {
+        String::new()
+    };
+    anyhow::bail!(
+        "[deep] the address blur of this {} writer, {blur:.4} nm ({keys}), is smaller than the \
+         address pixel, [grid] pixel_nm = {pixel_nm} nm{commensurate}: the counted Monte Carlo \
+         bins the electrons per grid pixel and would not sample where an electron lands inside \
+         its pixel; {}",
+        writer.architecture.tag(),
+        if blur > 0.0 {
+            format!("use a [grid] pixel_nm of at most {blur:.4} nm")
+        } else {
+            "set column_blur_nm to at least the pixel".to_string()
+        }
+    )
+}
+
+/// Run-specific caveats on the Monte Carlo statistics: a design with no edge
+/// to measure, or rows whose edge was lost in the noise.
+fn ghost_warnings(
+    result: &ghost::CountedExposureResult,
+    exposure: &CountedExposure,
+) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let unmeasurable = |s: &ghost::EdgeStatistics| s.rows_measured == 0 && s.rows_lost == 0;
+    if unmeasurable(&result.poisson) && unmeasurable(&result.writer) {
+        warnings.push(format!(
+            "no edge to measure: on no row does the noise-free dose cross the print threshold \
+             {} twice along x, so the Monte Carlo roughness is undefined (edges are found on \
+             lines along y that the address blur resolves); the closed-form roughness is that \
+             of an isolated, resolved edge and does not describe this run",
+            exposure.threshold
+        ));
+        return warnings;
+    }
+    for (label, stats) in [
+        ("Poisson reference", &result.poisson),
+        ("writer", &result.writer),
+    ] {
+        if stats.rows_lost > 0 {
+            warnings.push(format!(
+                "{label}: {} of {} row measurements lost an edge (no crossing near the \
+                 noise-free edge); the roughness is over the remaining rows only",
+                stats.rows_lost,
+                stats.rows_measured + stats.rows_lost
+            ));
+        }
+    }
+    warnings
+}
+
+fn run_ghost(config: &SimConfig, deep: &DeepConfig, output: Option<&Path>) -> anyhow::Result<()> {
+    let (summary, image) = ghost_run(config, deep)?;
+    write_output(output, &summary, &image, Colormap::Inferno)
+}
+
+/// The ghost mode: the ghost image of the `[mask]` design, the counting
+/// budget, and the Monte Carlo exposure with its Poisson reference. Returns
+/// the JSON summary and the image to write (one realization of the writer's
+/// deposited dose, relative to the clear field). Everything printed and
+/// returned is computed by `highuvlith_core::ghost`.
+fn ghost_run(
+    config: &SimConfig,
+    deep: &DeepConfig,
+) -> anyhow::Result<(serde_json::Value, Array2<f64>)> {
+    let writer = ghost_writer(deep)?;
+    let exposure = ghost_exposure(deep)?;
+    let mask = config.to_mask()?;
+    let grid = config.to_grid()?;
+    let preset = deep.ghost_preset();
+    let architecture = writer.architecture;
+    let control = architecture.dose_control();
+    let run_error =
+        |e: LithographyError| anyhow::anyhow!("deep mode \"ghost\": {}", ghost_error(e));
+
+    ghost_check_blur_covers_pixel(exposure.resist_blur_nm, grid.pixel_nm, config.grid.pixel_nm)?;
+    ghost_check_address_blur_covers_pixel(&writer, grid.pixel_nm, config.grid.pixel_nm)?;
+    let image = writer.image(&mask, &grid).map_err(run_error)?;
+    let result = writer.expose(&mask, &grid, &exposure).map_err(run_error)?;
+    let derived = writer
+        .derived_quantities(image.open_fraction, grid.pixel_nm, &exposure)
+        .map_err(run_error)?;
+    let quantity = |name: &str| -> anyhow::Result<f64> {
+        derived
+            .iter()
+            .find(|q| q.name == name)
+            .map(|q| q.value)
+            .ok_or_else(|| anyhow::anyhow!("the ghost module did not report `{name}`"))
+    };
+    let predicted_poisson_ler = 3.0 * result.predicted_poisson_edge_sigma_nm;
+    let predicted_writer_ler = quantity("ler_writer_3sigma")?;
+    let measured_noise_ratio = result.writer_noise_variance / result.poisson_noise_variance;
+    let equivalent_dose = quantity("equivalent_poisson_dose")?;
+    let time_per_um2 = quantity("time_per_um2")?;
+    let pixel_fano = quantity("pixel_fano_factor")?;
+    // Absent when the gates would overlap with every herald accepted.
+    let wafer_years = quantity("wafer_time_years").ok();
+    // Only the addressed writer waits for its slowest pixel.
+    let fill_factor = quantity("quota_fill_time_factor").ok();
+
+    let present = keys::present_keys(deep);
+    let overrides: Vec<&str> = [
+        GHOST_SOURCE_KEYS,
+        GHOST_SPATIAL_KEYS,
+        GHOST_CHANNEL_KEYS,
+        GHOST_OPTICS_KEYS,
+    ]
+    .concat()
+    .into_iter()
+    .filter(|key| present.iter().any(|p| p == key))
+    .collect();
+    let provenance = ghost_provenance(preset);
+    let warnings = ghost_warnings(&result, &exposure);
+
+    let source = &writer.source;
+    let budget = &image.budget;
+    let witness = source.witness();
+    eprintln!(
+        "Heralded ghost lithography (🧪 theoretical; preset {preset}, architecture {}):",
+        architecture.tag()
+    );
+    eprintln!("  Baseline:          {provenance}");
+    if !overrides.is_empty() {
+        eprintln!(
+            "  Overrides:         {} (no longer the preset's values)",
+            overrides.join(", ")
+        );
+    }
+    eprintln!(
+        "  Electrons:         {:.1} keV (λ_e = {:.3} pm), {} pA at the emitter",
+        source.electron_energy_kev,
+        source.electron_wavelength_pm(),
+        source.beam_current_pa
+    );
+    eprintln!(
+        "  Photons:           {:.1} nm ({:.3} eV), pair probability {:.3e} per electron",
+        source.photon_wavelength_nm,
+        source.photon_energy_ev(),
+        source.pair_probability
+    );
+    match &witness {
+        Some(w) => {
+            eprintln!(
+                "  Δx_− (position):   {:.1} nm rms of x_e − x_γ in the emitter plane",
+                w.position_correlation_nm
+            );
+            eprintln!(
+                "  Δk_+ (momentum):   {} rad/µm rms of k_e + k_γ (k_e × {} µrad)",
+                sig4(w.momentum_correlation_per_um),
+                sig4(source.divergence_urad().unwrap_or(f64::NAN))
+            );
+            eprintln!(
+                "  Variance product:  {} = Δx_−²·Δk_+²; every separable state has ≥ {} — {} ({})",
+                sig4(w.variance_product),
+                ghost::SEPARABLE_VARIANCE_PRODUCT,
+                if w.entangled {
+                    "below the bound"
+                } else {
+                    "not below the bound: these widths certify no entanglement"
+                },
+                ghost_width_provenance(deep)
+            );
+        }
+        None => eprintln!(
+            "  Correlations:      none in position or momentum (a single guided mode heralds, it \
+             carries no image)"
+        ),
+    }
+    eprintln!(
+        "  Mask:              {}; open fraction {:.3}",
+        mask.summary(),
+        image.open_fraction
+    );
+    eprintln!(
+        "  Grid:              {}×{}, pixel = {:.4} nm (field {:.1} nm, periodic)",
+        grid.size,
+        grid.size,
+        grid.pixel_nm,
+        grid.field_size_nm()
+    );
+    eprintln!(
+        "  Address blur:      {:.3} nm rms at the wafer ({})",
+        image.address_blur_nm,
+        if architecture == WriterArchitecture::ScannedProbe {
+            "the probe radius"
+        } else {
+            "Δx_− / demagnification and the column blur in quadrature"
+        }
+    );
+    if let (Some(spatial), true) = (
+        &source.spatial,
+        architecture != WriterArchitecture::ScannedProbe,
+    ) {
+        eprintln!(
+            "  Field:             {} µm diameter at the wafer, {} resolvable spots",
+            sig4(2e-3 * writer.optics.field_radius_nm(spatial)),
+            sig4(writer.optics.resolvable_spots(spatial))
+        );
+        if architecture == WriterArchitecture::MaskBucket {
+            eprintln!(
+                "  Mask scale:        {} × the wafer pattern (photon magnification × electron \
+                 demagnification)",
+                sig4(writer.optics.mask_scale())
+            );
+        }
+    }
+    eprintln!(
+        "  Herald rate:       {} /s ({} gates/s, gate duty {})",
+        sig4(budget.herald_rate_hz),
+        sig4(budget.gate_rate_hz),
+        sig4(budget.gate_duty)
+    );
+    eprintln!(
+        "  Delivery prob.:    {:.4} partner electrons per gate",
+        budget.gates.delivery_probability
+    );
+    eprintln!(
+        "  Accidentals/gate:  {}",
+        sig4(budget.gates.accidentals_per_gate)
+    );
+    eprintln!(
+        "  Background:        {:.3} % of the delivered electrons ({})",
+        100.0 * budget.background_fraction,
+        if control == DoseControl::CountedProbe {
+            "not heralded partners; a probe puts them on its address, so they follow the pattern"
+        } else {
+            "not heralded partners: a uniform background that carries no pattern"
+        }
+    );
+    eprintln!(
+        "  Fano factor:       {:.4} for a fixed number of gates (Poisson = 1); {:.4} per clear \
+         address pixel ({})",
+        budget.fano_factor,
+        pixel_fano,
+        match control {
+            DoseControl::Counted => {
+                "the stray electrons spread over the field and reach a pixel as a Poisson \
+                 background"
+            }
+            DoseControl::CountedProbe => "every electron of a gate lands on the probe's address",
+            DoseControl::Poisson =>
+                "a bucket detector locates no electron, so each pixel stays \
+                                     Poisson",
+        }
+    );
+    eprintln!(
+        "  Delivered current: {} pA",
+        sig4(budget.delivered_current_pa)
+    );
+    eprintln!(
+        "  Image contrast:    {:.4} ideal, {:.4} with the background",
+        image.ideal_contrast, image.contrast
+    );
+    eprintln!(
+        "  Exposure:          {} µC/cm² = {} electrons/nm² ({} per address pixel); resist blur \
+         {} nm, threshold {}, {} Monte Carlo field{}, seed {}",
+        exposure.dose_uc_cm2,
+        sig4(result.electrons_per_nm2),
+        sig4(result.electrons_per_pixel),
+        exposure.resist_blur_nm,
+        exposure.threshold,
+        exposure.realizations,
+        if exposure.realizations == 1 { "" } else { "s" },
+        exposure.seed
+    );
+    eprintln!(
+        "  LER 3σ (Poisson):  {} Monte Carlo, {} closed form (isolated edge)",
+        nm_or_na(result.poisson.ler_3sigma_nm),
+        nm_or_na(predicted_poisson_ler)
+    );
+    eprintln!(
+        "  LER 3σ (writer):   {} Monte Carlo, {} closed form ({})",
+        nm_or_na(result.writer.ler_3sigma_nm),
+        nm_or_na(predicted_writer_ler),
+        match control {
+            DoseControl::Counted => "isolated edge, counted dose",
+            DoseControl::CountedProbe => "isolated edge, counted dose at the probe",
+            DoseControl::Poisson => "isolated edge, Poisson dose: nothing is counted per pixel",
+        }
+    );
+    eprintln!(
+        "  Noise variance:    writer / Poisson = {} Monte Carlo, {} closed form",
+        sig4(measured_noise_ratio),
+        sig4(result.predicted_noise_ratio)
+    );
+    eprintln!(
+        "  Dose equivalent:   {} µC/cm² of Poisson exposure has this dose noise (closed form; \
+         requested dose / noise-variance ratio; a best case: primaries counted, identical \
+         energy deposits)",
+        sig4(equivalent_dose)
+    );
+    eprintln!(
+        "  Write time:        {} s per µm² of exposed resist at this open fraction{}; a 300 mm \
+         wafer area {} at the current delivered with every herald accepted (charge / current{}, \
+         no other overheads)",
+        sig4(time_per_um2),
+        fill_factor.map_or_else(String::new, |f| format!(
+            " (including × {} for the wait for the slowest pixel)",
+            sig4(f)
+        )),
+        wafer_years.map_or_else(
+            || "n/a (the gates would overlap with every herald accepted)".to_string(),
+            |years| format!("{} years", sig4(years))
+        ),
+        if fill_factor.is_some() {
+            " × the slowest-pixel wait of a fully open field"
+        } else {
+            ""
+        }
+    );
+    for w in &warnings {
+        eprintln!("  warning: {w}");
+    }
+    eprintln!("note: {GHOST_HONESTY_NOTE}");
+
+    let mut notes = vec![format!("Preset {preset}: {provenance}.")];
+    notes.extend(GHOST_MODEL_NOTES.iter().map(|n| n.to_string()));
+    let summary = serde_json::json!({
+        "mode": "ghost",
+        "status": "theoretical",
+        "preset": preset,
+        "architecture": architecture.tag(),
+        "overrides": overrides,
+        "parameters": writer,
+        "mask": mask.summary(),
+        "grid_size": grid.size,
+        "pixel_nm": grid.pixel_nm,
+        "field_nm": grid.field_size_nm(),
+        "open_fraction": image.open_fraction,
+        "address_blur_nm": image.address_blur_nm,
+        "ideal_contrast": image.ideal_contrast,
+        "image_contrast": image.contrast,
+        "background_ratio": image.background_ratio,
+        "budget": image.budget,
+        "witness": witness,
+        "derived_quantities": derived,
+        "exposure": {
+            "dose_uc_cm2": exposure.dose_uc_cm2,
+            "resist_blur_nm": exposure.resist_blur_nm,
+            "print_threshold": exposure.threshold,
+            "realizations": exposure.realizations,
+            "seed": exposure.seed,
+            "dose_control": control,
+            "electrons_per_nm2": result.electrons_per_nm2,
+            "electrons_per_pixel": result.electrons_per_pixel,
+            "poisson": result.poisson,
+            "writer": result.writer,
+            "poisson_noise_variance": result.poisson_noise_variance,
+            "writer_noise_variance": result.writer_noise_variance,
+            "measured_noise_ratio": measured_noise_ratio,
+            "predicted_noise_ratio": result.predicted_noise_ratio,
+            "predicted_poisson_ler_3sigma_nm": predicted_poisson_ler,
+            "predicted_writer_ler_3sigma_nm": predicted_writer_ler,
+        },
+        "warnings": warnings,
+        "notes": notes,
+    });
+    Ok((summary, result.writer_dose))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2772,6 +3698,1274 @@ mod strict_tests {
             (relative_default / absolute - 1.0).abs() < 1e-2,
             "{relative_default} vs {absolute}"
         );
+    }
+}
+
+#[cfg(test)]
+mod ghost_tests {
+    //! `[deep] mode = "ghost"`: the wiring is tested against the core's own
+    //! constructors and fixtures (`highuvlith_core::ghost` tests); the few
+    //! independent numbers (Python, CODATA constants) are named where used.
+
+    use super::*;
+    use highuvlith_core::ghost::{GhostOptics, HeraldChannel, PairSource, SpatialCorrelation};
+    use highuvlith_core::types::GridConfig;
+
+    /// 16 nm lines on a 32 nm pitch: one period on a 32 × 1 nm grid.
+    const SMALL: &str = "[mask]\ncd_nm = 16.0\npitch_nm = 32.0\n[grid]\nsize = 32\n\
+                         pixel_nm = 1.0\n[deep]\nmode = \"ghost\"\n";
+
+    /// Parse and validate `SMALL` plus extra `[deep]` lines.
+    fn ghost(extra: &str) -> Result<(SimConfig, DeepConfig), String> {
+        let text = format!("{SMALL}{extra}");
+        let config = SimConfig::from_toml_str(&text).map_err(|e| e.to_string())?;
+        let deep = DeepConfig::from_toml_str(&text).map_err(|e| e.to_string())?;
+        validate(&config, &deep).map_err(|e| e.to_string())?;
+        Ok((config, deep))
+    }
+
+    fn writer(extra: &str) -> HeraldedWriter {
+        let (_, deep) = ghost(extra).unwrap_or_else(|e| panic!("{extra}: {e}"));
+        ghost_writer(&deep).unwrap()
+    }
+
+    fn rejected(extra: &str) -> String {
+        match ghost(extra) {
+            Ok(_) => panic!("accepted: {extra}"),
+            Err(e) => e,
+        }
+    }
+
+    /// The JSON summary of a two-field run of `SMALL` plus extra lines.
+    fn summary(extra: &str) -> serde_json::Value {
+        let body = format!("realizations = 2\n{extra}");
+        let (config, deep) = ghost(&body).unwrap_or_else(|e| panic!("{extra}: {e}"));
+        ghost_run(&config, &deep).unwrap().0
+    }
+
+    fn close(value: f64, expected: f64, relative: f64) -> bool {
+        (value - expected).abs() <= relative * expected.abs()
+    }
+
+    fn number(value: &serde_json::Value) -> f64 {
+        value
+            .as_f64()
+            .unwrap_or_else(|| panic!("not a number: {value}"))
+    }
+
+    #[test]
+    fn test_ghost_mode_parses_and_is_listed() {
+        assert_eq!(DeepMode::parse("ghost").unwrap(), DeepMode::Ghost);
+        // Every listed mode parses and has a key list that starts with `mode`.
+        for tag in DEEP_MODES {
+            DeepMode::parse(tag).unwrap();
+            assert_eq!(DeepConfig::mode_keys(tag).unwrap()[0], "mode");
+        }
+        assert!(DeepConfig::mode_keys("holography").is_none());
+        // Both "expected one of" messages name every mode.
+        let unknown = DeepMode::parse("holography").unwrap_err().to_string();
+        let missing = DeepConfig::default()
+            .resolve_mode()
+            .unwrap_err()
+            .to_string();
+        for tag in DEEP_MODES {
+            assert!(unknown.contains(tag), "{unknown}");
+            assert!(missing.contains(tag), "{missing}");
+        }
+        let (_, deep) = ghost("").unwrap();
+        assert_eq!(deep.resolve_mode().unwrap(), DeepMode::Ghost);
+        assert_eq!(deep.ghost_preset(), "membrane");
+        // The pair source and the column are [deep] keys: only the design
+        // and the grid come from the shared tables.
+        assert_eq!(tables_read(DeepMode::Ghost, &deep), ["mask", "grid"]);
+    }
+
+    /// The key groups used by the rules and the summary are exactly the mode's
+    /// keys, and every key is a field of the `[deep]` table.
+    #[test]
+    fn test_ghost_key_groups_make_up_the_mode_keys() {
+        let grouped: Vec<&str> = [
+            &["mode", "preset", "architecture"][..],
+            GHOST_SOURCE_KEYS,
+            GHOST_SPATIAL_KEYS,
+            GHOST_CHANNEL_KEYS,
+            GHOST_OPTICS_KEYS,
+            GHOST_EXPOSURE_KEYS,
+        ]
+        .concat();
+        assert_eq!(grouped, GHOST_KEYS);
+        // A table that sets every key parses (strict fields) and reports them all.
+        let mut text = String::from("[deep]\n");
+        for key in GHOST_KEYS {
+            let value = match *key {
+                "mode" => "\"ghost\"",
+                "preset" => "\"membrane\"",
+                "architecture" => "\"mask_bucket\"",
+                "realizations" | "seed" => "3",
+                _ => "0.5",
+            };
+            text.push_str(&format!("{key} = {value}\n"));
+        }
+        let deep = DeepConfig::from_toml_str(&text).unwrap();
+        let mut present = keys::present_keys(&deep);
+        present.sort();
+        let mut expected: Vec<String> = GHOST_KEYS.iter().map(|k| k.to_string()).collect();
+        expected.sort();
+        assert_eq!(present, expected);
+    }
+
+    /// Each preset is the core's writer, bit for bit, and `architecture`
+    /// replaces only the architecture.
+    #[test]
+    fn test_ghost_presets_are_the_core_writers() {
+        assert_eq!(writer(""), HeraldedWriter::default());
+        assert_eq!(
+            writer("preset = \"membrane\"\n"),
+            HeraldedWriter::membrane_writer(WriterArchitecture::Addressed)
+        );
+        assert_eq!(
+            writer("preset = \"tu_wien_2026\"\n"),
+            HeraldedWriter::tu_wien_2026()
+        );
+        assert_eq!(
+            writer("preset = \"chip_probe\"\n"),
+            HeraldedWriter::chip_probe()
+        );
+        // The default architectures: addressed / mask_bucket / scanned_probe.
+        for (preset, tag) in [
+            ("membrane", "addressed"),
+            ("tu_wien_2026", "mask_bucket"),
+            ("chip_probe", "scanned_probe"),
+        ] {
+            assert!(GHOST_PRESETS.contains(&preset));
+            let w = writer(&format!("preset = \"{preset}\"\n"));
+            assert_eq!(w.architecture.tag(), tag);
+        }
+        assert_eq!(GHOST_PRESETS.len(), 3);
+        // The architecture tags are the core's, all three of them.
+        let mut tags: Vec<&str> = [
+            WriterArchitecture::MaskBucket,
+            WriterArchitecture::Addressed,
+            WriterArchitecture::ScannedProbe,
+        ]
+        .map(WriterArchitecture::tag)
+        .to_vec();
+        tags.sort_unstable();
+        let mut listed = GHOST_ARCHITECTURES.to_vec();
+        listed.sort_unstable();
+        assert_eq!(tags, listed);
+        for tag in GHOST_ARCHITECTURES {
+            let architecture = WriterArchitecture::parse(tag).unwrap();
+            assert_eq!(
+                writer(&format!("architecture = \"{tag}\"\n")),
+                HeraldedWriter::membrane_writer(architecture)
+            );
+            let tu_wien = format!("preset = \"tu_wien_2026\"\narchitecture = \"{tag}\"\n");
+            if architecture == WriterArchitecture::ScannedProbe {
+                // The experiment's optics have no column blur: a probe of
+                // zero radius, which the counted Monte Carlo cannot bin.
+                let err = rejected(&tu_wien);
+                assert!(
+                    err.contains("address blur of this scanned_probe writer, 0.0000 nm")
+                        && err.contains("set column_blur_nm to at least the pixel"),
+                    "{err}"
+                );
+                let mut expected = HeraldedWriter {
+                    architecture,
+                    ..HeraldedWriter::tu_wien_2026()
+                };
+                expected.optics.column_blur_nm = 1.0;
+                assert_eq!(
+                    writer(&format!("{tu_wien}column_blur_nm = 1.0\n")),
+                    expected
+                );
+            } else {
+                assert_eq!(
+                    writer(&tu_wien),
+                    HeraldedWriter {
+                        architecture,
+                        ..HeraldedWriter::tu_wien_2026()
+                    }
+                );
+            }
+        }
+        // Unknown tags list the valid ones; `preset` values are per mode.
+        let err = rejected("preset = \"membran\"\n");
+        assert!(
+            err.contains("unknown ghost preset 'membran'")
+                && err.contains("membrane, tu_wien_2026, chip_probe"),
+            "{err}"
+        );
+        let err = rejected("preset = \"two_beam\"\n");
+        assert!(err.contains("unknown ghost preset 'two_beam'"), "{err}");
+        let err = rejected("architecture = \"bucket\"\n");
+        assert!(
+            err.contains("unknown [deep] architecture 'bucket'")
+                && err.contains("addressed, mask_bucket, scanned_probe"),
+            "{err}"
+        );
+    }
+
+    /// Preset `membrane` is a scalar-Airy reference by construction: a new NA,
+    /// wavelength, energy or divergence re-derives the correlation widths as
+    /// `PairSource::membrane` does, and an explicit width wins.
+    #[test]
+    fn test_ghost_membrane_overrides_rederive_the_correlations() {
+        // The divergence the CLI assumes is the design point's.
+        let design = PairSource::membrane_design_point().spatial.unwrap();
+        assert!(close(
+            PairSource::membrane_design_point()
+                .divergence_urad()
+                .unwrap(),
+            MEMBRANE_DIVERGENCE_URAD,
+            1e-12
+        ));
+        // NA 0.3: Δx_− = 0.218487·λ/NA (the Gaussian with the Airy FWHM)
+        // = 400.559047 nm; Δk_+ is untouched.
+        let s = writer("collection_na = 0.3\n").source.spatial.unwrap();
+        assert!(close(
+            s.position_correlation_nm,
+            0.218487 * 550.0 / 0.3,
+            2e-6
+        ));
+        assert!(close(s.position_correlation_nm, 400.559_046_733, 1e-10));
+        assert_eq!(s.collection_na, 0.3);
+        assert_eq!(
+            s.momentum_correlation_per_um,
+            design.momentum_correlation_per_um
+        );
+        // 600 nm photons at NA 0.3: 436.973506 nm.
+        let s = writer("collection_na = 0.3\nphoton_wavelength_nm = 600.0\n")
+            .source
+            .spatial
+            .unwrap();
+        assert!(close(s.position_correlation_nm, 436.973_505_527, 1e-10));
+        // 100 keV: λ_e = hc/√(T(T + 2mc²)) = 3.701437 pm, k_e = 1.697499e6
+        // rad/µm, so Δk_+ = k_e·0.2 µrad = 0.339500 rad/µm (Python, CODATA
+        // 2018; the core's constants agree to 1e-7); Δx_− is untouched.
+        let s = writer("electron_energy_kev = 100.0\n")
+            .source
+            .spatial
+            .unwrap();
+        assert!(close(s.momentum_correlation_per_um, 0.339_499_819, 1e-6));
+        assert_eq!(s.position_correlation_nm, design.position_correlation_nm);
+        // Twice the divergence, twice the width: 2 × 0.501064659 rad/µm.
+        let s = writer("divergence_urad = 0.4\n").source.spatial.unwrap();
+        assert!(close(
+            s.momentum_correlation_per_um,
+            2.0 * 0.501_064_658_772,
+            1e-10
+        ));
+        // Every source key at once: exactly the core's constructor.
+        let w = writer(
+            "electron_energy_kev = 100.0\nbeam_current_pa = 500.0\nphoton_wavelength_nm = 600.0\n\
+             pair_probability = 1e-5\ncollection_na = 0.3\ndivergence_urad = 0.4\n\
+             illuminated_radius_um = 50.0\n",
+        );
+        assert_eq!(
+            w.source,
+            PairSource::membrane(100.0, 500.0, 600.0, 0.3, 0.4, 50.0, 1e-5).unwrap()
+        );
+        // An explicit width wins over the derivation.
+        let s = writer("collection_na = 0.3\nposition_correlation_nm = 500.0\n")
+            .source
+            .spatial
+            .unwrap();
+        assert_eq!((s.position_correlation_nm, s.collection_na), (500.0, 0.3));
+        let s = writer("electron_energy_kev = 100.0\nmomentum_correlation_per_um = 0.8\n")
+            .source
+            .spatial
+            .unwrap();
+        assert_eq!(s.momentum_correlation_per_um, 0.8);
+        // Two ways to set the same width are an error.
+        let err = rejected("divergence_urad = 0.2\nmomentum_correlation_per_um = 0.5\n");
+        assert!(err.contains("give the momentum correlation once"), "{err}");
+        // NA 0.3 through the 200x column: sqrt((400.559/200)² + 1²) = 2.238568 nm.
+        let w = writer("collection_na = 0.3\n");
+        assert!(close(w.address_blur_nm().unwrap(), 2.238_568_460, 1e-9));
+        assert!(close(
+            w.source.witness().unwrap().variance_product,
+            0.040_282_887_7,
+            1e-6
+        ));
+    }
+
+    /// Preset `tu_wien_2026` stores measured widths: nothing re-derives them.
+    #[test]
+    fn test_ghost_measured_preset_keeps_its_widths() {
+        // (1.164 µm × 0.487 µm⁻¹)² = 0.321339 (reported ≤ 0.321 ± 0.027).
+        let witness = writer("preset = \"tu_wien_2026\"\n")
+            .source
+            .witness()
+            .unwrap();
+        assert!(close(witness.variance_product, 0.321_339_329_424, 1e-12));
+        assert!(witness.entangled && !witness.steering);
+        let s = writer(
+            "preset = \"tu_wien_2026\"\ncollection_na = 0.3\nphoton_wavelength_nm = 600.0\n\
+             electron_energy_kev = 100.0\nilluminated_radius_um = 20.0\n",
+        )
+        .source
+        .spatial
+        .unwrap();
+        assert_eq!(
+            (s.position_correlation_nm, s.momentum_correlation_per_um),
+            (1164.0, 0.487)
+        );
+        assert_eq!((s.collection_na, s.illuminated_radius_um), (0.3, 20.0));
+        // Explicit widths are taken as given: the preprint's 1.448 µm and
+        // 0.489 µm⁻¹ give 0.501366 (reported 0.502 ± 0.047).
+        let witness = writer(
+            "preset = \"tu_wien_2026\"\nposition_correlation_nm = 1448.0\n\
+             momentum_correlation_per_um = 0.489\n",
+        )
+        .source
+        .witness()
+        .unwrap();
+        assert!(close(witness.variance_product, 0.501_365_957_184, 1e-12));
+        // A divergence would silently replace the measurement: rejected.
+        let err = rejected("preset = \"tu_wien_2026\"\ndivergence_urad = 0.2\n");
+        assert!(
+            err.contains(
+                "`divergence_urad` is not used here: preset = \"tu_wien_2026\" stores the \
+                 measured momentum correlation; set momentum_correlation_per_um"
+            ),
+            "{err}"
+        );
+    }
+
+    /// `PairSource::validate` closes every resolution: the two
+    /// uncertainty-relation floors surface with the core's message.
+    #[test]
+    fn test_ghost_uncertainty_floors_are_enforced() {
+        // Δx_− ≥ 1/(4π·NA/λ + Δk_+) = 72.71 nm at 550 nm, NA 0.58,
+        // Δk_+ = 0.501 rad/µm (λ/(4π·NA) = 75.46 nm for Δk_+ → 0).
+        let err = rejected("position_correlation_nm = 50.0\n");
+        assert!(
+            err.contains("position_correlation_nm = 50")
+                && err.contains("tighter than the uncertainty relation allows"),
+            "{err}"
+        );
+        assert!(ghost("position_correlation_nm = 80.0\n").is_ok());
+        assert!(ghost("position_correlation_nm = 74.0\n").is_ok());
+        // The measured 1164 nm against NA 0.015: floor 1205 nm (at NA 0.03
+        // the rigorous floor, 853 nm, allows it).
+        assert!(ghost("preset = \"tu_wien_2026\"\ncollection_na = 0.03\n").is_ok());
+        let err = rejected("preset = \"tu_wien_2026\"\ncollection_na = 0.015\n");
+        assert!(
+            err.contains("position_correlation_nm = 1164") && err.contains("uncertainty relation"),
+            "{err}"
+        );
+        // Δk_+ ≥ 1/R = 0.01 rad/µm for R = 100 µm: a divergence below
+        // λ_e/(2πR) = 0.00399 µrad is rejected, with the key behind the
+        // derived width named.
+        let err = rejected("divergence_urad = 0.003\n");
+        assert!(
+            err.contains("tighter than the diffraction limit of the illuminated disc"),
+            "{err}"
+        );
+        assert!(
+            err.contains("derives it as k_e × divergence_urad") && err.contains("0.0100 rad/µm"),
+            "{err}"
+        );
+        assert!(ghost("divergence_urad = 0.005\n").is_ok());
+        // An explicit width is checked as given, and a derived width that it
+        // replaces never blocks it (k_e·0.2 µrad = 0.501 < 1/R = 1 rad/µm).
+        let err = rejected("momentum_correlation_per_um = 0.005\n");
+        assert!(
+            err.contains("momentum_correlation_per_um = 0.005") && !err.contains("derives it"),
+            "{err}"
+        );
+        assert!(rejected("illuminated_radius_um = 1.0\n").contains("diffraction limit"));
+        assert!(ghost("illuminated_radius_um = 1.0\nmomentum_correlation_per_um = 1.2\n").is_ok());
+        // The inputs of the derivation are checked under their own names.
+        let err = rejected("collection_na = 1.5\n");
+        assert!(
+            err.contains("collection_na must be in (0, 1], got 1.5"),
+            "{err}"
+        );
+        let err = rejected("divergence_urad = 0.0\n");
+        assert!(
+            err.contains("divergence_urad must be positive and finite"),
+            "{err}"
+        );
+        let err = rejected("electron_energy_kev = -1.0\n");
+        assert!(
+            err.contains("electron_energy_kev = -1 (must be positive and finite)"),
+            "{err}"
+        );
+    }
+
+    /// A single-mode source heralds but carries no image: a ghost
+    /// architecture on it surfaces the core's validation error.
+    #[test]
+    fn test_ghost_architecture_needs_a_source_that_can_drive_it() {
+        for tag in ["addressed", "mask_bucket"] {
+            let err = rejected(&format!(
+                "preset = \"chip_probe\"\narchitecture = \"{tag}\"\n"
+            ));
+            assert!(
+                err.contains("needs a source with spatial correlation")
+                    && err.contains("a single-mode source can only drive a scanned probe"),
+                "{err}"
+            );
+            assert!(
+                err.contains(&format!(
+                    "preset = \"chip_probe\", architecture = \"{tag}\""
+                )),
+                "{err}"
+            );
+        }
+        // The membrane sources can feed a scanned probe: the column blur is
+        // then the probe radius and the correlation no longer enters the blur.
+        assert_eq!(
+            writer("architecture = \"scanned_probe\"\n")
+                .address_blur_nm()
+                .unwrap(),
+            1.0
+        );
+        assert!(ghost("preset = \"tu_wien_2026\"\narchitecture = \"addressed\"\n").is_ok());
+    }
+
+    #[test]
+    fn test_ghost_key_rules_reject_unread_keys_with_reasons() {
+        let no_image = "is not used here: preset = \"chip_probe\" is a single-guided-mode source \
+                        without spatial correlation (it heralds, it does not image)";
+        for key in GHOST_SPATIAL_KEYS {
+            let err = rejected(&format!("preset = \"chip_probe\"\n{key} = 0.5\n"));
+            assert!(err.contains(&format!("`{key}` {no_image}")), "{err}");
+        }
+        let probe = "is not used here: architecture = \"scanned_probe\" reads only column_blur_nm \
+                     (the probe's rms radius)";
+        for (body, key) in [
+            (
+                "architecture = \"scanned_probe\"\nelectron_demagnification = 100.0\n",
+                "electron_demagnification",
+            ),
+            (
+                "architecture = \"scanned_probe\"\nphoton_magnification = 5.0\n",
+                "photon_magnification",
+            ),
+            // The chip probe is a scanned probe without saying so.
+            (
+                "preset = \"chip_probe\"\nelectron_demagnification = 100.0\n",
+                "electron_demagnification",
+            ),
+        ] {
+            let err = rejected(body);
+            assert!(err.contains(&format!("`{key}` {probe}")), "{err}");
+        }
+        let err = rejected("photon_magnification = 5.0\n");
+        assert!(
+            err.contains(
+                "`photon_magnification` is not used here: photon_magnification only sets the \
+                 mask scale reported for architecture = \"mask_bucket\""
+            ),
+            "{err}"
+        );
+        // What each of them does read.
+        for body in [
+            "architecture = \"mask_bucket\"\nphoton_magnification = 5.0\n",
+            "preset = \"tu_wien_2026\"\nphoton_magnification = 5.0\n",
+            "electron_demagnification = 100.0\ncolumn_blur_nm = 0.5\n",
+            "architecture = \"scanned_probe\"\ncolumn_blur_nm = 3.0\ncollection_na = 0.4\n",
+            "preset = \"chip_probe\"\ncolumn_blur_nm = 3.0\npair_probability = 0.01\n",
+            "preset = \"tu_wien_2026\"\nmomentum_correlation_per_um = 0.6\n",
+        ] {
+            ghost(body).unwrap_or_else(|e| panic!("{body}: {e}"));
+        }
+        // Keys of the other modes are named with their owners, and the
+        // optical dose key points at the electron one.
+        let err = rejected("nz = 16\n");
+        assert!(err.contains("`nz` is only read by mode = "), "{err}");
+        assert!(
+            err.contains("[deep] mode = \"ghost\" does not use 1 of the given keys"),
+            "{err}"
+        );
+        let err = rejected("dose_mj_cm2 = 30.0\n");
+        assert!(
+            err.contains("`dose_mj_cm2` is only read by mode = ")
+                && err.contains("did you mean `dose_uc_cm2`?"),
+            "{err}"
+        );
+        // An unknown key gets the ghost keys as its context.
+        let err = rejected("gate_window = 100.0\n");
+        assert!(
+            err.contains("unknown key `gate_window` in [deep] — did you mean `gate_window_ps`?"),
+            "{err}"
+        );
+        assert!(
+            err.contains("keys read by [deep] mode = \"ghost\""),
+            "{err}"
+        );
+        // Ghost keys in another mode; `preset` belongs to two modes.
+        let other = |body: &str| {
+            let text = format!(
+                "[source]\nwavelength_nm = 266.0\n[grid]\nsize = 32\npixel_nm = 20.0\n[deep]\n\
+                 {body}\n"
+            );
+            let config = SimConfig::from_toml_str(&text).unwrap();
+            let deep = DeepConfig::from_toml_str(&text).unwrap();
+            validate(&config, &deep).unwrap_err().to_string()
+        };
+        let err = other("mode = \"interference\"\ngate_window_ps = 50.0");
+        assert!(
+            err.contains("`gate_window_ps` is only read by mode = \"ghost\""),
+            "{err}"
+        );
+        let err = other("mode = \"grayscale\"\npreset = \"membrane\"");
+        assert!(
+            err.contains("`preset` is only read by mode = \"interference\"; mode = \"ghost\""),
+            "{err}"
+        );
+    }
+
+    /// Every override key reaches the field it names, and nothing else moves.
+    #[test]
+    fn test_ghost_every_override_reaches_the_writer() {
+        let (_, deep) = ghost(
+            "preset = \"tu_wien_2026\"\narchitecture = \"mask_bucket\"\n\
+             electron_energy_kev = 150.0\nbeam_current_pa = 250.0\nphoton_wavelength_nm = 600.0\n\
+             pair_probability = 2e-5\ncollection_na = 0.4\nilluminated_radius_um = 80.0\n\
+             position_correlation_nm = 400.0\nmomentum_correlation_per_um = 0.6\n\
+             collection_efficiency = 0.8\ndetector_efficiency = 0.7\ndark_count_rate_hz = 50.0\n\
+             gate_window_ps = 200.0\ntiming_jitter_ps = 30.0\nblanker_leakage = 1e-5\n\
+             filter_leakage = 0.01\nelectron_transmission = 0.6\n\
+             electron_demagnification = 100.0\nphoton_magnification = 5.0\n\
+             column_blur_nm = 0.5\ndose_uc_cm2 = 50.0\nresist_blur_nm = 2.0\n\
+             print_threshold = 0.4\nrealizations = 3\nseed = 7\n",
+        )
+        .unwrap();
+        assert_eq!(
+            ghost_writer(&deep).unwrap(),
+            HeraldedWriter {
+                source: PairSource {
+                    electron_energy_kev: 150.0,
+                    beam_current_pa: 250.0,
+                    photon_wavelength_nm: 600.0,
+                    pair_probability: 2e-5,
+                    spatial: Some(SpatialCorrelation {
+                        position_correlation_nm: 400.0,
+                        momentum_correlation_per_um: 0.6,
+                        illuminated_radius_um: 80.0,
+                        collection_na: 0.4,
+                    }),
+                },
+                channel: HeraldChannel {
+                    collection_efficiency: 0.8,
+                    detector_efficiency: 0.7,
+                    dark_count_rate_hz: 50.0,
+                    gate_window_ps: 200.0,
+                    timing_jitter_ps: 30.0,
+                    blanker_leakage: 1e-5,
+                    filter_leakage: 0.01,
+                    electron_transmission: 0.6,
+                },
+                optics: GhostOptics {
+                    electron_demagnification: 100.0,
+                    photon_magnification: 5.0,
+                    column_blur_nm: 0.5,
+                },
+                architecture: WriterArchitecture::MaskBucket,
+            }
+        );
+        assert_eq!(
+            ghost_exposure(&deep).unwrap(),
+            CountedExposure {
+                dose_uc_cm2: 50.0,
+                resist_blur_nm: 2.0,
+                threshold: 0.4,
+                realizations: 3,
+                seed: 7,
+            }
+        );
+        // Defaults: 100 µC/cm², 3 nm, 0.5, 8 fields, seed 2026.
+        let defaults = DeepConfig::from_toml_str("[deep]\nmode = \"ghost\"\n").unwrap();
+        assert_eq!(
+            ghost_exposure(&defaults).unwrap(),
+            CountedExposure::default()
+        );
+        assert_eq!(
+            ghost_exposure(&defaults).unwrap(),
+            CountedExposure {
+                dose_uc_cm2: 100.0,
+                resist_blur_nm: 3.0,
+                threshold: 0.5,
+                realizations: 8,
+                seed: 2026,
+            }
+        );
+        // Out-of-range values surface the core's message under the TOML key.
+        for (body, needle) in [
+            (
+                "print_threshold = 1.5\n",
+                "print_threshold = 1.5 (must be in (0, 1))",
+            ),
+            (
+                "realizations = 0\n",
+                "realizations = 0 (must be at least 1)",
+            ),
+            (
+                "dose_uc_cm2 = 0.0\n",
+                "dose_uc_cm2 = 0 (must be positive and finite)",
+            ),
+            (
+                "gate_window_ps = 0.0\n",
+                "gate_window_ps = 0 (must be positive and finite)",
+            ),
+            (
+                "detector_efficiency = 1.2\n",
+                "detector_efficiency = 1.2 (must be in (0, 1])",
+            ),
+            (
+                "electron_demagnification = 0.0\n",
+                "electron_demagnification = 0 (must be positive and finite)",
+            ),
+            (
+                "pair_probability = 0.0\n",
+                "pair_probability = 0 (must be in (0, 1])",
+            ),
+        ] {
+            let err = rejected(body);
+            assert!(err.contains(needle), "{body} → {err}");
+        }
+    }
+
+    /// End to end on the example's mask (16 nm lines, 32 nm pitch, 64 × 1 nm
+    /// grid): the JSON carries the documented fields, and the numbers are the
+    /// core's design-point fixtures (`test_membrane_writer_design_point`,
+    /// `test_writer_image_and_exposure_of_a_mask`).
+    #[test]
+    fn test_ghost_end_to_end_json() {
+        let text = "[source]\nwavelength_nm = 157.63\n[optics]\nna = 0.75\n[mask]\ncd_nm = 16.0\n\
+                    pitch_nm = 32.0\n[grid]\nsize = 64\npixel_nm = 1.0\n[deep]\nmode = \"ghost\"\n\
+                    realizations = 4\nseed = 3\n";
+        let config = SimConfig::from_toml_str(text).unwrap();
+        let deep = DeepConfig::from_toml_str(text).unwrap();
+        // [source] and [optics] are only noted as ignored.
+        validate(&config, &deep).unwrap();
+        let out = std::env::temp_dir().join(format!("huv_ghost_{}.json", std::process::id()));
+        run_mode(&config, &deep, Some(&out)).unwrap();
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+        std::fs::remove_file(&out).ok();
+
+        assert_eq!(json["mode"], "ghost");
+        assert_eq!(json["status"], "theoretical");
+        assert_eq!(json["preset"], "membrane");
+        assert_eq!(json["architecture"], "addressed");
+        assert_eq!(json["overrides"].as_array().unwrap().len(), 0);
+        assert_eq!(json["grid_size"], 64);
+        assert_eq!(json["field_nm"], 64.0);
+        assert!(close(number(&json["open_fraction"]), 0.5, 1e-12));
+        // sqrt((207.186/200)² + 1²) = 1.439843 nm; β = 0.5·(μ_a + ρ)/q.
+        assert!(close(number(&json["address_blur_nm"]), 1.439_843_047, 1e-9));
+        let beta = number(&json["background_ratio"]);
+        assert!(close(beta, 4.553_202_654e-3, 1e-6));
+        assert!(number(&json["ideal_contrast"]) > 0.999_99);
+        assert!(close(
+            number(&json["image_contrast"]),
+            1.0 / (1.0 + 2.0 * beta),
+            1e-5
+        ));
+        // The counting budget at half-open: F = 0.6576, 11 fA delivered.
+        let budget = &json["budget"];
+        assert!(close(number(&budget["fano_factor"]), 0.657_637_765_9, 1e-9));
+        assert!(close(
+            number(&budget["herald_rate_hz"]),
+            199_416.214_929_0,
+            1e-9
+        ));
+        assert!(close(
+            number(&budget["gates"]["delivery_probability"]),
+            0.345_479_988_6,
+            1e-9
+        ));
+        assert!(close(
+            number(&budget["gates"]["accidentals_per_gate"]),
+            2.995_924_356e-3,
+            1e-9
+        ));
+        assert!(close(
+            number(&budget["background_fraction"]),
+            9.024_227_040e-3,
+            1e-9
+        ));
+        assert!(close(
+            number(&budget["delivered_current_pa"]),
+            0.011_144_188_52,
+            1e-9
+        ));
+        // The witness of the ASSUMED widths at the scalar-Airy reference.
+        let witness = &json["witness"];
+        assert!(close(
+            number(&witness["variance_product"]),
+            0.010_777_230_117,
+            1e-9
+        ));
+        assert_eq!(witness["entangled"], true);
+        assert!(close(
+            number(&json["parameters"]["source"]["spatial"]["position_correlation_nm"]),
+            207.185_713_827,
+            1e-10
+        ));
+        assert_eq!(json["parameters"]["architecture"], "addressed");
+        // Derived quantities: {name, value, unit, note} records.
+        let derived = json["derived_quantities"].as_array().unwrap();
+        let dq = |name: &str| {
+            let q = derived
+                .iter()
+                .find(|q| q["name"] == name)
+                .unwrap_or_else(|| panic!("no derived quantity {name}"));
+            assert!(q["unit"].is_string() && q["note"].is_string(), "{q}");
+            number(&q["value"])
+        };
+        assert!(close(dq("epr_variance_product"), 0.010_777_230_117, 1e-9));
+        assert!(close(dq("fano_factor"), 0.657_637_765_9, 1e-9));
+        // Per clear pixel the strays of a half-open pattern count half:
+        // 1 − q²/(q + ½(μ_a + ρ)).
+        assert!(close(dq("pixel_fano_factor"), 0.656_085_921_907, 1e-9));
+        // 90.14 s of charge over the exposed rate, × 2.5101 while the field
+        // waits for the slowest of its 3.93e5 open pixels (core fixtures).
+        assert!(close(dq("quota_fill_time_factor"), 2.510_144_199_8, 1e-8));
+        assert!(close(
+            dq("time_per_um2"),
+            90.139_588_266_1 * 2.510_144_199_8,
+            1e-8
+        ));
+        assert!(close(dq("wafer_time_years"), 258_841.255_702, 1e-8));
+        // 100 µC/cm² counted has the dose noise of 138.4 µC/cm² Poisson:
+        // less than a factor of two in dose.
+        assert!(close(
+            dq("equivalent_poisson_dose"),
+            138.395_893_284_7,
+            1e-9
+        ));
+        // Only a mask architecture reports a mask scale.
+        assert!(derived.iter().all(|q| q["name"] != "mask_scale"));
+        // The exposure: 100 µC/cm² = 6.2415 electrons/nm²; counting leaves
+        // 0.7226 of the Poisson noise variance (closed form) and the edge
+        // roughness falls by its square root, 0.666 → 0.5661 nm.
+        let exposure = &json["exposure"];
+        assert_eq!(exposure["dose_uc_cm2"], 100.0);
+        assert_eq!(exposure["resist_blur_nm"], 3.0);
+        assert_eq!(exposure["print_threshold"], 0.5);
+        assert_eq!(exposure["realizations"], 4);
+        assert_eq!(exposure["seed"], 3);
+        assert_eq!(exposure["dose_control"], "counted");
+        assert!(close(
+            number(&exposure["electrons_per_nm2"]),
+            6.241_509_074,
+            1e-9
+        ));
+        assert!(close(
+            number(&exposure["electrons_per_pixel"]),
+            6.241_509_074,
+            1e-9
+        ));
+        let predicted = number(&exposure["predicted_noise_ratio"]);
+        assert!(predicted < 1.0);
+        assert!(close(predicted, 0.722_564_793_121, 1e-9));
+        assert!(close(
+            number(&exposure["predicted_poisson_ler_3sigma_nm"]),
+            0.665_979_335_1,
+            1e-9
+        ));
+        assert!(close(
+            number(&exposure["predicted_poisson_ler_3sigma_nm"]),
+            dq("ler_poisson_3sigma"),
+            1e-12
+        ));
+        assert!(close(
+            number(&exposure["predicted_writer_ler_3sigma_nm"]),
+            0.566_107_817_133,
+            1e-9
+        ));
+        for stats in [&exposure["poisson"], &exposure["writer"]] {
+            // 64 rows × 4 fields, every edge found, the 16 nm line prints.
+            assert_eq!(stats["rows_measured"], 256);
+            assert_eq!(stats["rows_lost"], 0);
+            assert!((number(&stats["cd_mean_nm"]) - 16.0).abs() < 0.5, "{stats}");
+            assert!(number(&stats["ler_3sigma_nm"]) > 0.0);
+            assert!(number(&stats["lwr_3sigma_nm"]) > 0.0);
+        }
+        // Counted against Poisson: fewer fluctuations and no rougher an edge
+        // (four fields are a coarse Monte Carlo of the closed forms above; the
+        // core's `test_writer_image_and_exposure_of_a_mask` runs the same
+        // mask, fields and seed with the same tolerances).
+        let (poisson_var, writer_var) = (
+            number(&exposure["poisson_noise_variance"]),
+            number(&exposure["writer_noise_variance"]),
+        );
+        assert!(writer_var < poisson_var, "{writer_var} vs {poisson_var}");
+        let measured = number(&exposure["measured_noise_ratio"]);
+        assert!(close(measured, writer_var / poisson_var, 1e-12));
+        assert!(
+            number(&exposure["writer"]["ler_3sigma_nm"])
+                < 1.05 * number(&exposure["poisson"]["ler_3sigma_nm"])
+        );
+        assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
+        // The stated approximations: the preset's line, then the model's.
+        let notes = json["notes"].as_array().unwrap();
+        assert_eq!(notes.len(), 5);
+        let first = notes[0].as_str().unwrap();
+        assert!(
+            first.starts_with("Preset membrane: an ASSUMED membrane writer"),
+            "{first}"
+        );
+        assert!(notes[1]
+            .as_str()
+            .unwrap()
+            .starts_with("Entanglement is not what writes"));
+        // The image is the writer's dose realization on the grid.
+        let (_, image) = ghost_run(&config, &deep).unwrap();
+        assert_eq!(image.dim(), (64, 64));
+        let mean = image.sum() / image.len() as f64;
+        assert!((mean - (0.5 + beta) / (1.0 + beta)).abs() < 0.03, "{mean}");
+        // The PNG path writes that image.
+        let png = std::env::temp_dir().join(format!("huv_ghost_{}.png", std::process::id()));
+        run_mode(&config, &deep, Some(&png)).unwrap();
+        let bytes = std::fs::read(&png).unwrap();
+        std::fs::remove_file(&png).ok();
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+    }
+
+    /// The three architectures on one mask: a bucket detector counts nothing
+    /// per pixel (noise ratio exactly 1), the addressed writer and the
+    /// scanned probe do.
+    #[test]
+    fn test_ghost_architectures_end_to_end() {
+        let addressed = summary("");
+        assert!(number(&addressed["exposure"]["predicted_noise_ratio"]) < 1.0);
+        assert_eq!(addressed["exposure"]["dose_control"], "counted");
+
+        let bucket = summary("architecture = \"mask_bucket\"\nphoton_magnification = 5.0\n");
+        assert_eq!(bucket["architecture"], "mask_bucket");
+        assert_eq!(bucket["exposure"]["dose_control"], "poisson");
+        assert_eq!(bucket["exposure"]["predicted_noise_ratio"], 1.0);
+        assert_eq!(
+            bucket["exposure"]["predicted_writer_ler_3sigma_nm"],
+            bucket["exposure"]["predicted_poisson_ler_3sigma_nm"]
+        );
+        assert_eq!(
+            bucket["overrides"],
+            serde_json::json!(["photon_magnification"])
+        );
+        // The same source and gates: the same budget and image.
+        assert_eq!(bucket["budget"], addressed["budget"]);
+        assert_eq!(bucket["image_contrast"], addressed["image_contrast"]);
+        // Mask scale = photon magnification × electron demagnification.
+        let scale = bucket["derived_quantities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|q| q["name"] == "mask_scale")
+            .unwrap();
+        assert_eq!(scale["value"], 1000.0);
+
+        // The chip-fed probe: no correlations to witness, every herald
+        // accepted, the probe radius is the blur; F = 0.4478, 6.455 pA.
+        let chip = summary("preset = \"chip_probe\"\n");
+        assert_eq!(chip["architecture"], "scanned_probe");
+        assert_eq!(chip["exposure"]["dose_control"], "counted_probe");
+        // Its stray electrons land on the address: no uniform background,
+        // and the full Fano factor enters the noise ratio,
+        // 1 − (1 − 0.447766)·0.687894 = 0.620122 (core fixture).
+        assert_eq!(chip["background_ratio"], 0.0);
+        assert_eq!(chip["image_contrast"], chip["ideal_contrast"]);
+        assert!(close(
+            number(&chip["exposure"]["predicted_noise_ratio"]),
+            0.620_121_644_8,
+            1e-9
+        ));
+        assert!(chip["witness"].is_null());
+        assert!(chip["parameters"]["source"]["spatial"].is_null());
+        assert_eq!(chip["address_blur_nm"], 2.0);
+        assert_eq!(chip["budget"]["acceptance"], 1.0);
+        assert!(close(
+            number(&chip["budget"]["fano_factor"]),
+            0.447_766_057_4,
+            1e-9
+        ));
+        assert!(close(
+            number(&chip["budget"]["delivered_current_pa"]),
+            6.455_407_756_5,
+            1e-9
+        ));
+        assert!(number(&chip["exposure"]["predicted_noise_ratio"]) < 1.0);
+        assert!(chip["derived_quantities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|q| q["name"] != "epr_variance_product"
+                && q["name"] != "field_diameter"
+                && q["name"] != "mask_scale"));
+        assert!(chip["notes"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("Preset chip_probe: an ASSUMED scanned probe"));
+    }
+
+    /// Numbers that are not finite become JSON `null` instead of breaking
+    /// the file: an edge roughness that cannot be measured (NaN) and a
+    /// signal-to-background ratio without background (∞).
+    #[test]
+    fn test_ghost_non_finite_numbers_are_json_null() {
+        // The experiment's 1.164 µm correlation at the sample plane washes
+        // out a 32 nm pitch: no contrast, no edge.
+        let (config, deep) = ghost("preset = \"tu_wien_2026\"\nrealizations = 2\n").unwrap();
+        let (json, image) = ghost_run(&config, &deep).unwrap();
+        assert!(image.iter().all(|v| v.is_finite()));
+        // What `--output x.json` writes parses back with the nulls in place.
+        let text = serde_json::to_string_pretty(&json).unwrap();
+        assert!(!text.contains("NaN") && !text.contains("inf"), "{text}");
+        let back: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert!(back["exposure"]["writer"]["ler_3sigma_nm"].is_null());
+        assert_eq!(back["exposure"]["writer"]["rows_measured"], 0);
+        assert!(number(&json["image_contrast"]) < 1e-6);
+        assert_eq!(json["address_blur_nm"], 1164.0);
+        for stats in [&json["exposure"]["poisson"], &json["exposure"]["writer"]] {
+            assert_eq!(stats["rows_measured"], 0);
+            assert!(stats["ler_3sigma_nm"].is_null(), "{stats}");
+            assert!(stats["lwr_3sigma_nm"].is_null() && stats["cd_mean_nm"].is_null());
+        }
+        let warnings = json["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0]
+            .as_str()
+            .unwrap()
+            .starts_with("no edge to measure"));
+        assert!(json["notes"][0]
+            .as_str()
+            .unwrap()
+            .contains("it did not gate and wrote nothing"));
+        // The published rates behind the grating: 19.97 heralds/s, 149.97
+        // gates/s and 6.99 coincidences/s with 24 % background (core
+        // fixture `test_tu_wien_preset_returns_the_reported_rates`).
+        assert!(close(
+            number(&json["budget"]["herald_rate_hz"]),
+            19.972_829_04,
+            1e-9
+        ));
+        assert!(close(
+            number(&json["budget"]["gate_rate_hz"]),
+            149.972_829_0,
+            1e-9
+        ));
+        assert!(close(
+            number(&json["budget"]["accidental_rate_hz"]),
+            2.246_536_256,
+            1e-9
+        ));
+        assert!(close(
+            number(&json["budget"]["signal_rate_hz"]),
+            6.990_490_163,
+            1e-9
+        ));
+        assert!(close(
+            number(&json["budget"]["background_fraction"]),
+            0.243_209_898_3,
+            1e-9
+        ));
+        assert_eq!(json["exposure"]["predicted_noise_ratio"], 1.0);
+
+        // A perfect energy filter leaves no accidentals and no leakage:
+        // the coincidence-to-accidental ratio is infinite.
+        let clean = summary("filter_leakage = 0.0\n");
+        assert_eq!(clean["budget"]["background_fraction"], 0.0);
+        assert!(clean["budget"]["coincidence_to_accidental"].is_null());
+        assert_eq!(clean["overrides"], serde_json::json!(["filter_leakage"]));
+    }
+
+    #[test]
+    fn test_ghost_run_errors_name_the_mode() {
+        // No [mask]: the design is required, and validation says so.
+        let text = "[grid]\nsize = 32\npixel_nm = 1.0\n[deep]\nmode = \"ghost\"\n";
+        let config = SimConfig::from_toml_str(text).unwrap();
+        let deep = DeepConfig::from_toml_str(text).unwrap();
+        let err = validate(&config, &deep).unwrap_err().to_string();
+        assert!(
+            err.contains("deep mode \"ghost\" needs a [mask] table"),
+            "{err}"
+        );
+        // More electrons per field than the Monte Carlo places (5e7).
+        let (config, deep) = ghost("dose_uc_cm2 = 1e9\n").unwrap();
+        let err = ghost_run(&config, &deep).unwrap_err().to_string();
+        assert!(
+            err.starts_with("deep mode \"ghost\": ")
+                && err.contains("too many electrons per realization"),
+            "{err}"
+        );
+        // Gates that overlap: 1 µA through the chip resonator.
+        let (config, deep) = ghost("preset = \"chip_probe\"\nbeam_current_pa = 1e6\n").unwrap();
+        let err = ghost_run(&config, &deep).unwrap_err().to_string();
+        assert!(err.contains("gates overlap"), "{err}");
+        // Too few gates per clear pixel for a counted Monte Carlo: 2 µC/cm²
+        // is 0.125 electrons per 1 nm pixel, 0.36 gates at q = 0.345.
+        let (config, deep) = ghost("dose_uc_cm2 = 2.0\n").unwrap();
+        let err = ghost_run(&config, &deep).unwrap_err().to_string();
+        assert!(
+            err.contains("dose_uc_cm2 = 2")
+                && err.contains("fewer than 0.5 gates to the least open exposed address pixel"),
+            "{err}"
+        );
+        // A bucket detector counts nothing: no such limit.
+        summary("dose_uc_cm2 = 2.0\narchitecture = \"mask_bucket\"\n");
+    }
+
+    /// A counted dose needs an address blur of at least one pixel (the
+    /// core's Monte Carlo rejects a finer one): an error at validation that
+    /// names the keys the blur comes from. A bucket detector has no limit.
+    #[test]
+    fn test_ghost_address_blur_below_the_pixel_is_rejected() {
+        // The chip probe's radius is its column blur.
+        let err = rejected("preset = \"chip_probe\"\ncolumn_blur_nm = 0.5\n");
+        assert!(
+            err.contains("address blur of this scanned_probe writer, 0.5000 nm")
+                && err.contains("column_blur_nm, the probe radius")
+                && err.contains("[grid] pixel_nm = 1 nm"),
+            "{err}"
+        );
+        summary("preset = \"chip_probe\"\ncolumn_blur_nm = 1.0\n");
+        // 207 nm / 400 = 0.518 nm without column blur.
+        let sharp = "electron_demagnification = 400.0\ncolumn_blur_nm = 0.0\n";
+        let err = rejected(sharp);
+        assert!(
+            err.contains("address blur of this addressed writer, 0.5180 nm")
+                && err.contains("position_correlation_nm / electron_demagnification"),
+            "{err}"
+        );
+        let bucket = summary(&format!("{sharp}architecture = \"mask_bucket\"\n"));
+        assert_eq!(bucket["exposure"]["dose_control"], "poisson");
+    }
+
+    /// A derived quantity that does not exist is left out, not an error: at
+    /// 35 µA the gates of the half-open pattern close, those of a fully open
+    /// one would not, so there is no full-wafer time.
+    #[test]
+    fn test_ghost_wafer_time_absent_when_full_acceptance_overlaps() {
+        // A bucket detector: at this current a gate holds 105 accidentals, too
+        // few gates per pixel for a counted Monte Carlo at 100 µC/cm².
+        let json = summary("beam_current_pa = 3.5e7\narchitecture = \"mask_bucket\"\n");
+        let derived = json["derived_quantities"].as_array().unwrap();
+        assert!(derived
+            .iter()
+            .all(|q| q["name"] != "wafer_time" && q["name"] != "wafer_time_years"));
+        assert!(derived.iter().any(|q| q["name"] == "time_per_um2"));
+    }
+
+    #[test]
+    fn test_ghost_summary_number_format() {
+        assert_eq!(sig4(30_147.389), "30147");
+        assert_eq!(sig4(89.732_868), "89.73");
+        assert_eq!(sig4(0.657_638), "0.6576");
+        assert_eq!(sig4(0.011_144_19), "0.01114");
+        assert_eq!(sig4(2.995_9e-3), "2.996e-3");
+        assert_eq!(sig4(100_518.14), "1.005e5");
+        assert_eq!(sig4(1.0), "1.000");
+        assert_eq!(sig4(0.0), "0");
+        assert_eq!(sig4(f64::NAN), "n/a");
+        assert_eq!(sig4(f64::INFINITY), "n/a");
+        assert_eq!(nm_or_na(0.665_979), "0.666 nm");
+        assert_eq!(nm_or_na(f64::NAN), "n/a");
+    }
+
+    /// The resist blur must span at least one address pixel (the core's
+    /// Monte Carlo rejects a finer blur): an error that names both keys, at
+    /// validation for the configured pixel and at run time for a pixel the
+    /// commensurate grid enlarged.
+    #[test]
+    fn test_ghost_resist_blur_below_the_pixel_is_rejected() {
+        // 1 nm pixel: a 1 nm blur is accepted, a finer one is not.
+        assert_eq!(
+            summary("resist_blur_nm = 1.0\n")["warnings"],
+            serde_json::json!([])
+        );
+        for blur in ["0.5", "0.0"] {
+            let err = rejected(&format!("resist_blur_nm = {blur}\n"));
+            assert!(
+                err.contains(&format!(
+                    "[deep] resist_blur_nm = {} nm is smaller than the address pixel, [grid] \
+                     pixel_nm = 1 nm",
+                    blur.trim_end_matches(".0")
+                )) && err.contains("the resist blur must be at least one pixel"),
+                "{err}"
+            );
+        }
+        // A 16 nm field cannot hold the 32 nm period: the commensurate grid
+        // widens the pixel to 2 nm, which a 1 nm blur no longer covers.
+        let text = "[mask]\ncd_nm = 16.0\npitch_nm = 32.0\n[grid]\nsize = 16\npixel_nm = 1.0\n\
+                    [deep]\nmode = \"ghost\"\nresist_blur_nm = 1.0\n";
+        let config = SimConfig::from_toml_str(text).unwrap();
+        let deep = DeepConfig::from_toml_str(text).unwrap();
+        validate(&config, &deep).unwrap();
+        let err = ghost_run(&config, &deep).unwrap_err().to_string();
+        assert!(
+            err.contains("resist_blur_nm = 1 nm is smaller than the address pixel")
+                && err.contains("commensurate grid enlarged the configured 1 nm pixel"),
+            "{err}"
+        );
+        // The core guards its own entry point with the same rule.
+        let mask = config.to_mask().unwrap();
+        let grid = GridConfig::new(32, 1.0).unwrap();
+        let exposure = CountedExposure {
+            resist_blur_nm: 0.5,
+            ..CountedExposure::default()
+        };
+        match HeraldedWriter::default().expose(&mask, &grid, &exposure) {
+            Err(LithographyError::InvalidParameter { name, .. }) => {
+                assert_eq!(name, "resist_blur_nm")
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The run-specific warnings: a design without an edge, rows that lost
+    /// theirs.
+    #[test]
+    fn test_ghost_warnings() {
+        // Lost rows are reported per exposure; no edge at all is one warning.
+        let stats = |rows_measured, rows_lost| ghost::EdgeStatistics {
+            ler_3sigma_nm: 1.0,
+            lwr_3sigma_nm: 1.4,
+            cd_mean_nm: 16.0,
+            rows_measured,
+            rows_lost,
+        };
+        let dose = Array2::<f64>::zeros((2, 2));
+        let result = |poisson, writer| ghost::CountedExposureResult {
+            expected_dose: dose.clone(),
+            poisson_dose: dose.clone(),
+            writer_dose: dose.clone(),
+            poisson,
+            writer,
+            electrons_per_nm2: 6.24,
+            electrons_per_pixel: 6.24,
+            poisson_noise_variance: 1e-3,
+            writer_noise_variance: 5e-4,
+            predicted_noise_ratio: 0.45,
+            predicted_poisson_edge_sigma_nm: 0.22,
+        };
+        let exposure = CountedExposure::default();
+        assert!(ghost_warnings(&result(stats(64, 0), stats(64, 0)), &exposure).is_empty());
+        let lost = ghost_warnings(&result(stats(61, 3), stats(64, 0)), &exposure);
+        assert_eq!(lost.len(), 1, "{lost:?}");
+        assert!(
+            lost[0].starts_with("Poisson reference: 3 of 64 row measurements lost an edge"),
+            "{lost:?}"
+        );
+        let both = ghost_warnings(&result(stats(0, 64), stats(60, 4)), &exposure);
+        assert_eq!(both.len(), 2, "{both:?}");
+        assert!(both[1].starts_with("writer: 4 of 64"), "{both:?}");
+        let none = ghost_warnings(&result(stats(0, 0), stats(0, 0)), &exposure);
+        assert_eq!(none.len(), 1, "{none:?}");
+        assert!(none[0].starts_with("no edge to measure"), "{none:?}");
+    }
+
+    /// The bundled example is the default writer on the documented mask; each
+    /// alternative preset / architecture it lists in comments is a valid
+    /// config, and its commented override lines are valid keys that hold the
+    /// values of the `membrane` preset to the digits shown.
+    #[test]
+    fn test_ghost_example_and_its_commented_lines() {
+        let text = include_str!("../../../../examples/ghost.toml");
+        let config = SimConfig::from_toml_str(text).unwrap();
+        let deep = DeepConfig::from_toml_str(text).unwrap();
+        validate(&config, &deep).unwrap();
+        assert_eq!(deep.resolve_mode().unwrap(), DeepMode::Ghost);
+        assert_eq!(ghost_writer(&deep).unwrap(), HeraldedWriter::default());
+        assert_eq!(deep.dose_uc_cm2, Some(100.0));
+        let mask = config.mask.as_ref().unwrap();
+        assert_eq!((mask.cd_nm, mask.pitch_nm), (Some(16.0), Some(32.0)));
+        assert_eq!((config.grid.size, config.grid.pixel_nm), (64, 1.0));
+
+        let key_of = |line: &str| {
+            line.split('=')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_string()
+        };
+        let is_baseline = |key: &str| key == "preset" || key == "architecture";
+        // The file without its active preset / architecture lines ([deep] is
+        // the last table, so appended lines land in it).
+        let stripped: String = text
+            .lines()
+            .filter(|l| !is_baseline(&key_of(l)))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        let commented: Vec<&str> = text
+            .lines()
+            .filter_map(|l| l.strip_prefix("# "))
+            .filter(|c| GHOST_KEYS.contains(&key_of(c).as_str()))
+            .collect();
+        let build = |extra: &str| -> HeraldedWriter {
+            let swapped = format!("{stripped}{extra}");
+            let config =
+                SimConfig::from_toml_str(&swapped).unwrap_or_else(|e| panic!("{extra}: {e}"));
+            let deep =
+                DeepConfig::from_toml_str(&swapped).unwrap_or_else(|e| panic!("{extra}: {e}"));
+            validate(&config, &deep).unwrap_or_else(|e| panic!("{extra}: {e}"));
+            ghost_writer(&deep).unwrap()
+        };
+
+        // Alternatives: two presets and two architectures.
+        let alternatives: Vec<&&str> = commented
+            .iter()
+            .filter(|c| is_baseline(&key_of(c)))
+            .collect();
+        assert_eq!(alternatives.len(), 4, "{alternatives:?}");
+        for candidate in alternatives {
+            build(candidate);
+        }
+
+        // Overrides: every override key once, with the preset's value.
+        let overrides: Vec<&&str> = commented
+            .iter()
+            .filter(|c| !is_baseline(&key_of(c)))
+            .collect();
+        let mut keys: Vec<String> = overrides.iter().map(|c| key_of(c)).collect();
+        keys.sort();
+        let mut expected: Vec<String> = [
+            GHOST_SOURCE_KEYS,
+            GHOST_SPATIAL_KEYS,
+            GHOST_CHANNEL_KEYS,
+            GHOST_OPTICS_KEYS,
+        ]
+        .concat()
+        .iter()
+        .map(|k| k.to_string())
+        .collect();
+        expected.sort();
+        assert_eq!(keys, expected);
+        let reference = serde_json::to_value(HeraldedWriter::membrane_writer(
+            WriterArchitecture::MaskBucket,
+        ))
+        .unwrap();
+        fn same(a: &serde_json::Value, b: &serde_json::Value, path: &str) {
+            match (a, b) {
+                (serde_json::Value::Object(x), serde_json::Value::Object(y)) => {
+                    assert_eq!(x.len(), y.len(), "{path}");
+                    for (key, value) in x {
+                        same(value, &y[key], &format!("{path}.{key}"));
+                    }
+                }
+                (serde_json::Value::Number(x), serde_json::Value::Number(y)) => {
+                    let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
+                    assert!((x - y).abs() <= 2e-4 * y.abs(), "{path}: {x} vs {y}");
+                }
+                _ => assert_eq!(a, b, "{path}"),
+            }
+        }
+        // The two ways to give Δk_+ exclude each other: one pass each.
+        for skipped in ["divergence_urad", "momentum_correlation_per_um"] {
+            let lines: String = overrides
+                .iter()
+                .filter(|c| key_of(c) != skipped)
+                .map(|c| format!("{c}\n"))
+                .collect();
+            let writer = build(&format!("architecture = \"mask_bucket\"\n{lines}"));
+            same(&serde_json::to_value(writer).unwrap(), &reference, "writer");
+        }
     }
 }
 

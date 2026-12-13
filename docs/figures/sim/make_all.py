@@ -5,7 +5,7 @@ Usage (from the repository root, with the extension built; see docs/figures/READ
 
     python docs/figures/sim/make_all.py                 # everything -> docs/assets/images/sim/
     python docs/figures/sim/make_all.py --only talbot   # names containing "talbot"
-    python docs/figures/sim/make_all.py --group sources # imaging | masks | sources | deep | optim | site | home | anim | materials | frontends | deep_b | sources_b
+    python docs/figures/sim/make_all.py --group sources # imaging | masks | sources | deep | optim | site | home | anim | materials | frontends | deep_b | sources_b | ghost
     python docs/figures/sim/make_all.py --fast          # coarse sampling -> docs/figures/sim/_fast/
     python docs/figures/sim/make_all.py --fast --frames 4   # animations with 4 frames (smoke run)
     python docs/figures/sim/make_all.py --redraw        # reuse cached simulation data (_cache/)
@@ -47,9 +47,9 @@ FIGURE_MODULES = (
     ("fig_imaging", "baseline"), ("fig_masks", "baseline"), ("fig_sources", "baseline"), ("fig_deep", "baseline"),
     ("fig_optim", "baseline"), ("fig_site", "baseline"),
     ("fig_home", "V1a"), ("fig_anim", "V1c"), ("fig_materials", "V2b"), ("fig_frontends", "V5"),
-    ("fig_deep_b", "V2b"), ("fig_sources_b", "V3b"),
+    ("fig_deep_b", "V2b"), ("fig_sources_b", "V3b"), ("fig_process_anim", "ANIM"), ("fig_ghost", "GHOST"),
 )
-GROUPS = ("imaging", "masks", "sources", "deep", "optim", "site", "home", "anim", "materials", "frontends", "deep_b", "sources_b")
+GROUPS = ("imaging", "masks", "sources", "deep", "optim", "site", "home", "anim", "materials", "frontends", "deep_b", "sources_b", "ghost")
 
 _loaded = False
 

@@ -230,6 +230,8 @@ def cap_for(spec, variant: str) -> tuple[int, int]:
     ext = _ext(spec)
     if variant.startswith("readme"):
         ext = spec.extra.get("readme_fmt", ext)
+        if ext == "gif":  # an animated SVG's README GIF (extra["readme_frames"]): the GIF cap
+            return SIZE_CAPS_KB["gif"]
         return SIZE_CAPS_KB.get((spec.kind if spec.kind != "anim" else "figure", ext), SIZE_CAPS_KB[("figure", "png")])
     if spec.fmt == "apng":
         if variant.startswith("still"):

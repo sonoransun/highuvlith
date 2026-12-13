@@ -1,12 +1,12 @@
 ---
-description: "Quantum (NOON-state) lithography, the entangled two-photon absorption controversy and exotic compact EUV/X-ray sources: what has actually been demonstrated, the photon-flux arithmetic that rules them out for manufacturing, and exactly what highuvlith's theoretical models compute."
+description: "Quantum (NOON-state) lithography, the entangled two-photon absorption controversy, entangled electron–photon pairs and exotic compact EUV/X-ray sources: what has actually been demonstrated, the flux and current arithmetic that rules them out for manufacturing, and exactly what highuvlith's theoretical models compute."
 ---
 
 # Quantum and exotic lithography
 
-<p class="huv-lead">The other pages in this section are about engineering physics we already understand; this one looks at proposals that would change the physics of exposure itself — entangled photons to write finer than the diffraction limit, quantum correlations to make two-photon absorption efficient at low flux, and EUV or X-ray light from free electrons skimming nanostructures or from table-top lasers. All of it is real physics with striking laboratory results. What none of it has produced is a pattern written into a resist by entangled light, or an exposure source within a factor of ten thousand of a production scanner; the simulator's models exist to make those gaps quantitative.</p>
+<p class="huv-lead">The other pages in this section are about engineering physics we already understand; this one looks at proposals that would change the physics of exposure itself — entangled photons to write finer than the diffraction limit, quantum correlations to make two-photon absorption efficient at low flux, photons that announce each electron of an electron-beam writer, and EUV or X-ray light from free electrons skimming nanostructures or from table-top lasers. All of it is real physics with striking laboratory results. What none of it has produced is a pattern written into a resist by entangled light or by heralded electrons, or an exposure source within a factor of ten thousand of a production scanner; the simulator's models exist to make those gaps quantitative.</p>
 
-**Verdict (as of September 2026):** no pattern has been written into a resist by entangled light, the entangled two-photon cross-section is disputed by four orders of magnitude or more, and every exotic compact source sits 10⁴ to 10¹¹ below production power.
+**Verdict (as of September 2026):** no pattern has been written into a resist by entangled light, the entangled two-photon cross-section is disputed by four orders of magnitude or more, and every exotic compact source sits 10⁴ to 10¹¹ below production power. **Added December 2026:** entangled electron–photon pairs have imaged a mask inside an electron microscope; nothing has been written with them. In the simulator's model, counting the electrons of a writer this way would be worth at best 1.4 to 1.6 times the dose and would cost about 10² to 10⁵ times its beam current at assumed design points, and about 3.8 × 10⁴ to 4.5 × 10⁶ times with the pair sources as published.
 
 <figure markdown="span">
 
@@ -30,11 +30,14 @@ description: "Quantum (NOON-state) lithography, the entangled two-photon absorpt
 ## Readiness at a glance
 
 <!-- huv-table: stack -->
-| Technology | Readiness (Sep 2026) | highuvlith model |
+| Technology | Readiness (Sep 2026; electron–photon rows Dec 2026) | highuvlith model |
 |---|---|---|
 | NOON-state (entangled-photon) interferometric lithography | **Speculative** (λ/N fringes seen only in coincidence counts, never in a resist) | 🧪 [quantum module](../research-modules.md) and [entangled-photon source](../sources/entangled-photon.md): classical Iᴺ sharpening plus the ideal NOON (λ/N) model |
 | Classical multiphoton sub-Rayleigh recording (phase-shifted gratings) | **Demonstrated** (2× beyond the Rayleigh limit in PMMA, 2006) | partly: 🧪 `n_photon_absorption_image` applies the same Iᴺ nonlinearity; the multi-exposure scheme is not modelled |
 | Entangled two-photon absorption (ETPA) as an exposure mechanism | **Speculative** (cross-section disputed by four orders of magnitude or more) | 🧪 [entangled-photon source](../sources/entangled-photon.md): exposure time for the claimed and the bounded cross-sections |
+| Entangled electron–photon pairs and ghost imaging in an electron microscope | **Demonstrated** (as imaging: ghost images since 2025, entanglement published December 2026; nothing written) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md): the published correlations and count rates |
+| Heralded (counted) electron-beam writing | **Proposed** (model analysis, 2025; no experiment) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md): the counting statistics of a gated quota |
+| Ghost writing with electron–photon pairs | **Speculative** (this project's extrapolation; no published proposal found) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md): the ghost image and the current it costs |
 | Free-electron nanophotonic sources (Smith–Purcell, van der Waals X-rays) | **Demonstrated** as emitters (Smith–Purcell down to 230 nm; keV X-rays); nothing at 13.5 nm with useful power | 🧪 [Smith–Purcell source](../sources/smith-purcell.md) |
 | Table-top soft-X-ray lasers (46.9 nm down to 6.85 nm) | **Demonstrated**, including interference and Talbot printing | ✅ [soft-X-ray laser source](../sources/soft-xray-laser.md) (🔶 pulse, linewidth, coherence) |
 | High-harmonic generation (HHG) at 13.5 nm | **Demonstrated** as an exposure source; table-top systems in actinic metrology | ✅ [HHG source](../sources/hhg.md) (🔶 conversion efficiency) |
@@ -49,6 +52,9 @@ Rung words follow the [readiness ladder](index.md#readiness-ladder); chips are t
 | NOON-state lithography | two-, four- and five-photon fringes detected by coincidence or centroid measurement [2–6]; no sub-Rayleigh pattern written by entangled photons found [11, 12] |
 | Classical multiphoton recording | a two-fold gain over the Rayleigh limit in PMMA with classical light and an N-photon absorber [9] |
 | ETPA as exposure | early claims of σ<sub>E</sub> ≈ 10⁻¹⁷ cm² [17]; independent bounds four to five orders lower and several signals traced to artifacts [24–31]; positive reports continue [23] |
+| Electron–photon pairs and ghost imaging | position–momentum entanglement and ghost images of a grating at 200 keV [51]; path–polarization entanglement at 80 keV [52]; a two-dimensional ghost image [53] |
+| Heralded electron-beam writing | a model of a heralded source with a multi-pass exposure [61]; counted electrons named as an outlook for lithography [62]; no exposure reported |
+| Ghost writing with pairs | no proposal found in the literature searched (arXiv abstracts, December 2026); the nearest ideas are the heralding of shaped electron states through a spatial filter in the photon arm, named as an outlook in [51], classical ghost projection [64] and heralded ion beams [63] |
 | Free-electron nanophotonic sources | Smith–Purcell emission down to 230 nm [37]; water-window X-rays from van der Waals crystals [38, 39] |
 | Table-top soft-X-ray lasers | discharge-pumped lasing since 1994 [41]; 6.85 nm gain-saturated [45]; Talbot printing with a 18.9 nm laser [44] |
 | HHG at 13.5 nm | 0.4–1 µW measured at 92 eV [46, 47]; sub-22 nm pitches printed by interference at imec's AttoLab [35 on the alternatives page] |
@@ -325,6 +331,279 @@ The times scale inversely with pair rate. Even at the entangled-regime ceiling o
 <figcaption><strong>Exposure time from the pair rate: years at best, longer than the Universe at the bounds.</strong> <code>entangled_noon(pair_rate_hz=…).derived_quantities()</code> turns the pair rate into the time to clear 1 cm² with an assumed 10 % of molecules reacting; the two bound scenarios use independent <i>upper</i> bounds on the entangled two-photon cross-section, so their bars are lower bounds on the time (arrows), while the hollow bars rest on disputed early claims. The dashed line is the classical reference: a 30 mJ/cm² dose at the derived 0.67 W wafer power. <em>Model: Entangled-photon (NOON) source 🧪.</em></figcaption>
 </figure>
 
+## Heralded electrons and ghost images
+
+### What was demonstrated in December 2026
+
+An electron that crosses a thin membrane sometimes leaves a photon behind: transition
+radiation, emitted when a charge passes from one medium into another. Energy and
+transverse momentum are conserved, so the photon and the electron that made it are
+correlated. Electron microscopists had already counted such pairs. In 2022 Feist et al.
+detected them at a silicon-nitride microresonator, with a detected photon for
+4.6 × 10⁻⁵ of the 120 keV electrons that passed the structure and an intrinsic generation
+probability of about 2.5 % [55]; in a photonic waveguide, electrons have since heralded non-classical light [56]. In 2025 Preimesberger et al. resolved the recoil of
+single photons on 200 keV electrons [54].
+
+On 9 December 2026 two groups reported in *Nature Physics* that such pairs are entangled.
+
+- **Vienna: position and momentum** [51]. Preimesberger and co-workers sent a 200 keV beam
+  of about 10 pA, about 23 µm wide, through a 50 nm silicon membrane. They collected the
+  transition radiation at 550 ± 20 nm within a numerical aperture of 0.17 and passed it
+  through a grating mask to a detector with no spatial resolution; a camera recorded the
+  electrons. Among the electrons that arrived within ±25 ns of a photon they found the
+  image of the mask — a *ghost image*, formed by particles that never met it — first with
+  both arms imaging the membrane (positions) and then with both in the far field
+  (momenta). The widths of the two images bound the pair correlations: the rms spread of
+  the difference of the two positions, Δx₋ = Δ(x_e − x_γ) ≤ 1.164 ± 0.044 µm, and of the
+  sum of the two transverse wavenumbers, Δk₊ = Δ(k_e + k_γ) ≤ 0.487 ± 0.009 µm⁻¹. Their product,
+  Δx₋²·Δk₊² ≤ 0.321 ± 0.027, lies below the value 1 that every separable state must
+  reach, by more than 24 standard deviations. Each image holds about 10⁵ coincidences,
+  collected at about 7 per second for more than four hours. (The April 2025 preprint
+  reported 0.502 ± 0.047; the numbers here are those of the journal article.)
+- **Göttingen: path and polarization** [52]. Henke and co-workers split an 80 keV beam
+  into two probes about 510 nm apart and let them strike a metal-coated glass prism at
+  the tip of an optical fibre, where each probe's transition radiation has its own
+  polarization. State tomography of the path–polarization pair gave a Bell-state
+  fidelity of 0.543(0.008) and violated the Peres–Horodecki separability criterion by
+  more than seven standard deviations, at about 1.5 × 10⁻⁶ guided photons per electron.
+
+Both papers name the imaging and metrology of dose-sensitive specimens among the prospects.
+Neither proposes lithography, and neither wrote anything: in Vienna the photon met the
+mask and the electron was imaged. The same group's ghost-imaging paper shows a
+two-dimensional image of a cat-shaped mask and, with a grating target, a resolution of
+2.03 ± 0.06 µm full width at half maximum [53]. A 2025 roadmap of the field lists heralded single-electron
+sources and electron–photon ghost imaging among its prospects, for imaging and
+spectroscopy [66].
+
+<figure markdown="span">
+
+![Three electron columns: a beam crosses an emitter; the photon born there reaches a detector whose click opens a gate for the partner electron, which passes an energy filter and a lens to the resist. Photon arms: mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.](../assets/images/diagrams/ghost-writer-schemes-light.svg#gh-light-mode-only)
+![Three electron columns: a beam crosses an emitter; the photon born there reaches a detector whose click opens a gate for the partner electron, which passes an energy filter and a lens to the resist. Photon arms: mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.](../assets/images/diagrams/ghost-writer-schemes-dark.svg#gh-dark-mode-only)
+
+<figcaption><strong>Mechanism.</strong> A fast electron that crosses a thin membrane sometimes leaves one photon behind; the experiments only detected such pairs in coincidence and imaged with them, but here the detected photon (the herald) opens a gate for its partner electron, which an energy filter and a demagnifying lens pass on to the resist. (a) With an optical mask and a detector without spatial resolution in the photon arm, the gated electrons would print a demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the experiment's camera recorded the electrons) instead locates each electron through its photon, and a quota per address pixel counts the dose, without a mask; (c) a single-mode source on a photonic chip heralds through a fibre, and the pattern comes from scanning a counted probe. <em>Schematic, not to scale; dashed parts are assumed and no such writer exists.</em></figcaption>
+</figure>
+
+### What entanglement adds
+
+The Vienna measurement uses a criterion due to Mancini et al. [57]. With x the transverse
+position in the membrane plane and k the transverse wavenumber, every separable state of
+the pair obeys
+
+```math
+\Delta^2(x_e - x_\gamma)\;\Delta^2(k_e + k_\gamma) \;\ge\; 1 ,
+```
+
+while each particle alone obeys Δx·Δk ≥ ½. A pair below the bound knows the *difference*
+of its positions and the *sum* of its momenta better than any separable (classically
+correlated) pair could.
+
+A ghost image alone is not evidence of that. Ghost imaging began with entangled photon
+pairs [59], but in 2002 Bennink, Bentley and Boyd formed coincidence images with a
+classical source [60], and the Vienna authors say the same of their own images: a ghost
+image can come from purely classical correlations [51]. What a classical source cannot
+do is give sharp images in the near field *and* in the far field without being changed,
+because classically correlated beams obey Δx₋·Δk₊ ≥ 1 [58]. That simultaneous sharpness
+is what the product 0.321 certifies.
+
+**For patterning this distinction decides what the entanglement is for: a near-field
+ghost image needs only the position correlation, so entanglement is not what would
+write.**
+
+<figure markdown="span">
+
+![Log-log plane of position against momentum correlation: the measured electron-photon pair (1164 nm, 0.487 rad/µm, product 0.321) lies below the separable boundary, as do the superseded preprint value, a scalar-Airy reference of the same optics and an assumed design point; hatched: the floors.](../assets/images/sim/ghost-epr-witness-light.png#gh-light-mode-only)
+![Log-log plane of position against momentum correlation: the measured electron-photon pair (1164 nm, 0.487 rad/µm, product 0.321) lies below the separable boundary, as do the superseded preprint value, a scalar-Airy reference of the same optics and an assumed design point; hatched: the floors.](../assets/images/sim/ghost-epr-witness-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The measured pairs sit below the separable boundary: they are entangled.</strong> Every separable state lies on or above Δx₋·Δk₊ = 1; the journal widths of Preimesberger et al. (2026), upper bounds with their published errors, give Δx₋²·Δk₊² = 0.321 (the hollow preprint point, reported as 0.502 ± 0.047, is superseded), while the scalar-Airy reference of the same NA 0.17 optics (707 nm, a convention, not a limit) and the assumed design point (207 nm, NA 0.58, not a measurement) are computed. Hatched: the experiment's uncertainty floors, Δx₋ ≥ 1/(2k_max + Δk₊) drawn as a curve (229 nm at the measured Δk₊, 257 nm as Δk₊ → 0) and Δk₊ ≥ 1/R = 0.087 rad/µm; the dashed line is Reid's steering criterion, which the measured widths alone do not meet. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (published widths as reported; the witness and the floors are closed forms).</em></figcaption>
+</figure>
+
+### From ghost imaging to counted electrons
+
+Electron-beam lithography does not need help with resolution. A 200 keV beam has written
+2 nm features and 5 nm half-pitch in hydrogen silsesquioxane [65]. Its limits are
+throughput (see [electron beams](alternative-patterning.md#electron-beams-indispensable-for-masks-too-slow-for-wafers))
+and, at low doses, the shot noise of the electrons themselves [67]. A photon that
+announces its electron offers something for the second.
+
+- **Published analysis.** Koppell et al. modelled a heralded electron source: an energy
+  filter passes the electrons that made a photon, a photon counter says how many
+  passed, and a multi-pass exposure sets the dose of each later pass from the count so far. They
+  found advantages that are "situational, but potentially significant in electron
+  lithography" [61]. Haindl et al., who prepared electron number states through the
+  Coulomb interaction, name "shot-noise-free imaging and lithography with a precisely
+  counted number of electrons" as an outlook [62]. Heralded *ions* already steer
+  themselves: the electron of a photoionized atom has been used to correct the
+  trajectory of its ion in real time [63].
+- **This project's extrapolation.** highuvlith's
+  [heralded ghost lithography](../processes/ghost-lithography.md) module asks what the
+  Vienna pairs would do if the photon opened a gate for its electron. Three architectures
+  follow. With the mask in the photon arm and a detector without spatial resolution, the
+  gated electrons would print a demagnified image of a mask they never touch. With a camera in
+  the photon arm — the reverse of the experiment, whose camera recorded the electrons —
+  each electron is located as well as counted, and no mask is needed.
+  With a single-mode source such as the microresonator [55] there is no image at all,
+  only a count, and the pattern comes from scanning a probe. **We found no published
+  proposal to write with the first two, and nothing has been written with any of the three.**
+  Closest to them is an outlook of the Vienna article: keeping only the electrons whose
+  photons pass a tailored spatial filter "could further allow the selective heralding of
+  shaped electron states" [51]. That is the mask in the photon arm, offered for heralding
+  and analysis, not for writing.
+  (Ghost *projection* with classical random masks has been proposed as a universal
+  lithographic mask [64]; it shares the name, not the mechanism.)
+
+<!-- huv-table: stack -->
+| Architecture | The pattern comes from | The electrons are | It needs |
+|---|---|---|---|
+| Mask and bucket detector | an optical mask in the photon arm | gated; counted only as a total for the field | position correlation, a gate |
+| Addressed | a camera in the photon arm and a quota per pixel | located and counted | position correlation, a gate, a fast camera |
+| Scanned probe | the scan | counted | a heralded source, a gate |
+
+### The current problem
+
+Quantum lithography with photons fails on flux. Heralded electrons fail on current, for
+the same reason: the pairs are rare.
+
+In the Vienna experiment about 6 × 10⁻⁷ of the incident electrons produced a detected
+photon when no mask was in the way, and about a third of those photons found their
+electron on the camera (about a fifth, if the stated 7 coincidences per second include
+the 2.5–3.5 false ones; the article does not say). (Both are derived here from the stated rates — about 20 photon
+counts per second above the dark counts behind the half-open grating, about 7
+coincidences per second, about 10 pA — and are not numbers the article gives [51].) The
+module's membrane design point is deliberately generous. It assumes the full aperture of
+the same mirror, a band five times wider, a detector twice as efficient (0.9 against an
+assumed 0.45 for the experiment's, a datasheet assumption; the article states no
+efficiency) and a 100 ps
+gate, with the energy filter of the experiment — and it still turns a 1 nA beam into 11 fA
+of counted electrons for a half-open pattern, a factor of 90,000 (22 fA, a factor of
+45,000, when every herald is accepted, the clear-field convention of the published-source
+factors below), and the addressed writer also waits for its
+slowest pixel, which costs it another factor of about 2.5 in time (below). Those factors,
+and the 1.5 × 10² of the chip design point below, belong to assumed design points. With
+the sources as published the cost is higher: the Vienna experiment's 10 pA gave about 14 heralded partners per second
+with a clear field, a factor of about 4.5 × 10⁶, and Feist et al. detected a partner for
+4.6 × 10⁻⁵ × 0.57 ≈ 2.6 × 10⁻⁵ of their electrons, a factor of about 3.8 × 10⁴ with that
+experiment's photon-coupling, photon-detection and electron-detection losses included
+[55]. The chip design point assumes that 45 % of the generated photons are detected (half
+collected, 90 % of those counted), where Feist et al. detected about 0.2 %. The
+parts of that gate exist separately: single-photon detectors with over 92 % efficiency,
+or 15 ps jitter at over 75 % efficiency [68], electron pulses of 80–90 ps from a beam blanker [69] and of about
+1 ps from a microwave cavity [70]. Nobody has reported them as a gate that a photon
+opens for one electron. Such a gate must also decide in time: at 200 keV the electron
+covers 0.21 m per ns, so a herald that takes 20–50 ns to detect, locate and check against
+the quota needs 4–10 m of flight path, or an electron delay line, before the blanker; and
+the addressed writer needs a position-resolving single-photon camera with about 20 ps
+timing at about 4 × 10⁵ counts per second. The simulator models neither.
+
+What the lost current buys is a Fano factor (the variance of the number of electrons,
+relative to Poisson) of 0.66, set by the partner electrons that are lost between the
+membrane and the resist: two in three, at the experiment's efficiency. After a 3 nm
+resist blur the dose noise is 72 % of its Poisson value, and the shot-noise roughness of
+an edge exposed at 100 µC/cm² falls from 0.67 nm to 0.57 nm (3σ). A Poisson beam reaches
+the same roughness with 1.4 times the dose (1.6 for the scanned probe). That is a best case
+for the noise of the primary count, at assumed design points; the assumptions behind it
+are set out below.
+
+<!-- huv-table: stack -->
+| Writer, 1 nA at the emitter | Current at the resist | Fano factor | Edge roughness (3σ) at 100 µC/cm² | Time per exposed µm² | Charge for a full 300 mm wafer takes |
+|---|---|---|---|---|---|
+| Ungated 1 nm probe, for scale | 1 nA | 1 (Poisson) | 0.63 nm | 1 ms | 2.2 years |
+| Scanned probe, microresonator source (assumed design point) | 6.5 pA | 0.45 | 0.72 → 0.57 nm | 0.15 s | 347 years |
+| Membrane, addressed (assumed design point) | 11 fA | 0.66 | 0.67 → 0.57 nm | 226 s | 2.6 × 10⁵ years |
+| Membrane, mask and bucket detector (assumed design point) | 11 fA | 0.66 for the field, 1 for a pixel | 0.67 nm | 90 s | 1 × 10⁵ years |
+
+The three writer rows are the simulator's closed forms for a 3 nm resist blur and a
+half-open pattern; the first row is the same arithmetic for an ungated 1 nA beam with a
+1 nm probe, a reference rather than model output. The first number of each roughness pair is a Poisson exposure with the same blur,
+and the last column divides the charge of a fully exposed wafer by the current the writer
+delivers when every herald is accepted (22 fA for the membrane). The addressed writer's
+times also wait for its slowest pixel: a pixel that has met its quota rejects later
+heralds, and at the design point strict completion takes about 2.5 times longer than the
+mean pixel needs: 2.51 for the half-open pattern of the time column, 2.58 for the fully
+exposed field behind the wafer column. A writer that tolerates a few unfilled gates stops
+earlier. For scale, a multi-beam mask writer delivers a total of up to 1 µA [71]; at that
+current the same charge takes about 20 hours. The last row is the instructive one: a detector
+that only knows a photon passed the mask *somewhere* fixes the total number of electrons
+in the field, and a pixel that receives a random share s of a counted total has a Fano
+factor of 1 − s(1 − F), which is 1 for any pixel worth the name. Counting helps only
+where each electron is located, and then only on scales longer than the blur σ_w between
+where the herald says the electron lands and where it lands:
+
+```math
+\frac{\text{dose-noise variance}}{\text{Poisson value}} \;\to\; 1 - (1 - F)\,\frac{\sigma_b^2}{\sigma_b^2 + \sigma_w^2}
+```
+
+for a resist blur σ_b and small address pixels.
+
+Three assumptions set the dose side of the trade.
+
+- **The partner transmission η_e.** The membrane writer inherits 0.35 from the experiment,
+  whose 1 eV energy slit was centred 0.55 eV above the partners' energy loss; the chip uses
+  the 0.57 measured for its source [55]. η_e sets the delivery probability q: with
+  η_e = 0.9 the membrane writer would reach q = 0.89 and a dose-noise ratio of 0.28, worth
+  3.5 times the dose instead of 1.4.
+- **The address blur.** The membrane design point assumes aberration-free imaging of the
+  photon arm at NA 0.58 over a 200 nm band. The experiment closed an aperture to NA 0.17
+  and filtered to 40 nm to reduce aberrations [51]. With a position correlation of 1 µm
+  instead of 207 nm the ratio is 0.91.
+- **One unit of energy per primary.** Heralding fixes how many primary electrons arrive,
+  but the resist is exposed by the energy they lose. If the energy one primary deposits
+  has a squared coefficient of variation CV², a ratio ℛ becomes (CV² + ℛ)/(CV² + 1).
+  CV² is small for an electron that stops in the resist and deposits nearly all its
+  energy. It is large for a 200 keV electron crossing a resist much thinner than its
+  inelastic mean free path, about 100–160 nm in light elements by the parameterization of
+  Malis et al. [72] (an estimate for a polymer resist): 20–40 nm of resist gives ν ≈ 0.1–0.4
+  collisions on average and CV² ≥ 1/ν. With CV² = 5 the design point's 0.72 becomes 0.95,
+  worth 1.05 times the dose.
+
+<figure markdown="span">
+
+![Log bars from a 1 nA beam down to the electrons delivered: 11 fA for the assumed membrane writer, 6.5 pA for the assumed chip-fed probe, with hollow dashed references at 1 nA and 1 µA and the time a 300 mm wafer's charge takes at 100 µC/cm²: 260,000 years, 347 years, 2.2 years, 20 hours.](../assets/images/sim/ghost-current-ladder-light.png#gh-light-mode-only)
+![Log bars from a 1 nA beam down to the electrons delivered: 11 fA for the assumed membrane writer, 6.5 pA for the assumed chip-fed probe, with hollow dashed references at 1 nA and 1 µA and the time a 300 mm wafer's charge takes at 100 µC/cm²: 260,000 years, 347 years, 2.2 years, 20 hours.](../assets/images/sim/ghost-current-ladder-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Heralding spends the beam current: 1 nA becomes femtoamperes or picoamperes.</strong> Each bar is a rate of the counting budget, as a current, for the two assumed design points (no such writer exists): beam, pairs into the collection optics, accepted heralds and delivered electrons, with the time the charge of a full 300 mm wafer takes at 100 µC/cm² (charge over the current delivered when every herald is accepted, and for the addressed writer × 2.58 for the wait for a field's slowest pixel). The hollow dashed bars are references, not model output: an ungated 1 nA probe and the published total of up to 1 µA of a multi-beam mask writer, both D·A/I. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (assumed design points; charge over current, no other overheads).</em></figcaption>
+</figure>
+
+**Heralding swaps shot noise for current. At the simulator's assumed design points the
+count is worth at most 1.4 to 1.6 times the dose and costs 10² to 10⁵ times the beam
+current; with the pair sources as published, the current factor is 3.8 × 10⁴ to 4.5 × 10⁶.**
+
+!!! warning "Myth: entangled electrons write finer lines"
+    They do not. An electron beam is not limited by its wavelength, 2.5 pm at 200 keV,
+    and a ghost image is no sharper than the optics of its photon arm, demagnified. The
+    entanglement that was demonstrated is not even needed for a near-field ghost image.
+    What a heralded electron offers is its count, which at best reduces the Poisson noise
+    of the primaries (to 0.72 of its variance at the membrane design point), not the
+    scatter of the energy they deposit. The count costs about
+    10² to 10⁵ times the beam current at the simulator's assumed design points, and about
+    3.8 × 10⁴ to 4.5 × 10⁶ times with the pair sources as published.
+
+<details markdown="1">
+<summary>What highuvlith actually computes</summary>
+
+The [heralded ghost lithography](../processes/ghost-lithography.md) module (`ghost.rs`, 🧪)
+stores the Vienna source as published and returns its reported rates: about 7
+coincidences per second behind the grating, and 2.2 false coincidences per second where
+2.5 to 3.5 were observed. The detected-photon probability, the partner efficiency and the
+energy-filter leakage of that preset are ratios derived from the stated rates, not
+numbers the article gives. From there it computes:
+
+- the entanglement witness of any pair of correlation widths, and the two
+  uncertainty-relation floors that a source must respect;
+- the ghost image of a design: an incoherent image, the design convolved with the
+  address blur, on a uniform background of accidental electrons;
+- the counting budget of a gate (heralds, partners delivered, accidentals, leakage) and
+  the Fano factor of a quota of gates, in closed form and by Monte Carlo;
+- the dose noise after the resist blur and the shot-noise roughness of an edge, for a
+  Poisson exposure and a counted one of the same mean dose.
+
+Every writer preset is an assumed design point. The module does not model electron
+scattering in the resist or the substrate, secondary electrons or resist chemistry: each
+electron is one counted quantum in a Gaussian blur, so its Poisson roughness is a floor and
+its counted-to-Poisson ratio a best case. It does not model far-field ghost patterning either, the one place where both
+correlations would matter.
+
+</details>
+
 ## Exotic compact sources
 
 These sources are real, coherent or tunable, and genuinely useful in the laboratory. None
@@ -520,9 +799,45 @@ for name, src in sources.items():
     HHG in neon, harmonic 59          13.56 nm  9.00e-07 W  x 2.8e+08 short
     ```
 
+### Counting the electrons
+
+The three assumed writers of the [heralded ghost lithography](../processes/ghost-lithography.md)
+module, each fed 1 nA: what reaches the resist, the Fano factor of a counted dose, the
+shot-noise roughness of an edge at 100 µC/cm² with and without the count, and what it costs
+in time. All of it is closed-form; the Monte Carlo that checks the closed forms is on the
+process page.
+
+<!-- verify-example -->
+```python
+import highuvlith as huv
+
+writers = {
+    "membrane, addressed": huv.HeraldedWriter.membrane_writer("addressed"),
+    "membrane, mask and bucket": huv.HeraldedWriter.membrane_writer("mask_bucket"),
+    "chip-fed scanned probe": huv.HeraldedWriter.chip_probe(),
+}
+print(f"{'writer, 1 nA at the emitter':27s} {'at resist':>10s} {'Fano':>5s} {'edge 3 sigma, nm':>17s} "
+      f"{'s/um^2':>7s} {'wafer, yr':>10s}")
+for name, writer in writers.items():
+    d = {n: v for n, v, _unit, _note in
+         writer.derived_quantities(open_fraction=0.5, dose_uc_cm2=100.0, resist_blur_nm=3.0)}
+    print(f"{name:27s} {d['delivered_current']:7.3g} pA {d['fano_factor']:5.2f} "
+          f"{d['ler_poisson_3sigma']:8.2f} -> {d['ler_writer_3sigma']:4.2f} "
+          f"{d['time_per_um2']:7.3g} {d['wafer_time_years']:10.3g}")
+```
+
+??? success "Output"
+
+    ```text
+    writer, 1 nA at the emitter  at resist  Fano  edge 3 sigma, nm  s/um^2  wafer, yr
+    membrane, addressed          0.0111 pA  0.66     0.67 -> 0.57     226   2.59e+05
+    membrane, mask and bucket    0.0111 pA  0.66     0.67 -> 0.67    90.1   1.01e+05
+    chip-fed scanned probe         6.46 pA  0.45     0.72 -> 0.57   0.155        347
+    ```
+
 ## Key takeaways
 
-- **The verdict:** nothing on this page has written a pattern into a resist with entangled light, and no exotic source is within a factor of ten thousand of a scanner.
+- **The verdict:** nothing on this page has written a pattern into a resist, with entangled light or with heralded electrons, and no exotic source is within a factor of ten thousand of a scanner.
 - **NOON-state lithography is real physics without a lithography demonstration.** Fringes
   at λ/(2N) have been observed only by counting photon coincidences. The only
   sub-Rayleigh patterns written into a material used classical light and an N-photon
@@ -538,12 +853,24 @@ for name, src in sources.items():
   bounds are four to five orders of magnitude lower, several signals were traced to
   artifacts, and positive reports continue. At the bounds, clearing a square centimetre
   would take geological time.
+- **Electron–photon pairs are entangled, and have imaged, not written.** In December 2026
+  two groups certified entanglement between free electrons and the photons they emit; one
+  measured it by imaging with the pairs (ghost imaging) in an electron microscope, an image
+  that position correlations alone would give. No pattern has been written with
+  such pairs, and the ghost-writing schemes modelled here are this project's extrapolation.
+- **Heralding swaps shot noise for current.** A photon that announces its electron lets a
+  writer count its dose. At the simulator's design points that is worth at most 1.4 to 1.6
+  times the dose: a best case for primary-counting noise, set by the assumed partner
+  transmission and diluted by the scatter of the deposited energy (to about 1.05 for a
+  200 keV beam in a thin resist, an estimate). It costs 10² to 10⁵ times the beam current
+  at those design points, and 3.8 × 10⁴ to 4.5 × 10⁶ with the pair sources as published.
+  Entanglement itself is not what would write.
 - **Exotic compact sources are laboratory tools.** Smith–Purcell and van der Waals
   emitters, soft-X-ray lasers and HHG are tunable, coherent or both, and sit 10⁴ to 10¹¹
   below production power. They are valuable for metrology and for interference or Talbot
   printing, not for high-volume exposure.
 
-**Where next:** ← [Alternatives to projection](alternative-patterning.md) · [The future of lithography](index.md) · Related: [entangled-photon source](../sources/entangled-photon.md) · [quantum module](../research-modules.md) · [Smith–Purcell](../sources/smith-purcell.md) · [soft-X-ray laser](../sources/soft-xray-laser.md) · [HHG](../sources/hhg.md) · [capability matrix](../capability-matrix.md)
+**Where next:** ← [Alternatives to projection](alternative-patterning.md) · [The future of lithography](index.md) · Related: [entangled-photon source](../sources/entangled-photon.md) · [heralded ghost lithography](../processes/ghost-lithography.md) · [quantum module](../research-modules.md) · [Smith–Purcell](../sources/smith-purcell.md) · [soft-X-ray laser](../sources/soft-xray-laser.md) · [HHG](../sources/hhg.md) · [capability matrix](../capability-matrix.md)
 
 ## References and further reading
 
@@ -608,3 +935,28 @@ for name, src in sources.items():
 48. R. Klas et al., "Table-top milliwatt-class extreme ultraviolet high harmonic light source," *Optica* **3**, 1167 (2016), [doi:10.1364/OPTICA.3.001167](https://doi.org/10.1364/OPTICA.3.001167).
 49. R. Klas et al., "Ultra-short-pulse high-average-power megahertz-repetition-rate coherent extreme-ultraviolet light source," *PhotoniX* **2**, 4 (2021), [doi:10.1186/s43074-021-00028-y](https://doi.org/10.1186/s43074-021-00028-y).
 50. D. F. Gardner et al., "Subwavelength coherent imaging of periodic samples using a 13.5 nm tabletop high-harmonic light source," *Nat. Photon.* **11**, 259 (2017), [doi:10.1038/nphoton.2017.33](https://doi.org/10.1038/nphoton.2017.33).
+
+**Free-electron–photon pairs, ghost imaging and heralded electrons**
+
+51. A. Preimesberger, S. Bogdanov, I. C. Bicket, P. Rembold, P. Haslinger, "Experimental demonstration of electron–photon entanglement," *Nat. Phys.* (2026), published online 9 December 2026, [doi:10.1038/s41567-026-03506-x](https://doi.org/10.1038/s41567-026-03506-x). The preprint, "Experimental verification of electron-photon entanglement," [arXiv:2504.13163](https://arxiv.org/abs/2504.13163), reported Δx₋²·Δk₊² = 0.502 ± 0.047; the numbers on this page are from the journal article.
+52. J.-W. Henke, H. Jeng, M. Sivis, C. Ropers, "Observation of quantum entanglement between free electrons and photons," *Nat. Phys.* (2026), published online 9 December 2026, [doi:10.1038/s41567-026-03508-9](https://doi.org/10.1038/s41567-026-03508-9).
+53. S. Bogdanov et al., "Ghost imaging with free electron-photon pairs," *Phys. Rev. Research* **8**, 033120 (2026), [doi:10.1103/hqdr-795h](https://doi.org/10.1103/hqdr-795h).
+54. A. Preimesberger, D. Hornof, T. Dorfner, T. Schachinger, M. Hrtoň, A. Konečná, P. Haslinger, "Exploring single-photon recoil on free electrons," *Phys. Rev. Lett.* **134**, 096901 (2025), [doi:10.1103/PhysRevLett.134.096901](https://doi.org/10.1103/PhysRevLett.134.096901).
+55. A. Feist et al., "Cavity-mediated electron-photon pairs," *Science* **377**, 777 (2022), [doi:10.1126/science.abo5037](https://doi.org/10.1126/science.abo5037).
+56. G. Arend et al., "Electrons herald non-classical light," *Nat. Phys.* **21**, 1855 (2025), [doi:10.1038/s41567-025-03033-1](https://doi.org/10.1038/s41567-025-03033-1).
+57. S. Mancini, V. Giovannetti, D. Vitali, P. Tombesi, "Entangling macroscopic oscillators exploiting radiation pressure," *Phys. Rev. Lett.* **88**, 120401 (2002), [doi:10.1103/PhysRevLett.88.120401](https://doi.org/10.1103/PhysRevLett.88.120401).
+58. R. S. Bennink, S. J. Bentley, R. W. Boyd, J. C. Howell, "Quantum and classical coincidence imaging," *Phys. Rev. Lett.* **92**, 033601 (2004), [doi:10.1103/PhysRevLett.92.033601](https://doi.org/10.1103/PhysRevLett.92.033601).
+59. T. B. Pittman, Y. H. Shih, D. V. Strekalov, A. V. Sergienko, "Optical imaging by means of two-photon quantum entanglement," *Phys. Rev. A* **52**, R3429 (1995), [doi:10.1103/PhysRevA.52.R3429](https://doi.org/10.1103/PhysRevA.52.R3429).
+60. R. S. Bennink, S. J. Bentley, R. W. Boyd, "'Two-photon' coincidence imaging with a classical source," *Phys. Rev. Lett.* **89**, 113601 (2002), [doi:10.1103/PhysRevLett.89.113601](https://doi.org/10.1103/PhysRevLett.89.113601).
+61. S. A. Koppell, J. W. Simonaitis, M. A. R. Krielaart, W. P. Putnam, K. K. Berggren, P. D. Keathley, "Analysis and applications of a heralded electron source," *New J. Phys.* **27**, 023012 (2025), [doi:10.1088/1367-2630/ada8d0](https://doi.org/10.1088/1367-2630/ada8d0).
+62. R. Haindl, A. Feist, T. Domröse, M. Möller, J. H. Gaida, S. V. Yalunin, C. Ropers, "Coulomb-correlated electron number states in a transmission electron microscope beam," *Nat. Phys.* **19**, 1410 (2023), [doi:10.1038/s41567-023-02067-7](https://doi.org/10.1038/s41567-023-02067-7).
+63. C. Lopez, A. Trimeche, D. Comparat, Y. J. Picard, "Real-time trajectory control of deterministically produced ions," *Phys. Rev. Applied* **11**, 064049 (2019), [doi:10.1103/PhysRevApplied.11.064049](https://doi.org/10.1103/PhysRevApplied.11.064049).
+64. D. Ceddia, D. M. Paganin, "Ghost projection," *Phys. Rev. A* **105**, 013512 (2022), [doi:10.1103/PhysRevA.105.013512](https://doi.org/10.1103/PhysRevA.105.013512).
+65. V. R. Manfrinato, L. Zhang, D. Su, H. Duan, R. G. Hobbs, E. A. Stach, K. K. Berggren, "Resolution limits of electron-beam lithography toward the atomic scale," *Nano Lett.* **13**, 1555 (2013), [doi:10.1021/nl304715p](https://doi.org/10.1021/nl304715p).
+66. F. J. García de Abajo et al., "Roadmap for quantum nanophotonics with free electrons," *ACS Photonics* **12**, 4760 (2025), [doi:10.1021/acsphotonics.5c00585](https://doi.org/10.1021/acsphotonics.5c00585).
+67. P. Kruit, S. Steenbrink, "Local critical dimension variation from shot-noise related line edge roughness," *J. Vac. Sci. Technol. B* **23**, 3033 (2005), [doi:10.1116/1.2127941](https://doi.org/10.1116/1.2127941).
+68. I. Esmaeil Zadeh et al., "Single-photon detectors combining high efficiency, high detection rates, and ultra-high timing resolution," *APL Photonics* **2**, 111301 (2017), [doi:10.1063/1.5000001](https://doi.org/10.1063/1.5000001).
+69. R. J. Moerland, I. G. C. Weppelman, M. W. H. Garming, P. Kruit, J. P. Hoogenboom, "Time-resolved cathodoluminescence microscopy with sub-nanosecond beam blanking for direct evaluation of the local density of states," *Opt. Express* **24**, 24760 (2016), [doi:10.1364/OE.24.024760](https://doi.org/10.1364/OE.24.024760).
+70. W. Verhoeven, J. F. M. van Rens, E. R. Kieft, P. H. A. Mutsaers, O. J. Luiten, "High quality ultrafast transmission electron microscopy using resonant microwave cavities," *Ultramicroscopy* **188**, 85 (2018), [doi:10.1016/j.ultramic.2018.03.012](https://doi.org/10.1016/j.ultramic.2018.03.012).
+71. C. Klein, E. Platzgummer, "MBMW-101: world's 1st high-throughput multi-beam mask writer," *Proc. SPIE* **9985**, 998505 (2016), [doi:10.1117/12.2243638](https://doi.org/10.1117/12.2243638).
+72. T. Malis, S. C. Cheng, R. F. Egerton, "EELS log-ratio technique for specimen-thickness measurement in the TEM," *J. Electron Microsc. Tech.* **8**, 193 (1988), [doi:10.1002/jemt.1060080206](https://doi.org/10.1002/jemt.1060080206).

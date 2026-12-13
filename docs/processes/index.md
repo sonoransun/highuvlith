@@ -1,12 +1,14 @@
 ---
-description: "The process modules of highuvlith: thin-film stack optics, the 2-D and volumetric resist paths, three development tiers, and the four modules that bypass projection optics (LIGA, grayscale, interference, Talbot)."
+description: "The process modules of highuvlith: thin-film stack optics, the 2-D and volumetric resist paths, three development tiers, the four modules that bypass projection optics (LIGA, grayscale, interference, Talbot), and heralded ghost lithography, a theoretical electron–photon process outside the imaging engine."
 ---
 
 # Process Modules
 
 **Status:** ✅ Implemented — this page is an index of process modules that exist in code; each linked page carries its own grade · [matrix](../capability-matrix.md#resist-and-development)
 
-<p class="huv-lead">"Process" in highuvlith is everything between the patterned light arriving at the wafer and the pattern you measure: how the film stack redistributes intensity in depth, how the resist records dose, how the bake diffuses the latent image, how development turns it into topography, and how CD is read off the result. Seven pages cover it — three on the projection path (film stack, 2-D resist, volumetric resist) and four on modules that bypass the projection optics by physics, not by omission. Every page states what it computes, what it does not, and the grade the capability matrix gives it.</p>
+<p class="huv-lead">"Process" in highuvlith is everything between the patterned light arriving at the wafer and the pattern you measure: how the film stack redistributes intensity in depth, how the resist records dose, how the bake diffuses the latent image, how development turns it into topography, and how CD is read off the result. Eight pages cover it — three on the projection path (film stack, 2-D resist, volumetric resist), four on modules that bypass the projection optics by physics, not by omission, and one on heralded ghost lithography, a theoretical projection of an electron-beam writer gated by heralding photons, which does not use the imaging engine at all. Every page states what it computes, what it does not, and the grade the capability matrix gives it.</p>
+
+To watch one exposure travel from the pupil fill through bake and development to a schematic etch, see [From photon to pattern](../pipeline.md#from-photon-to-pattern) on the pipeline page.
 
 <!-- process-pipeline-strip -> processes/index.md -->
 <figure markdown="span">
@@ -84,6 +86,14 @@ description: "The process modules of highuvlith: thin-film stack optics, the 2-D
 
     [Talbot lithography →](talbot.md)
 
+-   **Heralded ghost lithography**
+
+    ---
+
+    🧪 Theoretical · Electron–photon pairs as a photon-gated, counted electron-beam writer: the ghost image, the Fano factor of the dose and the beam current it costs. No such writer exists.
+
+    [Heralded ghost lithography →](ghost-lithography.md)
+
 </div>
 
 ## Start here
@@ -100,10 +110,11 @@ Pick the page by the question, not by the module name. Every row names the cheap
 | Hundreds of µm of PMMA, aspect ratios ≫ 10, exposure-time estimates | [LIGA deep X-ray](liga-deep-xray.md); the straight-edge tool for sidewall shape | ✅ Implemented (🔶 thin-screen absorber) |
 | Periodic 1-D/2-D/3-D lattices without a mask | [Interference & two-photon](interference-volumetric.md) | ✅ Implemented (🔶 two-photon, scalar absorption) |
 | Lens-less printing of periodic arrays from a grating at EUV or soft X-ray wavelengths | [Talbot lithography](talbot.md) | 🔶 Simplified |
+| A counted (sub-Poissonian) electron dose, or a pattern from a mask the electrons never touch | [Heralded ghost lithography](ghost-lithography.md) — a research projection: no such writer exists | 🧪 Theoretical |
 
 ## Where each page hooks into the pipeline
 
-The projection modules consume the aerial image as a plain intensity grid on the periodic simulation field, so every model below works the same way for the F₂ excimer, a 13.5 nm plasma source or any other `LithographySource`. Four modules bypass part of that chain *by physics*: LIGA and interference lithography have no projection optic at all, Talbot lithography images a grating by free-space propagation, and grayscale replaces the resist stack by an analytic contrast curve.
+The projection modules consume the aerial image as a plain intensity grid on the periodic simulation field, so every model below works the same way for the F₂ excimer, a 13.5 nm plasma source or any other `LithographySource`. Four modules bypass part of that chain *by physics*: LIGA and interference lithography have no projection optic at all, Talbot lithography images a grating by free-space propagation, and grayscale replaces the resist stack by an analytic contrast curve. A fifth, heralded ghost lithography, uses none of that chain but the mask: it reads the mask as its design, forms the incoherent ghost image of that design, thresholds the blurred density of counted electrons, and hands nothing to the bake or the development tiers.
 
 <!-- pipeline-stages -> processes/index.md -->
 <figure markdown="span">
@@ -115,7 +126,7 @@ The projection modules consume the aerial image as a plain intensity grid on the
 </figure>
 
 <details markdown="1">
-<summary>Flowchart — the projection path and the mask-less paths, joining at the bake</summary>
+<summary>Flowchart — the projection path and the mask-less paths, joining at the bake; heralded ghost lithography stays outside</summary>
 
 ```mermaid
 flowchart LR
@@ -132,6 +143,9 @@ flowchart LR
     end
     subgraph shared ["Bake → tiers → metrics"]
         bake["Bake: Gaussian or CAR"] --> tiers["Development: depth map, fast marching, level set"] --> metrics["Metrics: CD, sidewall, height"]
+    end
+    subgraph heralded ["Heralded ghost lithography (theoretical), outside the chain"]
+        design["Mask read as the design"] --> ghost["Ghost image and counted electrons"] --> edges["Resist blur and threshold: edge statistics"]
     end
     resist2d --> metrics
     volumetric --> bake
@@ -159,6 +173,7 @@ Grades are copied from each page's own `**Status:**` line, which copies the matr
 | [Grayscale](grayscale.md) | 🔶 Simplified | Contrast-curve 2.5-D height map from continuous-transmittance masks; inverse mask synthesis | Standing waves, bake and lateral development (the volumetric path) |
 | [Interference & two-photon](interference-volumetric.md) | ✅ Implemented (🔶 two-photon, scalar absorption) | Vector-component superposition of N plane waves on a 3-D grid; two-photon Gaussian voxel | Fresnel transmission, substrate reflection, vector focusing |
 | [Talbot lithography](talbot.md) | 🔶 Simplified | Talbot carpet, DTL and ATL stationary images, two-grating EUV-IL fringes | Mask 3-D, partial coherence, resist Fresnel coefficients |
+| [Heralded ghost lithography](ghost-lithography.md) | 🧪 Theoretical | Entanglement witness of an electron–photon pair source and its uncertainty floors; the ghost image of a design; counting budget and Fano factor of a gated herald channel; Poisson and counted exposures with their edge roughness; write time | The hardware of a writer (none exists); pair generation inside the membrane; far-field ghost patterning; electron scattering, proximity effect, resist chemistry |
 
 Image metrics and the dose-aware process window (🔶 Simplified for the constant-threshold resist) live on [metrics & process window](../metrics-and-process-window.md).
 
@@ -217,6 +232,7 @@ Because the interfaces are plain grids, cross-model consistency is tested direct
 - `test_intensity_profile_standing_wave_period` and `test_absorbing_film_matches_airy_formula` (`thinfilm.rs`) — the λ/(2n) standing-wave period every downstream claim relies on, and the Airy formula for an absorbing film.
 - `test_knife_edge_field_matches_fft_propagation_including_phase`, `test_fresnel_2d_matches_1d_periodic_profile` and `test_bending_magnet_absolute_fixture_independent_numpy` (`deep_xray.rs`) — the analytic Fresnel straight edge equals FFT propagation (phase included), the 2D and 1D Fresnel paths agree, and the absolute depth dose and exposure time match an independent NumPy implementation.
 - `test_two_beam_period_and_index_invariance` (`interference.rs`), `test_gamma_fixture` / `test_contrast_curve_round_trip` (`grayscale.rs`) and `test_synthetic_ed_window_closed_form` (`process.rs`) — closed-form anchors of the interference, grayscale and process-window paths.
+- `test_noise_variance_ratio_fixtures_and_limits`, `test_ghost_image_of_line_space_matches_closed_form` and `test_counted_exposure_suppresses_noise_as_predicted` (`ghost.rs`) — the anchors of the heralded ghost lithography path, which shares only the mask and the grid types with the others: the dose-noise ratio after the resist blur against an independent quadrature, the ghost image of a line/space design against its error-function form, and the seeded Monte Carlo against the dose-noise closed form.
 - `test_level_set_matches_fast_marching_for_static_rates` (`volumetric.rs`) (level set and fast marching agree within grid error for static rates), `test_car_reaction_only_matches_rk4_fixtures` and `test_car_strang_splitting_is_second_order` (CAR bake, `resist.rs`), `test_dtl_stationary_equals_brute_force_gap_average` and `test_volume_feeds_pac_and_development` (Talbot volumes through exposure and development, `talbot.rs`).
 
 ## Running the process modules
@@ -231,6 +247,7 @@ Because the interfaces are plain grids, cross-model consistency is tested direct
 | Grayscale | `huv.simulate_grayscale`, `huv.grayscale_height_map` | `mode = "grayscale"` | — | [`grayscale.toml`](../../examples/grayscale.toml) |
 | Interference | `huv.simulate_interference` | `mode = "interference"` | — | [`interference.toml`](../../examples/interference.toml) |
 | Talbot / EUV-IL | `huv.api.simulate_talbot`, `huv.api.simulate_euv_il` | `mode = "talbot"` | Volume viewer (Talbot carpet) | [`talbot.toml`](../../examples/talbot.toml) |
+| Heralded ghost | `huv.simulate_ghost_lithography`, `huv.HeraldedWriter` | `mode = "ghost"` | — | [`ghost.toml`](../../examples/ghost.toml) |
 
 Configuration keys for every mode are in [configuration](../configuration.md#deep); the Python signatures are in [python-api.md](../python-api.md); the GUI views are described on [gui.md](../gui.md#views).
 

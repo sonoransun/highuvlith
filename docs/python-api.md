@@ -19,7 +19,7 @@ description: "The highuvlith Python package: the canonical run, the configuratio
 <figcaption><strong>Your first image: the numbers printed above, drawn.</strong> 65 nm lines at 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 — the same run as <code>examples/sim.toml</code>; contrast, NILS and the printed CD at the 0.3 threshold are computed at figure time by the same call. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅; thin mask, 2 % uniform flare, no resist.</em></figcaption>
 </figure>
 
-Units throughout: lengths in nm unless the name says otherwise (`_um`, `_mm`, `_m`), doses in mJ/cm², power in W, photon energies in eV (or keV where named `_kev`), angles in degrees (`_deg`) or radians (`_rad`). Pupil-fill σ is in units of NA/λ. Everything except `viz` and `interactive` is importable as `import highuvlith as huv`.
+Units throughout: lengths in nm unless the name says otherwise (`_um`, `_mm`, `_m`), doses in mJ/cm² (electron doses in µC/cm², `_uc_cm2`), power in W, photon energies in eV (or keV where named `_kev`), angles in degrees (`_deg`) or radians (`_rad`). Pupil-fill σ is in units of NA/λ. Everything except `viz` and `interactive` is importable as `import highuvlith as huv`.
 
 ## Find by task
 
@@ -37,6 +37,7 @@ Units throughout: lengths in nm unless the name says otherwise (`_um`, `_mm`, `_
 | print with interference, Talbot or EUV-IL gratings | `simulate_interference`, `simulate_talbot`, `simulate_euv_il` | [Interference, Talbot and EUV-IL](python-api-modules.md#interference-talbot-and-euv-il) |
 | optimize a mask, insert assists, lay out spacers | `optimize_ilt`, `fragment_opc`, `insert_srafs`, `sadp` | [Optimization and patterning](#optimization-and-patterning) |
 | estimate shot noise and line-edge roughness | `compute_ler_lwr`, `photons_per_square` | [Stochastics](python-api-modules.md#stochastics) |
+| try the heralded electron–photon ghost-lithography research model | `simulate_ghost_lithography`, `HeraldedWriter` | [Heralded ghost lithography](python-api-modules.md#heralded-ghost-lithography) |
 | know what crosses the GIL and which arrays are views | — | [Runtime behaviour](#runtime-behaviour-gil-arrays-honesty-fields) |
 | plot a result | `highuvlith.viz` | [Visualization](python-api-modules.md#visualization) |
 
@@ -56,6 +57,7 @@ Units throughout: lengths in nm unless the name says otherwise (`_um`, `_mm`, `_
 | `simulate_volumetric`, `peb_*`, `develop_*` | the 3-D resist chain | 🔶 Simplified chain; ✅ Implemented bake and solvers | [Volumetric, development and bake](python-api-modules.md#volumetric-development-and-bake) |
 | `optimize_ilt`, `fragment_opc`, `insert_srafs`, `sadp`, `simulate_dsa` | computational lithography and patterning | ✅ Implemented ILT/OPC; 🔶 Simplified SRAF, spacers, DSA | [Optimization and patterning](#optimization-and-patterning) |
 | `compute_ler_lwr`, `TwoBeamNPhoton`, `MnslEngine` | stochastics and the research modules | 🔶 Simplified LER; 🧪 Theoretical quantum, MNSL | [Stochastics](python-api-modules.md#stochastics) · [Quantum](python-api-modules.md#quantum-n-photon-research-module) · [MNSL](python-api-modules.md#mnsl) |
+| `HeraldedWriter`, `simulate_ghost_lithography` | electron–photon pairs in a heralded electron writer: ghost image, counted dose, write time (no such writer exists) | 🧪 Theoretical | [Heralded ghost lithography](python-api-modules.md#heralded-ghost-lithography) |
 | `highuvlith.viz` | matplotlib and plotly helpers with one validated palette | — | [Visualization](python-api-modules.md#visualization) |
 
 ## Installation
@@ -200,7 +202,7 @@ print(d["num_kernels"], round(d["captured_energy_fraction"], 4), round(engine.cl
 
 ## Runtime behaviour: GIL, arrays, honesty fields
 
-**GIL.** Every compute call runs inside `py.allow_threads`, so other Python threads keep running and thread pools run in parallel. That covers engine construction, all `SimulationEngine` image methods, `BatchSimulator` sweeps and process windows, volumetric/LIGA/Talbot/interference, level set and PEB, ILT/OPC/SRAF/LELE/DSA, stochastic LER, multilayer scans and N00N images. Inside, the Rust core parallelizes with Rayon, and the images are bit-reproducible whatever the thread count.
+**GIL.** Every compute call runs inside `py.allow_threads`, so other Python threads keep running and thread pools run in parallel. That covers engine construction, all `SimulationEngine` image methods, `BatchSimulator` sweeps and process windows, volumetric/LIGA/Talbot/interference, level set and PEB, ILT/OPC/SRAF/LELE/DSA, stochastic LER, multilayer scans, N00N images, and the ghost images and counted electron exposures of the heralded-writer module. Inside, the Rust core parallelizes with Rayon, and the images are bit-reproducible whatever the thread count.
 
 **Arrays.**
 
@@ -208,11 +210,11 @@ print(d["num_kernels"], round(d["captured_energy_fraction"], 4), round(engine.cl
 
 | What | How it crosses into Python |
 |---|---|
-| `AerialImageResult.intensity`, `VolumetricResult.values`, `HeightMapResult.values`, the `TalbotResult` images and carpet, the `LeleResult` images, `DsaResult.pattern` | **Zero-copy, read-only** NumPy view of the Rust buffer (the result classes are frozen, so the buffer never changes). The view keeps its owner alive. Call `.copy()` if you need a writable array. |
-| Arrays returned by a function call (`n_photon_absorption_image`, `blazed_grating`, `pupil_map`, `rasterize`, …) | Moved into NumPy with no copy (`into_pyarray`); you own them. |
+| `AerialImageResult.intensity`, `VolumetricResult.values`, `HeightMapResult.values`, the `TalbotResult` images and carpet, the `LeleResult` images, `DsaResult.pattern`, the `CountedExposureResult` dose maps | **Zero-copy, read-only** NumPy view of the Rust buffer (the result classes are frozen, so the buffer never changes). The view keeps its owner alive. Call `.copy()` if you need a writable array. |
+| Arrays returned by a function call (`n_photon_absorption_image`, `blazed_grating`, `pupil_map`, `rasterize`, `ghost_image`, …) | Moved into NumPy with no copy (`into_pyarray`); you own them. |
 | Small accessors (coordinate axes `x_nm`/`y_nm`/`z_nm`, histories, depth-dose curves, lists of tuples) | Fresh copies. |
 
-**Honesty fields.** Results of simplified or theoretical models carry `.status` and `.notes`: `.status` is the capability badge, `"✅"`, `"🔶"`, `"🧪"` or a split such as `"✅/🔶"` (the native string keeps the slash form); `.notes` is a list of the stated approximations. Classes that have them: `ResistProfileResult`, `ProcessWindowResult`, `LigaResult`, `LigaEdgeProfile`, `LevelSetResult`, `CarPebResult`, `TalbotResult`, `EuvIlResult`, `IltResult`, `OpcResult`, `SrafResult`, `DofComparison`, `SpacerPatterningResult`, `LeleResult`, `DsaResult`, `LerResult`, `MnslResult`, `TwoBeamNPhoton`, `NoonImageResult`, plus the `api` dataclasses `FullResult`, `QuantumResult` and `IlluminationComparison`.
+**Honesty fields.** Results of simplified or theoretical models carry `.status` and `.notes`: `.status` is the capability badge, `"✅"`, `"🔶"`, `"🧪"` or a split such as `"✅/🔶"` (the native string keeps the slash form); `.notes` is a list of the stated approximations. Classes that have them: `ResistProfileResult`, `ProcessWindowResult`, `LigaResult`, `LigaEdgeProfile`, `LevelSetResult`, `CarPebResult`, `TalbotResult`, `EuvIlResult`, `IltResult`, `OpcResult`, `SrafResult`, `DofComparison`, `SpacerPatterningResult`, `LeleResult`, `DsaResult`, `LerResult`, `MnslResult`, `TwoBeamNPhoton`, `NoonImageResult`, `HeraldedWriter`, `GhostImageResult`, `CountedExposureResult`, plus the `api` dataclasses `FullResult`, `QuantumResult`, `GhostLithographyResult` and `IlluminationComparison`.
 
 **Validation.** Bad parameters raise `ValueError` before any compute starts. Inputs are checked three times: in the Python wrappers, in the PyO3 shims and in the Rust core.
 
@@ -522,6 +524,7 @@ Defined in `highuvlith.api` and re-exported at top level. The line/space helpers
 | `process_window(cd_nm, pitch_nm, **kw)` | the dose × focus window; without E_th it is set so the line prints at `cd_nm` in focus at 30 mJ/cm² | 🔶 Simplified | `ProcessWindowResult` |
 | `source_landscape()`, `wafer_throughput(source, **kw)` | every preset; dose-limited wafers per hour | see [below](python-api-modules.md#sources-landscape-and-throughput) | |
 | `simulate_quantum_line_space(cd_nm, pitch_nm, **kw)` | the N-photon / N00N research model | 🧪 Theoretical | `QuantumResult` ([quantum](python-api-modules.md#quantum-n-photon-research-module)) |
+| `simulate_ghost_lithography(cd_nm=16, pitch_nm=32, **kw)` | ghost image and Poisson-against-counted electron exposure by a heralded writer (no such writer exists) | 🧪 Theoretical | `GhostLithographyResult` ([ghost lithography](python-api-modules.md#heralded-ghost-lithography)) |
 
 <details markdown="1">
 <summary>Full signatures of the imaging helpers</summary>
@@ -640,7 +643,7 @@ CLI: [`optimize`](cli.md#optimize) · TOML: [`[optimize]`](configuration.md#opti
 
 ## Physics modules
 
-The per-area entry points — sources and throughput, the vector-imaging pupil helpers, LIGA and X-ray materials, the volumetric resist chain, interference / Talbot / EUV-IL, stochastics, the quantum and MNSL research modules and `highuvlith.viz` — are on [Python API modules](python-api-modules.md), each with a verified example and the figure the call produces.
+The per-area entry points — sources and throughput, the vector-imaging pupil helpers, LIGA and X-ray materials, the volumetric resist chain, interference / Talbot / EUV-IL, stochastics, the quantum, heralded-ghost-lithography and MNSL research modules and `highuvlith.viz` — are on [Python API modules](python-api-modules.md), each with a verified example and the figure the call produces.
 
 ## Type stub and drift guard
 

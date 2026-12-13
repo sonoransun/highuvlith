@@ -1,0 +1,160 @@
+# =============================================================================
+# Heralded electron–photon ghost lithography — counted electrons  [THEORETICAL]
+# =============================================================================
+#
+# A fast electron that crosses a thin membrane occasionally emits one photon.
+# Energy and transverse momentum are conserved, so the two leave correlated in
+# number (one photon, one electron that lost its energy), in position
+# (Δx_− = rms of x_e − x_γ) and in transverse momentum (Δk_+ = rms of
+# k_e + k_γ). Detect the photon — the "herald" — and you know that its partner
+# electron exists and, within Δx_−, where it crossed (it reaches the resist only
+# with the partner transmission, 0.35 here), so a gate could admit a QUOTA of
+# electrons per address pixel instead of the Poisson number a beam delivers:
+#
+#     witness       separable states have Δx_−²·Δk_+² ≥ 1     (measured ≤ 0.321 ± 0.027)
+#     address blur  σ_w = sqrt((Δx_−/D)² + σ_col²)            (D = electron demagnification)
+#     counted dose  F = [q(1 − q) + μ_a + ρ(1 + ρ)] / (q + μ_a + ρ)        (Poisson: F = 1)
+#     after blur    noise variance / Poisson → 1 − V·σ_b²/(σ_b² + σ_w²)
+#                   (address pixel → 0: 0.7205 here; 0.7226 with the 1 nm pixel)
+#                   V = 1 − F for a scanned probe; under a broad beam the unheralded
+#                   electrons are a uniform Poisson background, of which a clear pixel
+#                   receives the open fraction a, and V = q²/(q + a·(μ_a + ρ))
+#     shot noise    σ_edge = sqrt(σ_w² + σ_b²) / (2 σ_b sqrt(n̄)),  n̄ = 0.0624 nm⁻² per µC/cm²
+#     deposition    the counted ratio R counts primaries: a best case. A random energy
+#                   deposit per primary (CV²) dilutes it to (CV² + R)/(CV² + 1)
+#
+# (q = partner electrons delivered per gate, μ_a = unrelated electrons inside a
+# gate, ρ = leakage through the closed gate, σ_b = resist blur, a = open fraction
+# of the pattern.)
+#
+# THIS RUN — preset "membrane", architecture "addressed", 16 nm lines on a 32 nm
+# pitch at 100 µC/cm² (6.242 electrons/nm²):
+#
+#   pair source   200 keV, 1 nA, 550 nm photons collected at NA 0.58:
+#                 Δx_− = 0.2185·λ/NA = 207.2 nm, Δk_+ = k_e·0.2 µrad = 0.5011 rad/µm,
+#                 variance product 0.01078 (assumed widths at the scalar-Airy reference, an
+#                 optimistic convention, not a measurement)
+#   column        200× demagnification, 1 nm column blur → address blur 1.440 nm;
+#                 field 1 µm across, 30147 resolvable spots
+#   herald chain  1.994e5 heralds/s; a gate delivers its partner with q = 0.3455 and holds
+#                 2.996e-3 unrelated electrons → F = 0.6576 (0.6561 in a clear pixel, which
+#                 receives half of the strays), background 0.902 % of the dose
+#   exposure      noise variance 0.7226 × Poisson (closed form), 0.6797 in the Monte Carlo;
+#                 LER 3σ 0.666 → 0.566 nm (closed forms), 0.673 → 0.567 nm (Monte Carlo);
+#                 100 µC/cm² counted has the dose noise of 138.4 µC/cm² of Poisson exposure —
+#                 less than a factor of two in dose, and that is the best case (identical
+#                 energy deposits per primary; 0.9538 instead of 0.7226 for a deposit CV² of 5)
+#   the price     11 fA of the 1 nA reach the resist: 226.3 s per µm² of exposed resist
+#                 (90.14 s of charge over current, × 2.510 while each field waits for the
+#                 slowest of its 3.9e5 open pixels to meet its quota); 2.588e5 years for the
+#                 area of a 300 mm wafer at the full current (every herald accepted; no
+#                 other overheads)
+#
+# STATUS — THEORETICAL. Measured: the position and momentum correlations of such
+# pairs, and ghost IMAGING with them, in a transmission electron microscope
+# (reference below; preset = "tu_wien_2026" stores that experiment, which
+# post-selected coincidences in software and imaged a mask — it did not gate and
+# wrote nothing). Assumed: everything that would make it a WRITER. No such
+# machine exists: the 100 ps gate on a 200 keV column, the energy filter that
+# passes the partners and the demagnifying column behind the membrane are an
+# assumed design point, nothing has ever been written with heralded electrons,
+# and the gated writer is this project's extrapolation of the imaging
+# experiment. Entanglement is not what writes: the near-field image
+# uses the position correlation alone. The "resist" is a threshold on the
+# blurred density of counted electrons (no proximity effect, no secondary-
+# electron or resist-chemistry statistics, no development): the Poisson roughness
+# above is the primary shot-noise floor and the counted one a best case — see
+# docs/processes/ghost-lithography.md.
+#
+# Reference: A. Preimesberger, S. Bogdanov, I. C. Bicket, P. Rembold,
+#            P. Haslinger, "Experimental demonstration of electron–photon
+#            entanglement", Nature Physics (2026),
+#            doi:10.1038/s41567-026-03506-x.
+#
+# Run with:  highuvlith deep --config examples/ghost.toml --output /tmp/ghost.json
+#            (or --output /tmp/ghost.png for one field of the writer's dose)
+# -----------------------------------------------------------------------------
+
+[mask]
+# The DESIGN at wafer scale, as everywhere in highuvlith: 16 nm opaque lines on
+# a 32 nm pitch, lines along y. Open pixels are where electrons are admitted;
+# the edge statistics follow the central line along x on every row.
+cd_nm    = 16.0
+pitch_nm = 32.0
+
+[grid]
+size     = 64       # 64 × 1 nm = 64 nm field = 2 pitches (the field is periodic)
+pixel_nm = 1.0      # the simulation pixel is the writer's ADDRESS pixel; the resist
+                    #   blur must be at least one pixel (resist_blur_nm ≥ pixel_nm,
+                    #   an error otherwise), and so must the address blur of a
+                    #   counted dose (1.440 nm here; 2 nm for "chip_probe"), with at
+                    #   least 0.5 gates per exposed pixel (18.0 here)
+
+# [source], [optics], [process], [imaging] and [illumination] are not read by
+# this mode (present, they are noted as ignored): the pair source, the herald
+# chain and the column are the [deep] keys below.
+
+[deep]
+mode = "ghost"
+
+# --- Baseline writer ----------------------------------------------------------
+preset = "membrane"         # ASSUMED membrane writer (the default)
+# preset = "tu_wien_2026"   # the published experiment read as a ghost imager (mask_bucket,
+#                           #   no demagnification): its 1.164 µm correlation washes out
+#                           #   this 32 nm pitch — image contrast 0.0000, no edge to measure;
+#                           #   19.97 heralds/s, 24.32 % background
+# preset = "chip_probe"     # ASSUMED scanned probe fed by a photonic-chip pair source: no
+#                           #   spatial correlation, 2 nm probe; F = 0.4478, 6.455 pA
+#                           #   delivered, noise variance 0.6201 × Poisson, 0.1549 s per µm²
+
+architecture = "addressed"       # a position-resolving herald detector and a quota of gates
+                                 #   per address pixel: counted dose (default of "membrane")
+# architecture = "mask_bucket"   # an optical mask and a bucket detector in the photon arm:
+#                                #   the same image, but nothing is counted per pixel —
+#                                #   noise variance 1 × Poisson, LER 3σ 0.666 nm
+# architecture = "scanned_probe" # the beam as a probe that dwells until its quota passed:
+#                                #   blur = column_blur_nm, every herald accepted —
+#                                #   noise variance 0.6943 × Poisson, LER 3σ 0.633 → 0.527 nm
+
+# --- Exposure and Monte Carlo --------------------------------------------------
+dose_uc_cm2     = 100.0     # clear-field dose of primary electrons
+resist_blur_nm  = 3.0       # rms blur of the deposited energy (σ_b); ≥ [grid] pixel_nm
+print_threshold = 0.5       # fraction of the clear-field dose
+realizations    = 128       # independent fields; the default 8 leaves ±16 % seed-to-seed
+                            #   scatter on the Monte Carlo noise ratio of this 64 nm field
+                            #   (±6 % on the LER), 128 fields ±4.4 % (±1.6 %) — 40 seeds each
+seed            = 2026      # the run is reproducible
+
+# --- Overrides ------------------------------------------------------------------
+# Each key replaces one number of the preset (shown: the values of "membrane").
+# The CLI is strict: a key the preset or the architecture does not read is an
+# error that says why ("tu_wien_2026" rejects divergence_urad, "chip_probe" every
+# correlation key, "scanned_probe" the two magnifications).
+#
+# Pair source
+# electron_energy_kev         = 200.0
+# beam_current_pa             = 1000.0
+# photon_wavelength_nm        = 550.0
+# pair_probability            = 7.1e-5   # photons at the detector per electron (an ASSUMED
+#                                        #   scaling of the experiment's 6.4e-7)
+# collection_na               = 0.58     # "membrane" re-derives Δx_− = 0.2185·λ/NA
+# divergence_urad             = 0.2      # "membrane" re-derives Δk_+ = k_e·divergence
+# illuminated_radius_um       = 100.0    # field radius = R/D; floor Δk_+ ≥ 1/R
+# position_correlation_nm     = 207.19   # an explicit Δx_− (floor 1/(4π·NA/λ + Δk_+) = 72.71 nm)
+# momentum_correlation_per_um = 0.5011   # an explicit Δk_+ (not with divergence_urad)
+#
+# Herald channel
+# collection_efficiency = 1.0        # optics losses are inside pair_probability here
+# detector_efficiency   = 0.9
+# dark_count_rate_hz    = 100.0
+# gate_window_ps        = 100.0
+# timing_jitter_ps      = 20.0
+# blanker_leakage       = 1.0e-6
+# filter_leakage        = 4.8e-3     # electrons WITHOUT a detected herald that reach the
+#                                    #   resist while the gate is open (energy-filter tail)
+# electron_transmission = 0.35       # partners of detected photons that reach the resist
+#
+# Column
+# electron_demagnification = 200.0
+# column_blur_nm           = 1.0     # the probe radius with architecture = "scanned_probe"
+# photon_magnification     = 10.0    # architecture = "mask_bucket" only (the mask scale)

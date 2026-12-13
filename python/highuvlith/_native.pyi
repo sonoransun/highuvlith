@@ -2,8 +2,9 @@
 
 Kept in lock-step with the PyO3 bindings by ``tests/python/test_stub_drift.py``
 (names, member kinds, parameter names/order/defaults). Units: lengths in nm
-unless a name says otherwise (``_um``, ``_mm``, ``_m``), doses in mJ/cm²,
-energies in eV or keV as named, powers in W.
+unless a name says otherwise (``_um``, ``_mm``, ``_m``), doses in mJ/cm²
+(electron doses in µC/cm², named ``_uc_cm2``), energies in eV or keV as named,
+powers in W.
 """
 
 from typing import Any, Optional
@@ -2464,3 +2465,567 @@ class NoonImageResult:
     @property
     def notes(self) -> list[str]: ...
     def __repr__(self) -> str: ...
+
+# --- Heralded electron–photon ghost lithography (🧪 Theoretical) -------------
+
+class PairSource:
+    """A source of correlated electron–photon pairs (🧪): a free-electron beam
+    (energy in keV, current in pA) and an emitter that turns a fraction
+    ``pair_probability`` of the electrons into pairs with a photon at
+    ``photon_wavelength_nm``. The four spatial arguments (position correlation
+    in nm, momentum correlation in rad/µm, illuminated radius in µm, collection
+    NA; all at the emitter plane) go together or not at all: without them the
+    source is a single guided mode, which heralds but carries no image."""
+
+    def __init__(
+        self,
+        electron_energy_kev: float,
+        beam_current_pa: float,
+        photon_wavelength_nm: float,
+        pair_probability: float,
+        position_correlation_nm: Optional[float] = None,
+        momentum_correlation_per_um: Optional[float] = None,
+        illuminated_radius_um: Optional[float] = None,
+        collection_na: Optional[float] = None,
+    ) -> None: ...
+    @staticmethod
+    def membrane(
+        electron_energy_kev: float = 200.0,
+        beam_current_pa: float = 1000.0,
+        photon_wavelength_nm: float = 550.0,
+        collection_na: float = 0.58,
+        divergence_urad: float = 0.2,
+        illuminated_radius_um: float = 100.0,
+        pair_probability: float = 7.1e-5,
+    ) -> PairSource:
+        """Membrane emitter with the scalar-Airy reference correlations
+        (a convention, not a limit): position 0.2185 lambda/NA, momentum k_e x
+        rms divergence (µrad). The defaults are the ASSUMED design point."""
+        ...
+    @staticmethod
+    def guided_mode(
+        electron_energy_kev: float = 120.0,
+        beam_current_pa: float = 1000.0,
+        photon_wavelength_nm: float = 1550.0,
+        pair_probability: float = 0.025,
+    ) -> PairSource:
+        """Single-guided-mode emitter (no spatial correlation). The defaults are
+        the ASSUMED photonic-chip design point."""
+        ...
+    @staticmethod
+    def tu_wien_2026() -> PairSource:
+        """The membrane source of the 2026 TU Wien experiment as reported
+        (200 keV, ~10 pA, 550 nm, NA 0.17, 1.164 µm, 0.487 /µm; 6.4e-7 DETECTED
+        photons per electron without a mask, a ratio derived from the stated rates)."""
+        ...
+    @staticmethod
+    def membrane_design_point() -> PairSource:
+        """ASSUMED membrane source for a writer (1 nA, NA 0.58, 7.1e-5 photons
+        at the detector per electron); a design point, not a machine."""
+        ...
+    @staticmethod
+    def photonic_chip_2022() -> PairSource:
+        """The photonic-chip pair source of Feist et al. (2022) as demonstrated
+        (120 keV, 46 pA, 1550 nm, 4.6e-5 DETECTED photons per electron)."""
+        ...
+    @staticmethod
+    def photonic_chip_design_point() -> PairSource:
+        """ASSUMED photonic-chip source for a writer (2.5 % per electron at 1 nA)."""
+        ...
+    @property
+    def electron_energy_kev(self) -> float: ...
+    @property
+    def beam_current_pa(self) -> float: ...
+    @property
+    def photon_wavelength_nm(self) -> float: ...
+    @property
+    def pair_probability(self) -> float: ...
+    @property
+    def position_correlation_nm(self) -> Optional[float]:
+        """rms width of x_e - x_photon per axis (nm); None for a single-mode source."""
+        ...
+    @property
+    def momentum_correlation_per_um(self) -> Optional[float]:
+        """rms width of k_e + k_photon per axis (rad/µm); None for a single-mode source."""
+        ...
+    @property
+    def illuminated_radius_um(self) -> Optional[float]: ...
+    @property
+    def collection_na(self) -> Optional[float]: ...
+    @property
+    def has_spatial_correlation(self) -> bool: ...
+    def gamma(self) -> float:
+        """Lorentz factor of the electrons."""
+        ...
+    def beta(self) -> float:
+        """Electron speed v/c."""
+        ...
+    def electron_wavelength_pm(self) -> float:
+        """Relativistic de Broglie wavelength (pm)."""
+        ...
+    def electron_wavenumber_per_nm(self) -> float:
+        """2 pi / lambda_e (rad/nm)."""
+        ...
+    def photon_energy_ev(self) -> float:
+        """hc / lambda (eV): the energy the heralded electron lost."""
+        ...
+    def electron_rate_hz(self) -> float:
+        """Electrons per second at the emitter, I/e."""
+        ...
+    def pair_rate_hz(self) -> float:
+        """Pairs per second into the collection optics."""
+        ...
+    def recoil_angle_urad(self) -> Optional[float]:
+        """Largest electron deflection by a collected photon, k_photon NA / k_e (µrad)."""
+        ...
+    def divergence_urad(self) -> Optional[float]:
+        """rms beam divergence that corresponds to the momentum correlation (µrad)."""
+        ...
+    def witness(self) -> Optional[dict[str, Any]]:
+        """Entanglement witness of the stored widths (see ``epr_witness``), or None."""
+        ...
+    def __eq__(self, other: object) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+class HeraldChannel:
+    """The photon arm, the gate it drives and the electron path to the wafer
+    (🧪). The defaults are the ASSUMED design point: efficiencies and leakages
+    are fractions, the dark-count rate is in Hz, the gate window and the rms
+    timing jitter in ps; ``filter_leakage`` (default 4.8e-3) is the share of
+    the electrons WITHOUT a detected herald that reach the resist while the
+    gate is open; ``electron_transmission`` (default 0.35) the probability that
+    a gated partner reaches the resist. Both defaults are the TU Wien ratios."""
+
+    def __init__(
+        self,
+        collection_efficiency: float = 1.0,
+        detector_efficiency: float = 0.9,
+        dark_count_rate_hz: float = 100.0,
+        gate_window_ps: float = 100.0,
+        timing_jitter_ps: float = 20.0,
+        blanker_leakage: float = 1e-6,
+        filter_leakage: float = 4.8e-3,
+        electron_transmission: float = 0.35,
+    ) -> None: ...
+    @staticmethod
+    def ideal() -> HeraldChannel:
+        """The lossless limit: every pair detected, gated and delivered."""
+        ...
+    @staticmethod
+    def tu_wien_2026() -> HeraldChannel:
+        """The detection chain of the 2026 TU Wien experiment, its coincidence
+        post-selection read as a gate (130 dark counts/s, 50 ns window)."""
+        ...
+    @staticmethod
+    def design_point() -> HeraldChannel:
+        """ASSUMED herald chain for a writer; equal to ``HeraldChannel()``."""
+        ...
+    @property
+    def collection_efficiency(self) -> float: ...
+    @property
+    def detector_efficiency(self) -> float: ...
+    @property
+    def dark_count_rate_hz(self) -> float: ...
+    @property
+    def gate_window_ps(self) -> float: ...
+    @property
+    def timing_jitter_ps(self) -> float: ...
+    @property
+    def blanker_leakage(self) -> float: ...
+    @property
+    def filter_leakage(self) -> float: ...
+    @property
+    def electron_transmission(self) -> float: ...
+    def capture_probability(self) -> float:
+        """Probability that the partner arrives inside its gate, erf(tau / (2 sqrt2 sigma_t))."""
+        ...
+    def budget(self, source: PairSource, acceptance: float = 1.0) -> dict[str, float]:
+        """Counting budget for a source and an acceptance (the pattern's open fraction).
+
+        Keys: acceptance, electron_rate_hz, pair_rate_hz, herald_rate_hz,
+        gate_rate_hz, gate_duty, capture_probability, delivery_probability,
+        accidentals_per_gate, leakage_per_gate, signal_rate_hz,
+        accidental_rate_hz, leakage_rate_hz, delivered_rate_hz,
+        background_fraction, coincidence_to_accidental, fano_factor (1 = Poisson),
+        variance_reduction, delivered_current_pa.
+        """
+        ...
+    def current_limit_pa(self, target_ratio: float) -> float:
+        """Beam current (pA) at which accidentals reach 1/target_ratio of the
+        partners, e p_c eta_e / (ratio tau f)."""
+        ...
+    def __eq__(self, other: object) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+class GhostOptics:
+    """The two imaging arms of a ghost writer (🧪; the defaults are an ASSUMED
+    column): electron demagnification emitter -> wafer, photon magnification
+    emitter -> mask, rms column blur at the wafer (nm)."""
+
+    def __init__(
+        self,
+        electron_demagnification: float = 200.0,
+        photon_magnification: float = 10.0,
+        column_blur_nm: float = 1.0,
+    ) -> None: ...
+    @staticmethod
+    def tu_wien_2026() -> GhostOptics:
+        """The 2026 TU Wien experiment at its sample plane (1x, 9.5x, no column blur)."""
+        ...
+    @property
+    def electron_demagnification(self) -> float: ...
+    @property
+    def photon_magnification(self) -> float: ...
+    @property
+    def column_blur_nm(self) -> float: ...
+    def mask_scale(self) -> float:
+        """Mask feature size per wafer feature size (photon magnification x electron demagnification)."""
+        ...
+    def __eq__(self, other: object) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+class GhostImageResult:
+    """Ghost image of a mask (🧪). ``image`` and ``ideal`` are AerialImageResults
+    whose values are the DELIVERED ELECTRON DOSE relative to the clear field,
+    not an optical intensity."""
+
+    @property
+    def image(self) -> AerialImageResult:
+        """Delivered dose relative to the clear field, uniform background included."""
+        ...
+    @property
+    def ideal(self) -> AerialImageResult:
+        """The same without background (the design convolved with the address blur)."""
+        ...
+    @property
+    def open_fraction(self) -> float: ...
+    @property
+    def background_ratio(self) -> float:
+        """Uniform background relative to the clear-field signal."""
+        ...
+    @property
+    def address_blur_nm(self) -> float: ...
+    @property
+    def contrast(self) -> float:
+        """Michelson contrast of ``image``."""
+        ...
+    @property
+    def ideal_contrast(self) -> float: ...
+    @property
+    def budget(self) -> dict[str, float]:
+        """The counting budget at this open fraction (see ``HeraldChannel.budget``)."""
+        ...
+    @property
+    def status(self) -> str: ...
+    @property
+    def notes(self) -> list[str]: ...
+    def __repr__(self) -> str: ...
+
+class CountedExposureResult:
+    """Monte Carlo of an electron exposure with and without counting (🧪). The
+    dose maps are deposited energies relative to the clear field, indexed
+    [y, x], read-only views of the result buffers (no copy)."""
+
+    @property
+    def expected_dose(self) -> np.ndarray:
+        """Noise-free deposited dose (the ghost image after the resist blur), (ny, nx)."""
+        ...
+    @property
+    def poisson_dose(self) -> np.ndarray:
+        """One realization of the Poisson reference exposure, (ny, nx)."""
+        ...
+    @property
+    def writer_dose(self) -> np.ndarray:
+        """One realization under the requested dose control, (ny, nx)."""
+        ...
+    @property
+    def poisson(self) -> dict[str, Any]:
+        """Edge statistics of the Poisson reference: ler_3sigma_nm, lwr_3sigma_nm,
+        cd_mean_nm, rows_measured, rows_lost."""
+        ...
+    @property
+    def writer(self) -> dict[str, Any]:
+        """Edge statistics under the requested dose control (same keys)."""
+        ...
+    @property
+    def electrons_per_nm2(self) -> float: ...
+    @property
+    def electrons_per_pixel(self) -> float: ...
+    @property
+    def poisson_noise_variance(self) -> float:
+        """Dose variance on the clear-field plateau, Poisson reference (NaN without a plateau)."""
+        ...
+    @property
+    def writer_noise_variance(self) -> float: ...
+    @property
+    def measured_noise_ratio(self) -> float:
+        """writer_noise_variance / poisson_noise_variance as sampled."""
+        ...
+    @property
+    def predicted_noise_ratio(self) -> float:
+        """Closed-form prediction of that ratio (1 for Poisson dose control)."""
+        ...
+    @property
+    def predicted_poisson_ler_3sigma_nm(self) -> float:
+        """3 x the closed-form rms edge noise of the Poisson reference (nm)."""
+        ...
+    @property
+    def pixel_nm(self) -> float: ...
+    @property
+    def extent_nm(self) -> tuple[float, float, float, float]:
+        """(x_min, x_max, y_min, y_max) of the field centred on 0 (nm)."""
+        ...
+    @property
+    def threshold(self) -> float:
+        """Print threshold as a fraction of the clear-field dose."""
+        ...
+    @property
+    def dose_control(self) -> str:
+        """Dose control of the ``writer`` exposure: "counted", "counted_probe" or "poisson"."""
+        ...
+    @property
+    def status(self) -> str: ...
+    @property
+    def notes(self) -> list[str]: ...
+    def __repr__(self) -> str: ...
+
+class HeraldedWriter:
+    """A heralded electron writer (🧪 — a research projection; no such machine
+    exists): pair source, herald channel, optics and architecture
+    ("mask_bucket": ghost projection behind a bucket detector, Poisson dose;
+    "addressed": position-resolving herald detector, counted dose;
+    "scanned_probe": dwell until the quota has passed, counted dose)."""
+
+    def __init__(
+        self,
+        source: PairSource,
+        channel: Optional[HeraldChannel] = None,
+        optics: Optional[GhostOptics] = None,
+        architecture: str = "addressed",
+    ) -> None: ...
+    @staticmethod
+    def tu_wien_2026() -> HeraldedWriter:
+        """The 2026 TU Wien experiment as a ghost imager (mask + bucket detector);
+        the experiment imaged, nothing was written."""
+        ...
+    @staticmethod
+    def membrane_writer(architecture: str = "addressed") -> HeraldedWriter:
+        """ASSUMED membrane writer: the design points of source, channel and optics."""
+        ...
+    @staticmethod
+    def chip_probe() -> HeraldedWriter:
+        """ASSUMED scanned probe fed by a photonic-chip source (50 % collection,
+        partner efficiency 0.57, 2 nm rms probe)."""
+        ...
+    @property
+    def source(self) -> PairSource: ...
+    @property
+    def channel(self) -> HeraldChannel: ...
+    @property
+    def optics(self) -> GhostOptics: ...
+    @property
+    def architecture(self) -> str: ...
+    def address_blur_nm(self) -> float:
+        """rms distance at the wafer between an electron's address and where it lands (nm)."""
+        ...
+    def budget(self, open_fraction: float = 1.0) -> dict[str, float]:
+        """Counting budget for a pattern of the given open fraction (see ``HeraldChannel.budget``)."""
+        ...
+    def image(self, mask: MaskConfig, grid: GridConfig) -> GhostImageResult:
+        """Ghost image of a mask on a grid (incoherent, periodic field)."""
+        ...
+    def expose(
+        self,
+        mask: MaskConfig,
+        grid: GridConfig,
+        dose_uc_cm2: float = 100.0,
+        resist_blur_nm: float = 3.0,
+        threshold: float = 0.5,
+        realizations: int = 8,
+        seed: int = 2026,
+    ) -> CountedExposureResult:
+        """Monte Carlo exposure with this writer's dose control and the Poisson
+        reference (dose in µC/cm², resist blur in nm, threshold as a fraction of
+        the clear dose). The grid pixel is the address pixel; ``resist_blur_nm``
+        below ``grid.pixel_nm`` raises ValueError, and so do, for a counted dose
+        ("addressed", "scanned_probe"), an address blur below ``grid.pixel_nm``
+        and fewer than 0.5 gates in the least open exposed pixel (binning erases where an
+        electron lands inside its pixel; far fewer gates add quota noise)."""
+        ...
+    def write_time_s(
+        self,
+        dose_uc_cm2: float,
+        area_um2: float,
+        open_fraction: float = 1.0,
+        address_pixel_nm: float = 1.0,
+    ) -> float:
+        """Seconds to deliver a dose (µC/cm²) to an exposed area (µm²): the
+        clear-field charge over the rate at which electrons land on the exposed
+        resist, gate rate × (q + a·(mu_a + rho)) (a = open fraction under a broad
+        beam, 1 for a scanned probe); for "addressed" times the wait for the
+        slowest of a field's open pixels of ``address_pixel_nm``,
+        E[max of M Gamma(N)]/N (at the design point and 100 µC/cm²: 2.58 at the
+        default fully open field, 2.51 for a half-open pattern)."""
+        ...
+    def derived_quantities(
+        self,
+        open_fraction: float = 0.5,
+        address_pixel_nm: float = 1.0,
+        dose_uc_cm2: float = 100.0,
+        resist_blur_nm: float = 3.0,
+    ) -> list[tuple[str, float, str, str]]:
+        """The writer's physics as (name, value, unit, note) tuples (incl.
+        fano_factor of all the electrons of a quota of gates, pixel_fano_factor
+        of a clear address pixel (1 - q^2/(q + a (mu_a + rho)) under a broad
+        beam), delivered_current, noise_variance_ratio, ler_poisson_3sigma,
+        ler_writer_3sigma, equivalent_poisson_dose (best case: primaries only),
+        time_per_um2, wafer_time_years (both × quota_fill_time_factor for
+        "addressed", which only it reports); mask_scale for "mask_bucket" only;
+        wafer_time and wafer_time_years absent when gates would overlap at full
+        acceptance)."""
+        ...
+    def derived_quantity(
+        self,
+        name: str,
+        open_fraction: float = 0.5,
+        address_pixel_nm: float = 1.0,
+        dose_uc_cm2: float = 100.0,
+        resist_blur_nm: float = 3.0,
+    ) -> Optional[float]:
+        """Value of one derived quantity by name (None if not reported)."""
+        ...
+    @property
+    def status(self) -> str: ...
+    @property
+    def notes(self) -> list[str]: ...
+    def __eq__(self, other: object) -> bool: ...
+    def __hash__(self) -> int: ...
+    def __repr__(self) -> str: ...
+
+def epr_witness(position_correlation_nm: float, momentum_correlation_per_um: float) -> dict[str, Any]:
+    """Entanglement witness from the correlation widths (nm, rad/µm).
+
+    Keys: position_correlation_nm, momentum_correlation_per_um,
+    uncertainty_product, variance_product (separable states >= 1), entangled,
+    steering, schmidt_number (pure double-Gaussian state, per axis).
+    """
+    ...
+
+def counted_fano(
+    delivery_probability: float,
+    accidentals_per_gate: float = 0.0,
+    leakage_per_gate: float = 0.0,
+) -> float:
+    """Fano factor of the electrons delivered by a fixed number of gates:
+    [q(1 - q) + mu + rho(1 + rho)] / (q + mu + rho)."""
+    ...
+
+def partitioned_fano(total_fano: float, share: float) -> float:
+    """Fano factor of a region holding a random share of a counted total: 1 - share (1 - F)."""
+    ...
+
+def noise_variance_ratio(
+    fano_factor: float,
+    address_pixel_nm: float,
+    address_blur_nm: float,
+    resist_blur_nm: float,
+) -> float:
+    """Dose-noise variance of a counted exposure over that of a Poisson exposure
+    of the same mean dose, after the resist blur (closed form)."""
+    ...
+
+def predicted_noise_ratio(
+    control: str,
+    delivery_probability: float,
+    accidentals_per_gate: float = 0.0,
+    leakage_per_gate: float = 0.0,
+    address_pixel_nm: float = 1.0,
+    address_blur_nm: float = 0.0,
+    resist_blur_nm: float = 3.0,
+    open_fraction: float = 1.0,
+) -> float:
+    """Closed-form dose-noise variance of a dose control ("poisson", "counted",
+    "counted_probe") over that of a Poisson exposure, after the resist blur:
+    1 for "poisson"; the gates' Fano factor for "counted_probe"; for "counted"
+    (broad beam) only the partners are ordered and a clear pixel receives the
+    share ``open_fraction`` a of the stray electrons: 1 - F -> q^2/(q + a (mu +
+    rho)). ``open_fraction`` in (0, 1] is ignored by the other controls."""
+    ...
+
+def energy_deposition_noise_ratio(noise_ratio: float, deposit_cv2: float) -> float:
+    """Deposited-energy noise ratio (CV² + R)/(CV² + 1) of a counted against a
+    Poisson exposure, for a primary-counting ratio R >= 0 and the squared
+    coefficient of variation CV² >= 0 of the energy one primary deposits
+    (inf gives 1). The module's counted ratios count primaries: a best case."""
+    ...
+
+def shot_noise_edge_sigma_nm(
+    electrons_per_nm2: float,
+    image_blur_nm: float,
+    resist_blur_nm: float,
+) -> float:
+    """rms edge noise (nm) of a Poisson exposure: sqrt(s_w^2 + s_b^2) / (2 s_b sqrt(n))."""
+    ...
+
+def ghost_image(
+    design: np.ndarray,
+    pixel_nm: float,
+    address_blur_nm: float,
+    background_ratio: float = 0.0,
+) -> np.ndarray:
+    """Ghost image of a 2D float64 design of open fractions in [0, 1]: the
+    design convolved with the address blur on the periodic field, plus a uniform
+    background, relative to a clear design."""
+    ...
+
+def simulate_counted_exposure(
+    design: np.ndarray,
+    pixel_nm: float,
+    address_blur_nm: float,
+    delivery_probability: float = 1.0,
+    accidentals_per_gate: float = 0.0,
+    leakage_per_gate: float = 0.0,
+    control: str = "counted",
+    dose_uc_cm2: float = 100.0,
+    resist_blur_nm: float = 3.0,
+    threshold: float = 0.5,
+    realizations: int = 8,
+    seed: int = 2026,
+) -> CountedExposureResult:
+    """Monte Carlo exposure of a design with per-gate statistics under a dose
+    control ("counted", "counted_probe" or "poisson"), beside the Poisson
+    reference of the same mean dose (🧪). The address pixel is ``pixel_nm``;
+    ``resist_blur_nm`` below it raises ValueError. For "counted" and
+    "counted_probe", ``address_blur_nm`` below ``pixel_nm`` and fewer than 0.5
+    gates in the least open exposed pixel raise ValueError too (binning erases
+    where an electron lands inside its pixel; far fewer gates add quota noise;
+    at address blur = pixel the sampled ratio lies about 4-7 % from the closed
+    form); refine the grid, raise the dose or use ``predicted_noise_ratio``."""
+    ...
+
+def electron_wavelength_pm(electron_energy_kev: float) -> float:
+    """Relativistic de Broglie wavelength of an electron (pm) for a kinetic energy in keV."""
+    ...
+
+def transition_radiation_yield(
+    electron_energy_kev: float,
+    n: float,
+    k: float = 0.0,
+    na: float = 1.0,
+    exit: bool = False,
+) -> float:
+    """Transition radiation at one vacuum/medium interface (index n + ik):
+    photons per electron per unit ln(omega) into the cone of numerical aperture
+    ``na`` (entering, or leaving with ``exit=True``). A semi-infinite medium:
+    not a model of a membrane (two coherent faces) and not an adequate estimate
+    of the 2026 TU Wien experiment, which detected 6-12x more; ``inf`` when a lossless
+    medium's Cherenkov cone escapes through the exit face."""
+    ...
+
+def transition_radiation_yield_conductor(electron_energy_kev: float) -> float:
+    """Transition-radiation yield of a perfect conductor into the full hemisphere:
+    photons per electron per unit ln(omega) (closed form)."""
+    ...

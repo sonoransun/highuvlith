@@ -69,6 +69,19 @@ graph LR
 
 </div>
 
+## From photon to pattern
+
+One exposure, followed end to end: the engine computes every stage from the pupil fill to the developed resist, and the animation stops computing there. The etch and strip that follow are drawn as a labelled schematic, because pattern transfer is not modelled (the capability matrix lists it as 🗺️ Planned).
+
+<!-- photon-to-pattern-anim -> pipeline.md -->
+<figure markdown="span">
+
+![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-light.svg#gh-light-mode-only)
+![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-dark.svg#gh-dark-mode-only)
+
+<figcaption><strong>From photon to pattern, one exposure in nine stages.</strong> 150 nm lines on a 300 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 150 nm of the default (illustrative) resist on Si at 16 mJ/cm²: (a) the source fills the pupil; (b) the mask's orders enter it (|c<sub>1</sub>/c<sub>0</sub>| = 2/π); (c) the aerial image through ±300 nm of focus; (d) the in-film intensity I<sub>aer</sub>(x; z/n)·S(z) bands every λ/2n = 47.8 nm; (e) the Dill latent image; (f) a 20/10 nm Gaussian bake (σ ∝ √t) damps the standing wave to ×0.43 (closed form ×0.42); (g) the level-set front clears the spaces in 30 s, leaving 131 nm lines (the CD <code>simulate_volumetric</code> reports for the same run); (h, i) etch and strip are a schematic — an idealised vertical transfer of the developed profile, not computed. <em>Model: Illumination pupil fills ✅ · Exact thin-mask spectrum ✅ · Hopkins imaging ✅ · Defocus / through-focus imaging ✅ · Thin-film transfer matrix ✅ · volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · 3D development (level set) ✅ (🔶 first-order front) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
+</figure>
+
 ## Stage 1 — Source
 
 **✅ Implemented** — the spectral and pupil model of every family; per-family caveats live on the [source pages](sources/index.md).

@@ -4,9 +4,11 @@
 //! `docs/cli.md` documents without a config (`sources`, `materials`) and the
 //! config-driven `sweep` / `throughput`.
 //!
-//! Every example runs with its own settings except `volumetric.toml`, whose
-//! 128² × 32 level-set volume takes ~90 s in a debug build: the test runs a
-//! copy with a 32² × 8 volume (same field, same physics keys).
+//! Every example runs with its own settings except two that are too slow for
+//! a debug build: `volumetric.toml`, whose 128² × 32 level-set volume takes
+//! ~90 s (the test runs a copy with a 32² × 8 volume: same field, same physics
+//! keys), and `ghost.toml`, whose 128 Monte Carlo fields take ~6 s (the copy
+//! runs 8 fields: same writer, mask and grid).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -51,18 +53,24 @@ fn subcommand(text: &str) -> &'static str {
 
 /// Reduced-size copies for the examples too slow for a debug test build.
 fn test_copy(name: &str, text: &str) -> Option<String> {
-    if name != "volumetric.toml" {
-        return None;
-    }
-    let mut doc: toml::Table = text.parse().unwrap();
-    let grid = doc["grid"].as_table_mut().unwrap();
-    // 32 × 18.75 nm = 600 nm: the example's field (two 300 nm pitches).
-    grid.insert("size".into(), toml::Value::Integer(32));
-    grid.insert("pixel_nm".into(), toml::Value::Float(18.75));
+    let mut doc: toml::Table = match name {
+        "volumetric.toml" | "ghost.toml" => text.parse().unwrap(),
+        _ => return None,
+    };
+    let (key, value) = if name == "volumetric.toml" {
+        let grid = doc["grid"].as_table_mut().unwrap();
+        // 32 × 18.75 nm = 600 nm: the example's field (two 300 nm pitches).
+        grid.insert("size".into(), toml::Value::Integer(32));
+        grid.insert("pixel_nm".into(), toml::Value::Float(18.75));
+        ("nz", 8)
+    } else {
+        // 8 Monte Carlo fields (the mode's default) instead of 128.
+        ("realizations", 8)
+    };
     doc["deep"]
         .as_table_mut()
         .unwrap()
-        .insert("nz".into(), toml::Value::Integer(8));
+        .insert(key.into(), toml::Value::Integer(value));
     Some(toml::to_string(&doc).unwrap())
 }
 
@@ -115,6 +123,7 @@ macro_rules! example_tests {
 }
 
 example_tests! {
+    ghost => "ghost.toml",
     grayscale => "grayscale.toml",
     interference => "interference.toml",
     liga => "liga.toml",
@@ -161,6 +170,125 @@ fn every_example_is_covered() {
     let mut listed: Vec<String> = EXAMPLES.iter().map(|s| s.to_string()).collect();
     listed.sort();
     assert_eq!(on_disk, listed);
+}
+
+/// `ghost.toml` is a theoretical projection and every run says so: the grade
+/// in the summary header, the closing note, and the shared tables it ignores.
+/// The numbers its header comment quotes for the writer and the closed forms
+/// are the run's (they do not depend on the Monte Carlo).
+#[test]
+fn ghost_example_states_its_grade_and_its_header_numbers() {
+    let dir = scratch_dir();
+    let text = std::fs::read_to_string(examples_dir().join("ghost.toml")).unwrap();
+    // The header comment as one line of prose.
+    let header = text
+        .lines()
+        .take_while(|l| l.starts_with('#'))
+        .map(|l| l.trim_start_matches('#').trim())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(header.contains("[THEORETICAL]"), "{header}");
+    assert!(header.contains("No such machine exists"), "{header}");
+    assert!(
+        header.contains("doi:10.1038/s41567-026-03506-x"),
+        "{header}"
+    );
+
+    let config = dir.join("ghost_with_source.toml");
+    let reduced = test_copy("ghost.toml", &text).unwrap();
+    std::fs::write(
+        &config,
+        format!("[source]\nwavelength_nm = 157.63\n\n[optics]\nna = 0.75\n\n{reduced}"),
+    )
+    .unwrap();
+    let json_path = dir.join("ghost_with_source.json");
+    let (_, stderr) = run(&[
+        "deep",
+        "--config",
+        config.to_str().unwrap(),
+        "--output",
+        json_path.to_str().unwrap(),
+    ]);
+    for table in ["source", "optics"] {
+        assert!(
+            stderr.contains(&format!(
+                "note: [{table}] is not read by deep mode \"ghost\" (ignored)"
+            )),
+            "{stderr}"
+        );
+    }
+    assert!(
+        stderr.contains("(🧪 theoretical; preset membrane, architecture addressed)"),
+        "{stderr}"
+    );
+    let closing = stderr
+        .lines()
+        .rev()
+        .find(|l| l.starts_with("note: "))
+        .unwrap();
+    assert!(
+        closing.contains("theoretical projection") && closing.contains("no such writer exists"),
+        "{closing}"
+    );
+
+    let json: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&json_path).unwrap()).unwrap();
+    assert_eq!(json["mode"], "ghost");
+    assert_eq!(json["status"], "theoretical");
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    let derived = |name: &str| {
+        let quantities = json["derived_quantities"].as_array().unwrap();
+        let quantity = quantities
+            .iter()
+            .find(|q| q["name"] == name)
+            .unwrap_or_else(|| panic!("no derived quantity {name}"));
+        number(&quantity["value"])
+    };
+    let exposure = &json["exposure"];
+    let budget = &json["budget"];
+    let witness = &json["witness"];
+    // (value of the run, the digits the header shows)
+    let quoted = [
+        (number(&witness["position_correlation_nm"]), "207.2"),
+        (number(&witness["momentum_correlation_per_um"]), "0.5011"),
+        (number(&witness["variance_product"]), "0.01078"),
+        (number(&json["address_blur_nm"]), "1.440"),
+        (derived("resolvable_spots"), "30147"),
+        (number(&budget["herald_rate_hz"]), "1.994e5"),
+        (number(&budget["gates"]["delivery_probability"]), "0.3455"),
+        (number(&budget["gates"]["accidentals_per_gate"]), "2.996e-3"),
+        (number(&budget["fano_factor"]), "0.6576"),
+        (derived("pixel_fano_factor"), "0.6561"),
+        (100.0 * number(&budget["background_fraction"]), "0.902"),
+        (number(&exposure["electrons_per_nm2"]), "6.242"),
+        (number(&exposure["predicted_noise_ratio"]), "0.7226"),
+        (
+            number(&exposure["predicted_poisson_ler_3sigma_nm"]),
+            "0.666",
+        ),
+        (number(&exposure["predicted_writer_ler_3sigma_nm"]), "0.566"),
+        // Counting is worth less than a factor of two in dose.
+        (derived("equivalent_poisson_dose"), "138.4"),
+        (derived("time_per_um2"), "226.3"),
+        (derived("quota_fill_time_factor"), "2.510"),
+        (derived("wafer_time_years"), "2.588e5"),
+        // 0.011 pA: the header writes it as 11 fA.
+        (1e3 * number(&budget["delivered_current_pa"]), "11"),
+    ];
+    for (value, digits) in quoted {
+        let shown = if digits.contains('e') {
+            format!("{value:.3e}")
+        } else {
+            let decimals = digits.split('.').nth(1).map_or(0, str::len);
+            format!("{value:.decimals$}")
+        };
+        assert_eq!(shown, digits, "the run gives {value}");
+        assert!(
+            header.contains(digits),
+            "the header of examples/ghost.toml no longer quotes {digits}"
+        );
+    }
+    assert!(header.contains("11 fA") && header.contains("0.902 %"));
 }
 
 #[test]

@@ -56,6 +56,13 @@
 //! - Coherent (bunched-beam) undulator power: `P = 2 pi^2 alpha hbar N Q_1(K) |b|^2 (I_avg/e)(I_pk/e)`
 //!   (derived in [`coherent_undulator_power_w`])
 //! - Gaussian microbunch form factor: `b = exp(-(k sigma_z)^2 / 2)`
+//! - Electron de Broglie wavelength: `lambda_e = hc / sqrt(T (T + 2 m_e c^2))`
+//! - Transition radiation at a planar interface, normal incidence (Ginzburg–Frank),
+//!   photons per electron per unit `ln(w)` and steradian into the vacuum:
+//!   `(alpha beta^2 / pi^2) sin^2 t cos^2 t / (1 - beta^2 cos^2 t)^2
+//!   |(eps - 1)(1 - beta^2 +- beta s) / ((eps cos t + s)(1 +- beta s))|^2`,
+//!   `s = sqrt(eps - sin^2 t)` (+ entering, - leaving the medium); perfect conductor,
+//!   full hemisphere: `(alpha / pi) [(1 + beta^2)/(2 beta) ln((1 + beta)/(1 - beta)) - 1]`
 
 use serde::{Deserialize, Serialize};
 
@@ -836,6 +843,145 @@ pub fn microbunch_length_for_bunching_nm(bunching_factor: f64, wavelength_nm: f6
     (2.0 * (1.0 / bunching_factor).ln()).sqrt() * wavelength_nm / (2.0 * std::f64::consts::PI)
 }
 
+// ============================================================================
+// Free electrons at an interface: de Broglie wavelength, transition radiation
+// ============================================================================
+
+/// Relativistic de Broglie wavelength of an electron of kinetic energy
+/// `kinetic_energy_kev`, in nm: `lambda_e = hc / sqrt(T (T + 2 m_e c^2))`
+/// (2.508 pm at 200 keV). Non-positive or NaN energies give NaN.
+pub fn electron_wavelength_nm(kinetic_energy_kev: f64) -> f64 {
+    if kinetic_energy_kev.is_nan() || kinetic_energy_kev <= 0.0 {
+        return f64::NAN;
+    }
+    let t_ev = kinetic_energy_kev * 1e3;
+    let rest_ev = ELECTRON_REST_MEV * 1e6;
+    HC_EV_NM / (t_ev * (t_ev + 2.0 * rest_ev)).sqrt()
+}
+
+/// Transition radiation of an electron crossing a planar vacuum/medium
+/// interface at normal incidence (Ginzburg–Frank): photons per electron, per
+/// unit `ln(omega)` and per steradian, emitted INTO THE VACUUM at polar angle
+/// `theta_rad` from the surface normal.
+///
+/// ```text
+///   d2N / (dln(w) dOmega) = (alpha beta^2 / pi^2) sin^2(t) cos^2(t) / (1 - beta^2 cos^2(t))^2
+///                           x | (eps - 1)(1 - beta^2 +- beta s) / ((eps cos(t) + s)(1 +- beta s)) |^2,
+///   s = sqrt(eps - sin^2(t))
+/// ```
+///
+/// `exit = false` is the electron ENTERING the medium (upper signs; the
+/// radiation travels backward into the vacuum half-space it came from);
+/// `exit = true` is the electron LEAVING the medium (lower signs; forward
+/// radiation). `eps` is the complex relative permittivity at the emitted
+/// frequency (`Im >= 0`). In the perfect-conductor limit `|eps| -> inf` both
+/// reduce to `(alpha beta^2 / pi^2) sin^2(t) / (1 - beta^2 cos^2(t))^2`;
+/// `eps = 1` gives zero.
+///
+/// A single interface of a semi-infinite medium: the two faces of a thin
+/// film radiate coherently, so this is not a model of a membrane (guided and
+/// Cherenkov light that scatters out is not included either), nor of a
+/// collection geometry other than a cone about the normal. It is not an
+/// adequate estimate of the 2026 TU Wien experiment: its mirror sat on the
+/// entrance side off the normal, and the detected 6.4e-7 photons per
+/// electron lie 6–12× above this formula's single-face yield into NA 0.17
+/// about the normal (5.2e-8 entry face, 1.1e-7 exit face, 530–570 nm). Returns 0 outside `0 <= theta < pi/2` or
+/// for `beta` outside `(0, 1)`.
+///
+/// The closed form is the Ginzburg–Frank result as written by D. V.
+/// Karlovets and A. P. Potylitsyn, JETP Lett. 90, 326 (2009), Eq. (14) for
+/// the backward radiation of an electron entering the medium, with the
+/// forward radiation of an exiting electron obtained by `beta -> -beta`; the
+/// photon-number prefactor `alpha beta^2 / pi^2` per unit `ln(omega)` is that
+/// of I. M. Frank, Sov. Phys. Usp. 8, 729 (1966), Eq. (17).
+pub fn transition_radiation_density(
+    beta: f64,
+    eps: num::Complex<f64>,
+    theta_rad: f64,
+    exit: bool,
+) -> f64 {
+    if !(beta > 0.0 && beta < 1.0) || !(0.0..std::f64::consts::FRAC_PI_2).contains(&theta_rad) {
+        return 0.0;
+    }
+    let (sin_t, cos_t) = theta_rad.sin_cos();
+    let s2 = sin_t * sin_t;
+    let root = (eps - s2).sqrt();
+    let signed = if exit { -beta } else { beta };
+    let numerator = (eps - 1.0) * (root * signed + (1.0 - beta * beta));
+    let denominator = (eps * cos_t + root) * (root * signed + 1.0);
+    let fresnel = (numerator / denominator).norm_sqr();
+    let kinematic = s2 * cos_t * cos_t / (1.0 - beta * beta * cos_t * cos_t).powi(2);
+    let pi = std::f64::consts::PI;
+    FINE_STRUCTURE * beta * beta / (pi * pi) * kinematic * fresnel
+}
+
+/// [`transition_radiation_density`] integrated over the cone
+/// `0 <= theta <= theta_max_rad` around the surface normal (azimuth included):
+/// photons per electron per unit `ln(omega)`. Multiply by `ln(w2/w1)` for a
+/// band over which `eps` is taken as constant. Composite Simpson rule with
+/// 2000 panels (relative error below 1e-9 for `beta <= 0.95` away from the
+/// case below); `theta_max_rad` is clamped to `[0, pi/2]`.
+///
+/// Returns `f64::INFINITY` for `exit = true` and a lossless medium whose
+/// Cherenkov cone escapes into the cone of integration
+/// (`0 <= eps - 1/beta^2 <= sin^2(theta_max)`): the light generated along a
+/// semi-infinite path leaves through the exit face, so the single-interface
+/// yield is unbounded (a slab radiates in proportion to its thickness). With
+/// absorption (`Im eps > 0`) the result is finite but the integrand is
+/// sharply peaked and the quadrature is no longer accurate to 1e-9.
+pub fn transition_radiation_yield(
+    beta: f64,
+    eps: num::Complex<f64>,
+    theta_max_rad: f64,
+    exit: bool,
+) -> f64 {
+    let upper = theta_max_rad.clamp(0.0, std::f64::consts::FRAC_PI_2);
+    if upper.is_nan() || upper <= 0.0 || !(beta > 0.0 && beta < 1.0) {
+        return 0.0;
+    }
+    if exit && eps.im == 0.0 {
+        // Lossless medium with 1/beta^2 <= eps <= 1/beta^2 + sin^2(theta_max):
+        // the Cherenkov cone refracts out through the exit face at
+        // sin^2(theta) = eps - 1/beta^2 and `1 - beta s` vanishes there.
+        let escape = eps.re - 1.0 / (beta * beta);
+        if (0.0..=upper.sin().powi(2)).contains(&escape) {
+            return f64::INFINITY;
+        }
+    }
+    const PANELS: usize = 2000;
+    let h = upper / PANELS as f64;
+    let integrand = |theta: f64| {
+        // The density is defined on [0, pi/2); its limit at pi/2 is 0.
+        if theta >= std::f64::consts::FRAC_PI_2 {
+            0.0
+        } else {
+            2.0 * std::f64::consts::PI
+                * theta.sin()
+                * transition_radiation_density(beta, eps, theta, exit)
+        }
+    };
+    let mut sum = integrand(0.0) + integrand(upper);
+    for i in 1..PANELS {
+        let weight = if i % 2 == 1 { 4.0 } else { 2.0 };
+        sum += weight * integrand(i as f64 * h);
+    }
+    sum * h / 3.0
+}
+
+/// Transition-radiation yield of a perfect conductor into the full vacuum
+/// hemisphere, in closed form: photons per electron per unit `ln(omega)`,
+/// `(alpha / pi) [ (1 + beta^2) / (2 beta) ln((1 + beta) / (1 - beta)) - 1 ]`
+/// (1.930e-3 at 200 keV; V. L. Ginzburg, Phys. Usp. 39, 973 (1996),
+/// Eq. (19), divided by the photon energy). Returns 0 for `beta` outside
+/// `(0, 1)`.
+pub fn transition_radiation_yield_conductor(beta: f64) -> f64 {
+    if !(beta > 0.0 && beta < 1.0) {
+        return 0.0;
+    }
+    FINE_STRUCTURE / std::f64::consts::PI
+        * ((1.0 + beta * beta) / (2.0 * beta) * ((1.0 + beta) / (1.0 - beta)).ln() - 1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1494,5 +1640,173 @@ mod tests {
         );
         assert_eq!(microbunch_length_for_bunching_nm(1.0, 13.5), 0.0);
         assert!(microbunch_length_for_bunching_nm(0.0, 13.5).is_infinite());
+    }
+
+    /// beta of a 200 keV electron (independent NumPy fixture).
+    const BETA_200_KEV: f64 = 0.695_314_471_262_745;
+
+    #[test]
+    fn test_electron_wavelength_fixtures() {
+        // hc / sqrt(T (T + 2 m c^2)), independent NumPy fixtures.
+        for (kev, nm) in [
+            (30.0, 6.979_081_272_685_78e-3),
+            (100.0, 3.701_436_451_565_855e-3),
+            (200.0, 2.507_933_935_144_956e-3),
+            (300.0, 1.968_748_814_405_213e-3),
+        ] {
+            assert_relative_eq!(electron_wavelength_nm(kev), nm, max_relative = 1e-12);
+        }
+        // Non-relativistic limit: lambda = h / sqrt(2 m T), i.e. 12.264 pm x (T/keV)^-1/2.
+        assert_relative_eq!(
+            electron_wavelength_nm(1e-3),
+            HC_EV_NM / (2.0 * ELECTRON_REST_MEV * 1e6_f64).sqrt(),
+            max_relative = 1e-6
+        );
+        assert!(electron_wavelength_nm(0.0).is_nan());
+        assert!(electron_wavelength_nm(-5.0).is_nan());
+    }
+
+    #[test]
+    fn test_transition_radiation_conductor_closed_form() {
+        // Closed form against independent Gauss-Legendre quadrature (NumPy).
+        for (beta, closed) in [
+            (0.328_376_176_360, 3.494_527_078_556e-4),
+            (0.548_220_861_952, 1.070_692_772_350e-3),
+            (BETA_200_KEV, 1.930_077_397_020e-3),
+            (0.776_525_493_114, 2.647_507_467_969e-3),
+        ] {
+            assert_relative_eq!(
+                transition_radiation_yield_conductor(beta),
+                closed,
+                max_relative = 1e-9
+            );
+        }
+        // |eps| -> infinity reproduces the conductor pattern, entering or
+        // leaving: (alpha beta^2 / pi^2) sin^2 / (1 - beta^2 cos^2)^2.
+        let theta = 30.0_f64.to_radians();
+        let conductor = 2.199_578_471_128e-4;
+        for exit in [false, true] {
+            assert_relative_eq!(
+                transition_radiation_density(
+                    BETA_200_KEV,
+                    num::Complex::new(1e14, 0.0),
+                    theta,
+                    exit
+                ),
+                conductor,
+                max_relative = 1e-6
+            );
+        }
+        // Within NA 0.8 a conductor emits 5.999e-4 of its 1.930e-3 per ln(w).
+        assert_relative_eq!(
+            transition_radiation_yield(
+                BETA_200_KEV,
+                num::Complex::new(1e16, 0.0),
+                0.8_f64.asin(),
+                false
+            ),
+            5.999_050_082_295e-4,
+            max_relative = 1e-6
+        );
+        assert_eq!(transition_radiation_yield_conductor(0.0), 0.0);
+        assert_eq!(transition_radiation_yield_conductor(1.0), 0.0);
+    }
+
+    #[test]
+    fn test_transition_radiation_dielectric_fixtures() {
+        // Silicon near 600 nm, n = 3.94 + 0.02i (eps = 15.5232 + 0.1576i), 200 keV.
+        // Independent Gauss-Legendre fixtures (NumPy, 2000 nodes).
+        let si = num::Complex::new(3.94, 0.02) * num::Complex::new(3.94, 0.02);
+        let hemisphere = std::f64::consts::FRAC_PI_2;
+        for (exit, na, expected) in [
+            (false, 1.0, 4.646_965_061_464e-4),
+            (false, 0.8, 2.232_506_100_019e-4),
+            (false, 0.5, 4.411_505_852_926e-5),
+            (true, 1.0, 1.020_067_527_764e-3),
+            (true, 0.8, 4.867_177_418_931e-4),
+            (true, 0.5, 9.547_719_974_432e-5),
+        ] {
+            let theta_max = if na >= 1.0 { hemisphere } else { f64::asin(na) };
+            assert_relative_eq!(
+                transition_radiation_yield(BETA_200_KEV, si, theta_max, exit),
+                expected,
+                max_relative = 1e-8
+            );
+        }
+        let theta = 30.0_f64.to_radians();
+        assert_relative_eq!(
+            transition_radiation_density(BETA_200_KEV, si, theta, false),
+            8.746_752_724_866e-5,
+            max_relative = 1e-10
+        );
+        assert_relative_eq!(
+            transition_radiation_density(BETA_200_KEV, si, theta, true),
+            1.897_985_886_576e-4,
+            max_relative = 1e-10
+        );
+        // A metal-like permittivity radiates nearly symmetrically.
+        let metal = num::Complex::new(-20.0, 1.5);
+        assert_relative_eq!(
+            transition_radiation_yield(BETA_200_KEV, metal, hemisphere, false),
+            1.253_516_933_064e-3,
+            max_relative = 1e-8
+        );
+        assert_relative_eq!(
+            transition_radiation_yield(BETA_200_KEV, metal, hemisphere, true),
+            1.277_076_457_534e-3,
+            max_relative = 1e-8
+        );
+    }
+
+    #[test]
+    fn test_transition_radiation_limits_and_cherenkov_escape() {
+        let one = num::Complex::new(1.0, 0.0);
+        let hemisphere = std::f64::consts::FRAC_PI_2;
+        // No interface, no radiation.
+        assert_eq!(
+            transition_radiation_yield(BETA_200_KEV, one, hemisphere, false),
+            0.0
+        );
+        assert_eq!(
+            transition_radiation_yield(BETA_200_KEV, one, hemisphere, true),
+            0.0
+        );
+        // Out-of-range arguments give zero, never NaN.
+        let si = num::Complex::new(15.5232, 0.1576);
+        assert_eq!(transition_radiation_density(0.0, si, 0.3, false), 0.0);
+        assert_eq!(transition_radiation_density(1.0, si, 0.3, false), 0.0);
+        assert_eq!(transition_radiation_density(0.7, si, -0.1, false), 0.0);
+        assert_eq!(transition_radiation_density(0.7, si, 1.6, false), 0.0);
+        assert_eq!(transition_radiation_yield(0.7, si, 0.0, false), 0.0);
+        assert_eq!(transition_radiation_yield(1.2, si, 1.0, false), 0.0);
+        // The yield grows with the collection cone and with beta.
+        let narrow = transition_radiation_yield(BETA_200_KEV, si, 0.5_f64.asin(), false);
+        let wide = transition_radiation_yield(BETA_200_KEV, si, 0.8_f64.asin(), false);
+        assert!(narrow < wide);
+        assert!(
+            transition_radiation_yield(0.55, si, hemisphere, false)
+                < transition_radiation_yield(BETA_200_KEV, si, hemisphere, false)
+        );
+        // Lossless n = 1.5 at 200 keV: 1/beta^2 = 2.068 < eps = 2.25 < 3.068, so the
+        // Cherenkov cone leaves the exit face at asin(sqrt(0.1816)) = 25.2 deg and the
+        // semi-infinite yield is unbounded; the entrance face stays finite
+        // (6.133e-5), and so does a cone that excludes the Cherenkov angle.
+        let glass = num::Complex::new(2.25, 0.0);
+        assert!(transition_radiation_yield(BETA_200_KEV, glass, hemisphere, true).is_infinite());
+        assert_relative_eq!(
+            transition_radiation_yield(BETA_200_KEV, glass, hemisphere, false),
+            6.133_276_961_421e-5,
+            max_relative = 1e-8
+        );
+        assert!(
+            transition_radiation_yield(BETA_200_KEV, glass, 20.0_f64.to_radians(), true)
+                .is_finite()
+        );
+        // Silicon (eps 15.5 > 1/beta^2 + 1) keeps its Cherenkov light inside
+        // by total internal reflection: no escape, finite yield (lossless too).
+        let lossless_si = num::Complex::new(15.5232, 0.0);
+        assert!(
+            transition_radiation_yield(BETA_200_KEV, lossless_si, hemisphere, true).is_finite()
+        );
     }
 }

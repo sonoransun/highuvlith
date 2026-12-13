@@ -23,6 +23,14 @@ from highuvlith._native import TwoBeamNPhoton as TwoBeamNPhoton
 from highuvlith._native import n_photon_absorption_image as n_photon_absorption_image
 from highuvlith._native import quantum_flux_budget as quantum_flux_budget
 
+# Heralded electron–photon ghost lithography (🧪): thin native pass-throughs.
+from highuvlith._native import CountedExposureResult as CountedExposureResult
+from highuvlith._native import GhostImageResult as GhostImageResult
+from highuvlith._native import GhostOptics as GhostOptics
+from highuvlith._native import HeraldChannel as HeraldChannel
+from highuvlith._native import HeraldedWriter as HeraldedWriter
+from highuvlith._native import PairSource as PairSource
+
 # Re-exported through the high-level API namespace (thin native pass-through).
 from highuvlith._native import expose_volumetric as expose_volumetric
 from highuvlith._native import simulate_interference as _native_simulate_interference
@@ -2169,3 +2177,275 @@ def wafer_throughput(
     result["status"] = "🔶"
     result["notes"] = notes
     return result
+
+
+# ---------------------------------------------------------------------------
+# Heralded electron–photon ghost lithography (🧪 research module)
+# ---------------------------------------------------------------------------
+
+_GHOST_PRESETS = ("membrane", "tu_wien_2026", "chip_probe")
+_GHOST_ARCHITECTURES = ("mask_bucket", "addressed", "scanned_probe")
+
+
+@dataclass
+class GhostLithographyResult:
+    """Ghost image and counted exposure of a line/space pattern (🧪 Theoretical).
+
+    A research projection, not an engineering prediction: electron–photon
+    pairs and ghost imaging with them were demonstrated in an electron
+    microscope (Preimesberger et al., Nature Physics 2026,
+    doi:10.1038/s41567-026-03506-x), but no heralded electron writer exists.
+    Every dose is a delivered electron dose relative to the clear field.
+    """
+
+    #: The writer that was simulated.
+    writer: HeraldedWriter
+    #: Ghost image of the mask (delivered dose, not an optical intensity).
+    image: GhostImageResult
+    #: Monte Carlo exposure: the Poisson reference and the writer's dose control.
+    exposure: CountedExposureResult
+    #: Counting budget at the pattern's open fraction (``HeraldChannel.budget`` keys).
+    budget: dict[str, float]
+    #: Entanglement witness of the source's correlation widths (``epr_witness``
+    #: keys); None for a single-mode source.
+    witness: dict[str, Any] | None
+    #: ``HeraldedWriter.derived_quantities`` for this pattern, address pixel
+    #: and exposure, as {name: value} (``wafer_time`` and ``wafer_time_years``
+    #: are absent when gates would overlap with every herald accepted).
+    derived: dict[str, float]
+    #: Pattern, exposure settings and the grid actually used.
+    config: dict[str, Any] = field(default_factory=dict)
+    status: str = "🧪"
+    #: The writer's stated approximations, then diagnostics of this run.
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def ler_poisson_3sigma_nm(self) -> float:
+        """3σ line-edge roughness of the Poisson reference exposure (nm; NaN
+        when no edge was measured)."""
+        return float(self.exposure.poisson["ler_3sigma_nm"])
+
+    @property
+    def ler_writer_3sigma_nm(self) -> float:
+        """3σ line-edge roughness under the writer's dose control (nm; NaN
+        when no edge was measured)."""
+        return float(self.exposure.writer["ler_3sigma_nm"])
+
+    @property
+    def fano_factor(self) -> float:
+        """Variance / mean of all the electrons delivered by a fixed number of
+        gates at this pattern's open fraction, wherever they land (1 =
+        Poisson). It lowers the local shot noise only for the counted
+        architectures: behind a bucket detector the dose per pixel stays
+        Poisson (``partitioned_fano``), and under the broad beam of
+        ``"addressed"`` a clear pixel receives only the open-fraction share of
+        the stray electrons (``derived["pixel_fano_factor"]``,
+        1 − q²/(q + a·(μ_a + ρ)), is what sets the noise ratio)."""
+        return float(self.budget["fano_factor"])
+
+
+def _ghost_diagnostics(
+    image: GhostImageResult, exposure: CountedExposureResult, pitch_nm: float
+) -> list[str]:
+    """Run diagnostics of :func:`simulate_ghost_lithography` (empty when every
+    row gave both edges)."""
+    notes = []
+    writer_rows = exposure.writer
+    if writer_rows["rows_measured"] == 0 and writer_rows["rows_lost"] == 0:
+        notes.append(
+            f"no edges measured: the noise-free dose does not cross the {exposure.threshold:g} "
+            f"threshold on both sides of a line (ghost-image contrast {image.contrast:.3g}; "
+            f"address blur {image.address_blur_nm:.4g} nm against a {pitch_nm:g} nm pitch)"
+        )
+    for label, rows in (("Poisson reference", exposure.poisson), ("writer", writer_rows)):
+        if rows["rows_lost"] > 0:
+            notes.append(
+                f"{label}: an edge was lost to noise in {rows['rows_lost']} of "
+                f"{rows['rows_lost'] + rows['rows_measured']} rows (no threshold crossing near "
+                "the noise-free edge); the edge statistics exclude those rows"
+            )
+    return notes
+
+
+def simulate_ghost_lithography(
+    cd_nm: float = 16.0,
+    pitch_nm: float = 32.0,
+    *,
+    preset: str = "membrane",
+    architecture: str | None = None,
+    writer: HeraldedWriter | None = None,
+    dose_uc_cm2: float = 100.0,
+    resist_blur_nm: float = 3.0,
+    threshold: float = 0.5,
+    grid_size: int = 64,
+    pixel_nm: float = 1.0,
+    realizations: int = 8,
+    seed: int = 2026,
+) -> GhostLithographyResult:
+    """Ghost image and counted exposure of a line/space pattern (🧪 Theoretical).
+
+    A fast electron that crosses a thin membrane occasionally emits one
+    photon, and the two leave correlated in number, position and transverse
+    momentum. In the assumed writer this function models, a detected photon
+    (the herald) would open a gate for its partner electron: the heralded
+    electrons would then print a pattern that only the photons met (ghost
+    writing), and counting them per address pixel would replace the Poisson
+    shot noise of an electron beam by the statistics of the herald channel
+    (Fano factor ``F``; 0 for a lossless one). This call
+    images an infinite grating of opaque lines of width ``cd_nm`` with such a
+    writer and exposes it twice at the same mean dose: with independent
+    Poisson counts, and with the writer's own dose control.
+
+    **No such writer exists.** The pairs and ghost imaging with them were
+    demonstrated in an electron microscope (Preimesberger et al., Nature
+    Physics 2026, doi:10.1038/s41567-026-03506-x); the gated, demagnifying
+    columns of the ``"membrane"`` and ``"chip_probe"`` presets are assumed
+    design points. The "resist" is a threshold on the Gaussian-blurred
+    density of counted electrons: no scattering or proximity effect, no
+    resist chemistry and no development. The Poisson roughness is the
+    primary shot-noise floor; the counted-versus-Poisson ratio counts
+    primaries only and is a best case, which a random energy deposit per
+    primary dilutes (:func:`energy_deposition_noise_ratio`). The
+    ``"addressed"`` write time includes the wait for a field's slowest pixel
+    (``derived["quota_fill_time_factor"]``).
+
+    The simulation field is periodic, so the grid is made commensurate as in
+    :func:`simulate_line_space`: a whole number of pitches, with the pixel
+    (which is also the address pixel) the largest one not coarser than
+    ``pixel_nm``. The grid used is recorded in ``config``. The electrons are
+    binned per address pixel, so the resist blur must span at least one
+    pixel: ``resist_blur_nm`` below the pixel actually used raises
+    ``ValueError`` (the blur is never changed for you; ``resist_blur_nm >=
+    pixel_nm`` always passes). On 1 nm pixels with a 3 nm blur the sampled
+    noise variance lies about 2 % below the continuum closed forms
+    (factor σ_b²/(σ_b² + a²/6)). A counted dose (``"addressed"``,
+    ``"scanned_probe"``) also needs the writer's address blur to span at
+    least one pixel (1.44 nm for the membrane writer, 2 nm for the chip
+    probe) and at least 0.5 gates per exposed pixel on average, else
+    ``ValueError``: binning erases where an electron lands inside its pixel,
+    and far fewer gates add quota noise. At the limit the sampled counted
+    noise lies about 4–7 % from the closed form.
+
+    Args:
+        cd_nm: Width of the opaque (unexposed) lines at wafer scale (nm).
+        pitch_nm: Line + space pitch (nm).
+        preset: The writer: ``"membrane"`` (assumed membrane writer: 200 keV,
+            1 nA, addressed unless ``architecture`` says otherwise),
+            ``"tu_wien_2026"`` (the published experiment read as a ghost
+            imager behind a bucket detector; its 1.164 µm correlation width
+            resolves micrometre pitches only) or ``"chip_probe"`` (assumed
+            scanned probe fed by a photonic-chip source). Ignored when
+            ``writer`` is given.
+        architecture: ``"mask_bucket"`` (ghost projection behind a bucket
+            detector: Poisson dose per pixel), ``"addressed"``
+            (position-resolving herald detector: counted dose) or
+            ``"scanned_probe"`` (counted dose). Overrides the architecture
+            of the preset or of ``writer``; a single-mode source can only
+            drive a scanned probe.
+        writer: A ready ``HeraldedWriter`` to use instead of a preset.
+        dose_uc_cm2: Clear-field dose of primary electrons (µC/cm²); for a
+            counted dose at least 0.5 gates per exposed pixel, else ``ValueError``.
+        resist_blur_nm: rms Gaussian blur of the deposited energy (nm); at
+            least the pixel used, else ``ValueError``.
+        threshold: Print threshold as a fraction of the clear-field dose,
+            in (0, 1).
+        grid_size: Simulation grid size (a power of 2). Default 64.
+        pixel_nm: Target pixel, also the address pixel (nm); adjusted for
+            commensurability; for a counted dose at most the writer's
+            address blur, else ``ValueError``. Default 1.0.
+        realizations: Independent Monte Carlo fields. Default 8.
+        seed: Seed of the random number generator (the run is reproducible).
+
+    Returns:
+        GhostLithographyResult with the ``writer``, its ghost ``image``, the
+        Monte Carlo ``exposure``, the counting ``budget`` at the pattern's
+        open fraction, the entanglement ``witness`` (None for a single-mode
+        source), the ``derived`` quantities, ``config``, ``status`` and
+        ``notes``; the properties ``fano_factor``, ``ler_poisson_3sigma_nm``
+        and ``ler_writer_3sigma_nm`` pick out the headline numbers.
+    """
+    from highuvlith._validation import _validate_positive, _validate_power_of_two
+
+    _validate_positive("cd_nm", cd_nm)
+    _validate_positive("pitch_nm", pitch_nm)
+    if cd_nm >= pitch_nm:
+        raise ValueError(f"cd_nm ({cd_nm}) must be less than pitch_nm ({pitch_nm})")
+    _validate_power_of_two("grid_size", grid_size)
+    _validate_positive("pixel_nm", pixel_nm)
+    _validate_positive("dose_uc_cm2", dose_uc_cm2)
+    if resist_blur_nm < 0:
+        raise ValueError(f"resist_blur_nm must be >= 0, got {resist_blur_nm}")
+    if not 0.0 < threshold < 1.0:
+        raise ValueError(f"threshold must be in (0, 1), got {threshold}")
+    if realizations < 1:
+        raise ValueError(f"realizations must be >= 1, got {realizations}")
+    if seed < 0:
+        raise ValueError(f"seed must be >= 0, got {seed}")
+    if architecture is not None:
+        _check_choice("architecture", architecture, _GHOST_ARCHITECTURES)
+
+    used_preset: str | None = None
+    if writer is None:
+        _check_choice("preset", preset, _GHOST_PRESETS)
+        used_preset = preset
+        if preset == "membrane":
+            writer = HeraldedWriter.membrane_writer(architecture or "addressed")
+        elif preset == "tu_wien_2026":
+            writer = HeraldedWriter.tu_wien_2026()
+        else:
+            writer = HeraldedWriter.chip_probe()
+    if architecture is not None and architecture != writer.architecture:
+        writer = HeraldedWriter(writer.source, writer.channel, writer.optics, architecture)
+
+    mask = huv.MaskConfig.line_space(cd_nm=cd_nm, pitch_nm=pitch_nm)
+    grid = mask.commensurate_grid(size=grid_size, target_pixel_nm=pixel_nm)
+    image = writer.image(mask, grid)
+    try:
+        exposure = writer.expose(
+            mask,
+            grid,
+            dose_uc_cm2=dose_uc_cm2,
+            resist_blur_nm=resist_blur_nm,
+            threshold=threshold,
+            realizations=realizations,
+            seed=seed,
+        )
+    except ValueError as err:
+        if abs(grid.pixel_nm - pixel_nm) > 1e-12 * pixel_nm:
+            # A guard of the Monte Carlo fired on a pixel the user did not ask for.
+            raise ValueError(
+                f"{err} (the commensurate grid enlarged the requested pixel_nm = {pixel_nm:g} nm "
+                f"to {grid.pixel_nm:.4g} nm so that the field holds a whole number of "
+                f"{pitch_nm:g} nm pitches; ask for a smaller pixel_nm or a larger grid_size)"
+            ) from err
+        raise
+    derived = {
+        name: value
+        for name, value, _unit, _note in writer.derived_quantities(
+            open_fraction=image.open_fraction,
+            address_pixel_nm=grid.pixel_nm,
+            dose_uc_cm2=dose_uc_cm2,
+            resist_blur_nm=resist_blur_nm,
+        )
+    }
+    return GhostLithographyResult(
+        writer=writer,
+        image=image,
+        exposure=exposure,
+        budget=image.budget,
+        witness=writer.source.witness(),
+        derived=derived,
+        config={
+            "cd_nm": cd_nm,
+            "pitch_nm": pitch_nm,
+            "preset": used_preset,
+            "architecture": writer.architecture,
+            "dose_uc_cm2": dose_uc_cm2,
+            "resist_blur_nm": resist_blur_nm,
+            "threshold": threshold,
+            "realizations": realizations,
+            "seed": seed,
+            **_grid_config(grid, pixel_nm, pitch_nm),
+        },
+        notes=[*writer.notes, *_ghost_diagnostics(image, exposure, pitch_nm)],
+    )

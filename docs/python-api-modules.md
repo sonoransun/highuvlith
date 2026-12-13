@@ -1,5 +1,5 @@
 ---
-description: "The Python API by physics area: sources and throughput, vector pupil helpers, LIGA and X-ray materials, the volumetric resist chain, interference and Talbot, optimization companions, stochastics, the quantum and MNSL research modules and the viz helpers — with verified examples for most areas."
+description: "The Python API by physics area: sources and throughput, vector pupil helpers, LIGA and X-ray materials, the volumetric resist chain, interference and Talbot, optimization companions, stochastics, the quantum, ghost-lithography and MNSL research modules and the viz helpers — with verified examples for most areas."
 ---
 
 # Python API modules
@@ -23,6 +23,7 @@ description: "The Python API by physics area: sources and throughput, vector pup
 | print with interference, Talbot or EUV-IL gratings | `simulate_interference`, `simulate_talbot`, `simulate_euv_il` | [Interference, Talbot and EUV-IL](#interference-talbot-and-euv-il) |
 | estimate shot noise and line-edge roughness | `compute_ler_lwr`, `photons_per_square` | [Stochastics](#stochastics) |
 | try the N-photon / N00N or moiré research models | `TwoBeamNPhoton`, `simulate_quantum_line_space`, `simulate_moire_emission` | [Quantum](#quantum-n-photon-research-module) · [MNSL](#mnsl) |
+| try the heralded electron–photon ghost-lithography research model | `simulate_ghost_lithography`, `HeraldedWriter`, `epr_witness` | [Heralded ghost lithography](#heralded-ghost-lithography) |
 | plot a result in both themes | `highuvlith.viz` | [Visualization](#visualization) |
 | optimize a mask or lay out spacers | `optimize_ilt`, `fragment_opc`, `sadp` | [Python API → Optimization and patterning](python-api.md#optimization-and-patterning) |
 
@@ -377,6 +378,123 @@ print(f"classical {q.classical_contrast:.3f}, N00N limit {q.quantum_contrast:.3f
 
 A 100 nm pitch lies below the classical cutoff $\lambda/(\mathrm{NA}(1+\sigma)) \approx 140$ nm, so the classical image (and $I^2$) has zero contrast. The ideal $\lambda/2$ limit resolves it, at an exposure time about $4.5 \times 10^{10}$ times the classical one (a lower bound: the loosest ETPA cross-section bound). Physics: [Quantum and exotic lithography](future/quantum-and-exotic.md), [Entangled photons](sources/entangled-photon.md).
 
+## Heralded ghost lithography
+
+Everything here is 🧪 Theoretical — a research projection, not an engineering prediction. A fast electron that crosses a thin membrane occasionally emits one photon, and the two leave correlated in number, position and transverse momentum. In 2026 the position and momentum correlations were measured in a transmission electron microscope, found tighter than any separable state allows, and used for ghost imaging: the photon passed a mask, and the image appeared among the coincident electrons, which never met it (Preimesberger et al., Nature Physics 2026, doi:10.1038/s41567-026-03506-x). This module asks what such pairs would do in an electron-beam writer in which the detected photon (the *herald*) opens a gate for its partner electron. **No such writer exists**: the experiment post-selected coincidences in software and imaged; it did not gate a beam and did not expose a resist. The physics, the presets' provenance and the full list of assumptions are on [Heralded ghost lithography](processes/ghost-lithography.md).
+
+A `HeraldedWriter` is a `PairSource` (beam and emitter), a `HeraldChannel` (photon arm, gate, electron path), a `GhostOptics` (the two imaging arms) and an `architecture`:
+
+- `"mask_bucket"` — a ghost image of a mask: an optical mask and a bucket detector in the photon arm. The herald says that a photon passed the mask, not where, so the dose per pixel stays Poisson (`partitioned_fano`).
+- `"addressed"` — a position-resolving herald detector, and a gate that admits the electron while its address pixel is below quota: no mask, counted dose (dose control `"counted"`). The beam is broad, so the electrons that pass a gate without being its partner land anywhere in the field: a uniform background.
+- `"scanned_probe"` — a probe that dwells on a pixel until its quota of heralded electrons has passed: counted dose with every electron of a gate on the address (dose control `"counted_probe"`), and no spatial correlation needed (a single-mode source can drive nothing else).
+
+<!-- huv-table: stack -->
+
+| Class / function | Members and notes |
+|---|---|
+| `PairSource(…)`; presets `tu_wien_2026()`, `membrane_design_point()`, `photonic_chip_2022()`, `photonic_chip_design_point()`; `membrane(…)`, `guided_mode(…)` | `electron_energy_kev`, `beam_current_pa`, `photon_wavelength_nm`, `pair_probability` (photons into the collection optics per electron), and for an extended emitter `position_correlation_nm`, `momentum_correlation_per_um`, `illuminated_radius_um`, `collection_na` (`None` for a single-mode source; `has_spatial_correlation`). Methods: `gamma()`, `beta()`, `electron_wavelength_pm()`, `electron_wavenumber_per_nm()`, `photon_energy_ev()`, `electron_rate_hz()`, `pair_rate_hz()`, `recoil_angle_urad()`, `divergence_urad()`, `witness()`. `tu_wien_2026()` and `photonic_chip_2022()` store published values; the two `…_design_point()` presets are **assumptions**. |
+| `HeraldChannel(…)`; `ideal()`, `tu_wien_2026()`, `design_point()` | `collection_efficiency`, `detector_efficiency`, `dark_count_rate_hz`, `gate_window_ps`, `timing_jitter_ps`, `blanker_leakage`, `filter_leakage`, `electron_transmission`; `capture_probability()`, `current_limit_pa(target_ratio)` and `budget(source, acceptance=1.0)` → dict: the rates `electron_rate_hz`, `pair_rate_hz`, `herald_rate_hz`, `gate_rate_hz`, `signal_rate_hz`, `accidental_rate_hz`, `leakage_rate_hz`, `delivered_rate_hz`; the per-gate `delivery_probability`, `accidentals_per_gate`, `leakage_per_gate`; `acceptance`, `gate_duty`, `capture_probability`, `background_fraction`, `coincidence_to_accidental`, `fano_factor`, `variance_reduction`, `delivered_current_pa`. |
+| `GhostOptics(…)`; `tu_wien_2026()` | `electron_demagnification`, `photon_magnification`, `column_blur_nm`; `mask_scale()`. |
+| `HeraldedWriter(source, channel=None, optics=None, architecture="addressed")`; `tu_wien_2026()`, `membrane_writer(architecture="addressed")`, `chip_probe()` | `source`, `channel`, `optics`, `architecture`; `address_blur_nm()`, `budget(open_fraction=1.0)`, `image(mask, grid)` → `GhostImageResult`, `expose(mask, grid, …)` → `CountedExposureResult`, `write_time_s(dose_uc_cm2, area_um2, open_fraction=1.0, address_pixel_nm=1.0)`, `derived_quantities(…)` → list of `(name, value, unit, note)` (among them `fano_factor`, `pixel_fano_factor`, `delivered_current`, `noise_variance_ratio`, `ler_poisson_3sigma`, `ler_writer_3sigma`, `equivalent_poisson_dose`, `time_per_um2`, `wafer_time_years`; `quota_fill_time_factor` for `"addressed"` only, whose times include it; `mask_scale` for `"mask_bucket"` only), `derived_quantity(name, …)` → float or None, `status`, `notes`. |
+| `GhostImageResult` | `image` and `ideal` (with and without the uniform background), both `AerialImageResult`s whose values are the **delivered electron dose relative to the clear field, not an optical intensity**; `open_fraction`, `background_ratio`, `address_blur_nm`, `contrast`, `ideal_contrast`, `budget`, `status`, `notes`. |
+| `CountedExposureResult` | `expected_dose`, `poisson_dose`, `writer_dose` (read-only (ny, nx) views, clear field = 1); `poisson` and `writer` → dicts `ler_3sigma_nm`, `lwr_3sigma_nm`, `cd_mean_nm`, `rows_measured`, `rows_lost`; `poisson_noise_variance`, `writer_noise_variance`, `measured_noise_ratio`, `predicted_noise_ratio`, `predicted_poisson_ler_3sigma_nm`; `electrons_per_nm2`, `electrons_per_pixel`, `pixel_nm`, `extent_nm`, `threshold`, `dose_control` (`"counted"`, `"counted_probe"` or `"poisson"`), `status`, `notes`. |
+| `simulate_ghost_lithography(cd_nm=16, pitch_nm=32, **kw)` → `GhostLithographyResult` | A line/space pattern on a commensurate grid: `writer`, `image`, `exposure`, `budget`, `witness` (None for a single-mode source), `derived` (`{name: value}`), `config`, `status`, `notes`, and the properties `fano_factor`, `ler_poisson_3sigma_nm`, `ler_writer_3sigma_nm`. `preset` is `"membrane"`, `"tu_wien_2026"` or `"chip_probe"`; `architecture` overrides the preset's; `writer=` takes a ready `HeraldedWriter`. |
+| `epr_witness(…)`, `counted_fano(…)`, `partitioned_fano(total_fano, share)`, `noise_variance_ratio(…)`, `predicted_noise_ratio(control, …)`, `energy_deposition_noise_ratio(noise_ratio, deposit_cv2)`, `shot_noise_edge_sigma_nm(…)` | The closed forms: the entanglement witness of two correlation widths (dict: `uncertainty_product`, `variance_product`, `entangled`, `steering`, `schmidt_number`), the counting statistics, the dose-noise ratio of a dose control, its dilution by random energy deposits (a counted ratio is a best case) and the shot-noise edge roughness. |
+| `ghost_image(design, pixel_nm, address_blur_nm, background_ratio=0.0)`, `simulate_counted_exposure(design, pixel_nm, address_blur_nm, **kw)` | The same image and Monte Carlo for your own 2D float64 array of open fractions in [0, 1], your own per-gate statistics and a `control` of `"counted"`, `"counted_probe"` or `"poisson"`. |
+| `electron_wavelength_pm(electron_energy_kev)`, `transition_radiation_yield(electron_energy_kev, n, k=0.0, na=1.0, exit=False)`, `transition_radiation_yield_conductor(electron_energy_kev)` | Free-electron formulas: the de Broglie wavelength (pm) and the Ginzburg–Frank transition-radiation yield, photons per electron per unit ln ω. The yield is for **one interface of a semi-infinite medium** — not a model of a membrane, whose two faces radiate coherently, and not an adequate estimate of the 2026 experiment (whose off-normal mirror on the entrance side detected 6–12× more than it gives into NA 0.17 about the normal) — and is `inf` when a lossless medium's Cherenkov cone escapes through the exit face. |
+
+Doses are in µC/cm² (`dose_uc_cm2`; 1 µC/cm² is 0.0624 electrons per nm²), currents in pA, the gate in ps, correlation widths in nm and rad/µm at the emitter plane. With the `tu_wien_2026` presets the budget returns the reported rates (about 7 coincidences per second behind the grating) because the preset's detected-photon probability, partner efficiency and filter leakage are ratios derived from those rates; they are not numbers the article states. `pair_probability` is defined per preset: *detected* photons per electron in the two published presets (pair them with channel efficiencies of 1), photons at the detector in the membrane design point, the intrinsic generation probability in the chip design point.
+
+Counting replaces the Poisson statistics of an electron beam by the statistics of the herald channel. When each gate delivers its partner with probability $q$, plus on average $\mu_a$ unrelated electrons inside the gate and $\rho$ that leak through the closed blanker, the number delivered by a fixed number of gates has the Fano factor (`counted_fano`; 0 for a lossless channel, 1 for Poisson)
+
+```math
+F = \frac{q (1 - q) + \mu_a + \rho (1 + \rho)}{q + \mu_a + \rho}
+```
+
+A resist that averages the deposited energy over a Gaussian of rms $\sigma_b$ then sees the dose-noise variance of a Poisson exposure multiplied by (`noise_variance_ratio`, here in the limit of a small address pixel)
+
+```math
+R = 1 - (1 - F) \frac{\sigma_b^2}{\sigma_b^2 + \sigma_w^2}
+```
+
+where $\sigma_w$ is the address blur: the rms distance at the wafer between where a herald says its electron lands and where it lands. That form holds for a scanned probe (`"counted_probe"`), whose stray electrons land on the address with the partners. Under the broad beam of the addressed writer (`"counted"`) the stray electrons are a uniform Poisson background, of which a clear pixel of a pattern with open fraction $a$ receives the share $a$, and only the partners are ordered, so $1 - F$ is replaced by $q^2/(q + a(\mu_a + \rho))$ (`predicted_noise_ratio(control, …, open_fraction=a)` picks the right one; the writer's `derived_quantity("pixel_fano_factor")` is that $F$; a mask and bucket detector gives 1). Counting therefore helps only on length scales longer than the address blur, and the modelled edge roughness scales as $\sqrt{R}$. For the assumed addressed membrane writer $R = 0.723$: 100 µC/cm² counted has the dose noise of 138 µC/cm² uncounted (`equivalent_poisson_dose`), less than a factor of two in dose. That is a best case: $R$ counts primary electrons, as if each deposited the same energy. A random deposit per primary, with squared coefficient of variation $\mathrm{CV}^2$, dilutes it to $(\mathrm{CV}^2 + R)/(\mathrm{CV}^2 + 1)$ (`energy_deposition_noise_ratio(noise_ratio, deposit_cv2)`; 0.95 for $\mathrm{CV}^2 = 5$).
+
+The Monte Carlo (`expose`, `simulate_counted_exposure`, `simulate_ghost_lithography`) uses the simulation pixel $a_\mathrm{px}$ as the address pixel, bins the electrons per pixel and deposits them as pixel-averaged dose. The resist blur must therefore span at least one pixel: `resist_blur_nm` below `pixel_nm` raises `ValueError` (the wrapper never changes your blur; choose a finer grid or a larger blur), and `writer.image` / `ghost_image` have no such rule. A counted dose (`"counted"`, `"counted_probe"`) also needs an address blur of at least one pixel and at least 0.5 gates per exposed pixel on average (the least open one sets the limit), else `ValueError`: binning erases where an electron lands inside its pixel, and far fewer gates add the noise of the integer quotas; at the limit the sampled counted ratio lies about 4–7 % from the closed form. The sampled noise variance is $\sigma_b^2/(\sigma_b^2 + a_\mathrm{px}^2/6)$ of the continuum closed forms — 0.98 at 1 nm pixels and a 3 nm blur — so compare sampled ratios with the closed forms to a tolerance, not digit by digit. The "resist" is a threshold on the Gaussian-blurred density of counted electrons — no scattering or proximity effect, no secondary-electron or resist-chemistry statistics, no development — so the Poisson roughness is the primary shot-noise floor and the counted one a best case, not a prediction of a printed line.
+
+<details markdown="1">
+<summary>Full signatures</summary>
+
+```text
+PairSource(electron_energy_kev, beam_current_pa, photon_wavelength_nm, pair_probability,
+           position_correlation_nm=None, momentum_correlation_per_um=None,
+           illuminated_radius_um=None, collection_na=None)     # the last four together or not at all
+PairSource.membrane(electron_energy_kev=200, beam_current_pa=1000, photon_wavelength_nm=550,
+           collection_na=0.58, divergence_urad=0.2, illuminated_radius_um=100, pair_probability=7.1e-5)
+PairSource.guided_mode(electron_energy_kev=120, beam_current_pa=1000, photon_wavelength_nm=1550,
+           pair_probability=0.025)
+HeraldChannel(collection_efficiency=1.0, detector_efficiency=0.9, dark_count_rate_hz=100,
+           gate_window_ps=100, timing_jitter_ps=20, blanker_leakage=1e-6,
+           filter_leakage=4.8e-3, electron_transmission=0.35)   # = design_point()
+GhostOptics(electron_demagnification=200, photon_magnification=10, column_blur_nm=1)
+HeraldedWriter(source, channel=None, optics=None, architecture="addressed")
+HeraldedWriter.expose(mask, grid, dose_uc_cm2=100, resist_blur_nm=3, threshold=0.5, realizations=8, seed=2026)
+                                                    # resist_blur_nm >= grid.pixel_nm; counted: address blur
+                                                    # >= grid.pixel_nm, >= 0.5 gates per exposed pixel
+HeraldedWriter.write_time_s(dose_uc_cm2, area_um2, open_fraction=1.0, address_pixel_nm=1.0)
+HeraldedWriter.derived_quantities(open_fraction=0.5, address_pixel_nm=1.0, dose_uc_cm2=100, resist_blur_nm=3)
+HeraldedWriter.derived_quantity(name, open_fraction=0.5, address_pixel_nm=1.0, dose_uc_cm2=100, resist_blur_nm=3)
+simulate_ghost_lithography(cd_nm=16, pitch_nm=32, *, preset="membrane", architecture=None, writer=None,
+           dose_uc_cm2=100, resist_blur_nm=3, threshold=0.5, grid_size=64, pixel_nm=1.0,
+           realizations=8, seed=2026)
+epr_witness(position_correlation_nm, momentum_correlation_per_um)
+counted_fano(delivery_probability, accidentals_per_gate=0, leakage_per_gate=0)
+noise_variance_ratio(fano_factor, address_pixel_nm, address_blur_nm, resist_blur_nm)
+energy_deposition_noise_ratio(noise_ratio, deposit_cv2)           # (CV² + R)/(CV² + 1)
+predicted_noise_ratio(control, delivery_probability, accidentals_per_gate=0, leakage_per_gate=0,
+           address_pixel_nm=1.0, address_blur_nm=0, resist_blur_nm=3,
+           open_fraction=1.0)                               # control: poisson | counted | counted_probe
+shot_noise_edge_sigma_nm(electrons_per_nm2, image_blur_nm, resist_blur_nm)
+simulate_counted_exposure(design, pixel_nm, address_blur_nm, delivery_probability=1, accidentals_per_gate=0,
+           leakage_per_gate=0, control="counted", dose_uc_cm2=100, resist_blur_nm=3, threshold=0.5,
+           realizations=8, seed=2026)                       # resist_blur_nm >= pixel_nm; counted:
+                                                            # address_blur_nm >= pixel_nm, >= 0.5 gates/pixel
+```
+
+</details>
+
+<!-- verify-example -->
+```python
+import highuvlith as huv
+
+r = huv.simulate_ghost_lithography(16.0, 32.0, preset="membrane", realizations=32)
+d, e = r.derived, r.exposure
+print(f"{r.writer.architecture}: Fano {r.fano_factor:.3f}, address blur {r.image.address_blur_nm:.2f} nm, {r.status}")
+print(f"LER 3σ (closed form): Poisson {d['ler_poisson_3sigma']:.2f} nm, counted {d['ler_writer_3sigma']:.2f} nm")
+close = abs(e.measured_noise_ratio / e.predicted_noise_ratio - 1.0) < 0.2
+print(f"dose-noise variance ratio {e.predicted_noise_ratio:.3f}; sampled within 20 %: {close}")
+print(f"sampled LER lower when counted: {r.ler_writer_3sigma_nm < r.ler_poisson_3sigma_nm}")
+print(f"100 µC/cm² counted ~ {d['equivalent_poisson_dose']:.0f} µC/cm² Poisson; 300 mm wafer: {d['wafer_time_years']:.3g} years")
+
+wien = huv.HeraldedWriter.tu_wien_2026()  # the published experiment as a ghost imager
+witness = wien.source.witness()
+print(f"witness {witness['variance_product']:.3f}, entangled: {witness['entangled']}")
+print(f"{wien.budget(0.5)['signal_rate_hz']:.2f} coincidences/s behind the grating")
+```
+
+???+ success "Output"
+
+    ```text
+    addressed: Fano 0.658, address blur 1.44 nm, 🧪
+    LER 3σ (closed form): Poisson 0.67 nm, counted 0.57 nm
+    dose-noise variance ratio 0.723; sampled within 20 %: True
+    sampled LER lower when counted: True
+    100 µC/cm² counted ~ 138 µC/cm² Poisson; 300 mm wafer: 2.59e+05 years
+    witness 0.321, entangled: True
+    6.99 coincidences/s behind the grating
+    ```
+
+The assumed membrane writer (1 nA at the emitter, a 100 ps gate, 200× demagnification) delivers 11 fA of counted electrons at this half-open pattern: in this model 16 nm lines print with a closed-form 3σ edge roughness of 0.57 nm, against 0.67 nm for a Poisson exposure of the same 100 µC/cm² — the dose noise of 138 µC/cm² uncounted, less than a factor of two in dose, and a best case: the counted electrons are primaries that all deposit the same energy, and a random deposit per primary dilutes the benefit (`energy_deposition_noise_ratio`). A 300 mm wafer would take about 260 000 years at the 22 fA it delivers with every herald accepted: 100 000 years of charge over current, × 2.6 because each field waits for the slowest of its open pixels to meet its quota (the factor at full acceptance; `derived_quantity("quota_fill_time_factor")` reports 2.5 at this half-open pattern). The sampled values are checked against the closed forms rather than printed, because Monte Carlo digits can differ between platforms. The last two lines are the published experiment: the witness product of its measured correlation widths (reported as ≤ 0.321 ± 0.027; every separable state has ≥ 1) and its coincidence rate. `viz.plot_ghost_lithography(r)` draws the ghost image and one field of each exposure with their print contours; [`examples/ghost_lithography.py`](../examples/ghost_lithography.py) prints the experiment, the three assumed writers and the write time as one table. Physics: [Heralded ghost lithography](processes/ghost-lithography.md).
+
 ## MNSL
 
 MNSL is 🧪 Theoretical: the lattice geometry and the moiré period are exact, but the emission map is a heuristic. The native classes are exported as `MnslConfig`, `MnslEngine`, `MnslResult`, `NanosphereArrayConfig`, `SpherePacking`, `SubstrateCoupling` and `py_simulate_moire_emission`. The Python helpers are `simulate_moire_emission(sphere_diameter_nm, array_pitch_nm, rotation_angle_deg, *, separation_nm=100, wavelength_nm=157, grid_size=256, pixel_nm=2, …)`, which returns an `MnslSimResult` (the native result as `.result`, its arrays as NumPy, `coordinates`, `cross_section_x/y`, `num_peaks`, and the native `status` (🧪) and `notes` forwarded), plus `create_nanosphere_array`, `sweep_rotation_angle`, `sweep_separation` and `optimize_moire_parameters`. `MnslResult` fields: `emission_pattern`, `moire_pattern`, `enhancement_factors`, `moire_period_nm`, `peak_enhancement`, `peak_positions`, `status`, `notes`. Physics: [Research modules](research-modules.md).
@@ -394,6 +512,7 @@ MNSL is 🧪 Theoretical: the lattice geometry and the moiré period are exact, 
 | Process window / resist | `plot_bossung`, `plot_ed_window`, `plot_el_vs_dof`, `plot_resist_profile` |
 | Deep-layer | `plot_xz_slice`, `plot_depth_dose`, `plot_height_map`, `plot_development_front` (level set vs FMM), `plot_isosurface` (plotly), `plot_liga_edge_profile`, `plot_talbot_carpet` |
 | Optimization | `plot_ilt_evolution`, `plot_sraf_dof` |
+| Heralded ghost lithography | `plot_ghost_lithography` (ghost image, one Poisson and one writer exposure with print contours, Fano factor and roughness) |
 | MNSL | `plot_emission_pattern`, `plot_moire_analysis`, `plot_rotation_sweep`, `plot_optimization_heatmap` |
 
 `highuvlith.viz.plotly_viz` (plotly) adds `plot_aerial_plotly`, `plot_cross_section_plotly` and `plot_bossung_plotly`. `highuvlith.interactive` (ipywidgets) adds `interactive_aerial(...)` and `interactive_focus_sweep(...)`: slider explorers for a line/space aerial image and its focus sweep, for use in your own notebooks. The notebooks in [`examples/notebooks/`](../examples/notebooks) do not use them (they run headlessly in CI); `tests/python/test_interactive.py` runs both helpers against stand-in widgets.

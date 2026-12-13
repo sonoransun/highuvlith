@@ -299,6 +299,7 @@ nav:
           - Grayscale: processes/grayscale.md
           - Interference & two-photon: processes/interference-volumetric.md
           - Talbot lithography: processes/talbot.md
+          - Heralded ghost lithography: processes/ghost-lithography.md
       - Research modules: research-modules.md
       - Architecture: architecture.md
   - Reference:

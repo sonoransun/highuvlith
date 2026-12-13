@@ -615,7 +615,7 @@ def _frame_image(fig, scale: float):
 
 
 def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_name: str, still_frame: int = 0,
-                 duration_ms: int = 100, gif: Path | None = None, meta: dict[str, str] | None = None,
+                 duration_ms: int | Sequence[int] = 100, gif: Path | None = None, meta: dict[str, str] | None = None,
                  frames_limit: int | None = None) -> list[Path]:
     """The APNG / still / GIF writer (Pillow imported here, never at module level).
 
@@ -623,7 +623,7 @@ def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_n
     at most ``MAX_FRAMES``. Writes ``stem_anim`` (an APNG stored as .png, ``loop=0``),
     ``stem_still`` (frame ``still_frame`` at 2x, transparent, through the PNG optimiser) and,
     when ``gif`` is given, a README GIF with <= 128 colours and no dithering. Every figure is
-    closed afterwards.
+    closed afterwards. ``duration_ms`` is one value or one per frame (a storyboard's holds).
 
     The animation frames are flattened onto the theme surface and share **one** 8-bit palette
     (built from a montage of sample frames): Pillow's APNG writer cannot composite palette
@@ -647,6 +647,8 @@ def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_n
     still_buf = io.BytesIO()
     frames[still_frame].savefig(still_buf, format="png", dpi=LOGICAL_DPI * EXPORT_SCALE, bbox_inches=None)
     stem_still.write_bytes(_optimize_png(still_buf.getvalue(), {**meta, "Title": stem_still.stem}))
+    if isinstance(duration_ms, (list, tuple)):
+        duration_ms = [int(v) for v in duration_ms][: len(frames)]
     images = [_frame_image(f, 1.0) for f in frames]
     for f in frames:
         plt.close(f)
@@ -679,6 +681,41 @@ def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_n
             print(f"  note  {gif.name} is {gif.stat().st_size / 1024:.0f} KB (> 1 MB): reduce to 36 frames before touching resolution or colours (DESIGN §5.0)")
         out.append(gif)
     return out
+
+
+def write_gif(frames: Sequence, path: Path, *, theme_name: str, duration_ms: int | Sequence[int] = 100,
+              frames_limit: int | None = None) -> Path:
+    """A README GIF alone (<= 128 colours, no dithering) for an animated SVG whose site form is vector.
+
+    Same rasterisation as :func:`write_frames` (1x, flattened onto the theme surface, one palette
+    from a montage) without the APNG and the raster still: the spec's still is its SVG still.
+    """
+    from PIL import Image  # noqa: PLC0415
+
+    frames = list(frames)[: frames_limit or None]
+    if not frames or len(frames) > MAX_FRAMES:
+        raise ValueError(f"write_gif: {len(frames)} frames; the budget is 1..{MAX_FRAMES} (DESIGN §5.0)")
+    if isinstance(duration_ms, (list, tuple)):
+        duration_ms = [int(v) for v in duration_ms][: len(frames)]
+    images = [_frame_image(f, 1.0) for f in frames]
+    for f in frames:
+        plt.close(f)
+    w, h = images[0].size
+    surface = Image.new("RGBA", images[0].size, _theme(theme_name).surface)
+    flat = [Image.alpha_composite(surface, im).convert("RGB") for im in images]
+    sample = flat[:: max(1, len(flat) // 8)]
+    montage = Image.new("RGB", (w, h * len(sample)))
+    for i, im in enumerate(sample):
+        montage.paste(im, (0, i * h))
+    master = montage.quantize(colors=128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    g = [im.quantize(palette=master, dither=Image.Dither.NONE) for im in flat]
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    g[0].save(path, format="GIF", save_all=True, append_images=g[1:], duration=duration_ms, loop=0, optimize=True,
+              disposal=1)
+    if path.stat().st_size > 1024 * 1024:
+        print(f"  note  {path.name} is {path.stat().st_size / 1024:.0f} KB (> 1 MB): reduce frames (DESIGN §5.0)")
+    return path
 
 
 def write_crop(src: Path, dst: Path, box: tuple[float, float, float, float], meta: dict[str, str] | None = None) -> Path:
@@ -728,13 +765,21 @@ def render_variants(draw: Callable[[object, Theme], object], data: object, out_s
                 still = registry.still_file(spec, theme.name, out_dir)
                 still.write_text(svgkit.still_of(result), encoding="utf-8")
                 paths.append(still)
+            rf = spec.extra.get("readme_frames") if spec is not None else None
+            if rf is not None and spec.extra.get("readme_fmt") == "gif" and "README.md" in spec.pages:
+                with use(theme):
+                    frames = rf(data, theme)
+                rd = spec.extra.get("readme_duration_ms", 100)
+                paths.append(write_gif(frames, registry.readme_file(spec, theme.name, out_dir), theme_name=theme.name,
+                                       duration_ms=rd(data) if callable(rd) else rd, frames_limit=frames_limit))
         elif isinstance(result, (list, tuple)):
             if spec is not None:
                 anim = registry.main_file(spec, theme.name, out_dir)
                 still = registry.still_file(spec, theme.name, out_dir)
                 gif = registry.gif_file(spec, theme.name, out_dir)
                 sf = getattr(spec, "still_frame", 0)
-                dur = int(spec.extra.get("duration_ms", 100))
+                dur = spec.extra.get("duration_ms", 100)
+                dur = [int(v) for v in dur] if isinstance(dur, (list, tuple)) else int(dur)
             else:
                 anim, still, gif, sf, dur = Path(f"{out_stem}-anim-{theme.name}.png"), Path(f"{out_stem}-still-{theme.name}.png"), None, 0, 100
             paths += write_frames(result, anim, still, theme_name=theme.name, still_frame=sf, duration_ms=dur, gif=gif,

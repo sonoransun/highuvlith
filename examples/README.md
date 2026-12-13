@@ -2,11 +2,11 @@
 
 Runnable configs, scripts and notebooks for highuvlith. TOML configs drive the
 CLI (`highuvlith simulate` for projection imaging, `highuvlith deep` for the
-deep-layer process modes selected by `[deep] mode`); the `.py` scripts and the
-notebooks use the Python API. Each row links to the documentation page that
-explains the physics, and the badge in brackets in a file's header comment says
-how mature the model or the machine is (see the
-[capability matrix](../docs/capability-matrix.md)).
+deep-layer process modes and the theoretical ghost-lithography projection
+selected by `[deep] mode`); the `.py` scripts and the notebooks use the Python
+API. Each row links to the documentation page that explains the physics, and
+the badge in brackets in a file's header comment says how mature the model or
+the machine is (see the [capability matrix](../docs/capability-matrix.md)).
 
 ## Setup
 
@@ -59,7 +59,7 @@ refractive optics are selected below 50 nm.
 `highuvlith sweep --config <file>` runs a focus/dose sweep over any of these
 configs ([CLI reference](../docs/cli.md)).
 
-## Deep-layer and X-ray configs (`highuvlith deep`)
+## Deep-layer, X-ray and ghost-lithography configs (`highuvlith deep`)
 
 | File | `[deep] mode` | What it demonstrates | Run command | Docs |
 |------|---------------|----------------------|-------------|------|
@@ -70,6 +70,7 @@ configs ([CLI reference](../docs/cli.md)).
 | `grayscale.toml` | `grayscale` | Blazed grating in photoresist (analytic 2.5D grayscale) | `highuvlith deep --config examples/grayscale.toml` | [grayscale](../docs/processes/grayscale.md) |
 | `interference.toml` | `interference` | Two-beam holographic grating at 266 nm | `highuvlith deep --config examples/interference.toml` | [interference-volumetric](../docs/processes/interference-volumetric.md) |
 | `talbot.toml` | `talbot` | Talbot / achromatic Talbot lithography, 100 nm grating at 13.5 nm | `highuvlith deep --config examples/talbot.toml` | [talbot](../docs/processes/talbot.md) |
+| `ghost.toml` | `ghost` | Heralded electron–photon ghost lithography: 16 nm lines exposed in simulation with counted instead of Poisson-distributed electrons by an assumed membrane writer (🧪 theoretical: no such writer exists, nothing has been written with heralded electrons) | `highuvlith deep --config examples/ghost.toml` | [ghost-lithography](../docs/processes/ghost-lithography.md) |
 
 ## Notebooks
 
@@ -82,7 +83,7 @@ the file). Each runs in seconds with a release build; CI executes all six.
 |------|----------------------|-------------|------|
 | `notebooks/01_quickstart_aerial.ipynb` | One-line simulation, the engine and commensurate grids, exact through-focus imaging, a dose-aware ED process window, a 2D resist profile | `jupyter execute examples/notebooks/01_quickstart_aerial.ipynb` | [python-api](../docs/python-api.md) |
 | `notebooks/02_source_gallery.ipynb` | All 30 presets of the fourteen source families: table, spectra and pupil fills, equal-k₁ imaging, why coherent sources need off-axis light, status per family | `jupyter execute examples/notebooks/02_source_gallery.ipynb` | [sources](../docs/sources/index.md) |
-| `notebooks/03_deep_litho.ipynb` | LIGA depth dose, filters and absolute exposure time; Fresnel vs Gaussian edge; X-ray tube LIGA; interference; volumetric exposure, bake and level-set development | `jupyter execute examples/notebooks/03_deep_litho.ipynb` | [processes](../docs/processes/index.md) |
+| `notebooks/03_deep_litho.ipynb` | LIGA depth dose, filters and absolute exposure time; Fresnel vs Gaussian edge; X-ray tube LIGA; interference; volumetric exposure, bake and level-set development; heralded ghost lithography (🧪): the published electron–photon pairs as a ghost imager, an assumed counted electron writer and its cost | `jupyter execute examples/notebooks/03_deep_litho.ipynb` | [processes](../docs/processes/index.md) |
 | `notebooks/04_imaging_physics.ipynb` | Resolution vs partial coherence, off-axis DOF with exact vs legacy defocus, TE/TM vector imaging, 193 nm immersion, per-wavelength HHG comb imaging, EUV NA 0.33 vs 0.55 | `jupyter execute examples/notebooks/04_imaging_physics.ipynb` | [pipeline](../docs/pipeline.md), [vector-imaging](../docs/vector-imaging.md) |
 | `notebooks/05_source_physics.ipynb` | Power-wavelength landscape, derived quantities, dose-limited throughput, FEL/SSMB/HHG sensitivities, the gaps of the theoretical sources, photon shot noise | `jupyter execute examples/notebooks/05_source_physics.ipynb` | [sources](../docs/sources/index.md) |
 | `notebooks/06_process_and_optimization.ipynb` | ED windows by illumination, adjoint vs proxy ILT, fragment OPC, SRAF DOF, level set vs fast marching, CAR quencher, Talbot carpet / DTL / ATL, EUV-IL | `jupyter execute examples/notebooks/06_process_and_optimization.ipynb` | [research-modules](../docs/research-modules.md), [talbot](../docs/processes/talbot.md) |
@@ -92,5 +93,6 @@ the file). Each runs in seconds with a release build; CI executes all six.
 | File | What it demonstrates | Run command | Docs |
 |------|----------------------|-------------|------|
 | `mnsl_example.py` | Moiré nanosphere (MNSL) emission maps and parameter sweeps (🧪 heuristic emission model); writes four PNGs to the current directory | `python examples/mnsl_example.py` | [research-modules](../docs/research-modules.md) |
+| `ghost_lithography.py` | Heralded ghost lithography through the Python API: the published experiment as a ghost imager, the assumed writers' counting budgets and the Poisson-vs-counted exposure (🧪 theoretical); prints a summary and writes a PNG when matplotlib is installed | `python examples/ghost_lithography.py` | [ghost-lithography](../docs/processes/ghost-lithography.md) |
 | `generate_demo.py` | Renders the demo video (through focus, TE vs TM, source landscape, level-set development, Talbot carpet) and its stills into `examples/out/` (gitignored; the site's figures come from `docs/figures/`); needs ffmpeg with libvpx-vp9 | `python examples/generate_demo.py` (`--quick` for a smoke test, `--stills-only` for the stills) | [python-api](../docs/python-api.md) |
 | `demo_vp9.webm`, `demo_mpeg4.mp4` | The rendered video (about 45 s, 1920 × 1080). Not tracked in git: generate it with the command above | `python examples/generate_demo.py` | — |

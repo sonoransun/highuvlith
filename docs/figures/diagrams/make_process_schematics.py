@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""P4b · P5b · P6 · P7a · P8b · P9a — the process-page mechanism schematics (DESIGN §5.3, V2c).
+"""P4b · P5b · P6 · P7a · P8b · P9a · P10a — the process-page mechanism schematics (DESIGN §5.3, V2c).
 
 Scripted SVG through ``svgkit`` (standard library only — no plotting library is imported
 anywhere in this module, so every asset is ``platform_independent=True`` and the nightly
 can regenerate and diff it), light/dark pairs written to ``docs/assets/images/diagrams/``.
 Each one is the *Mechanism* slot of its page's Physics Strip; the engine figure beside it
-is drawn by ``fig_deep.py`` / ``fig_deep_b.py``. None of them carries a model badge: they
-draw geometry and closed forms, so every caption ends in "Schematic, not to scale."
+is drawn by ``fig_deep.py`` / ``fig_deep_b.py`` / ``fig_ghost.py``. None of them carries a
+model badge: they draw geometry and closed forms, so every caption ends in "Schematic, not
+to scale." (the ghost writer's adds "no such writer exists": ``TRAILERS``).
 
 * ``thinfilm-layer-stack`` — superstrate / top coat / resist / BARC / substrate with the
   forward and backward waves, q_j, η_j, U₀ = 1 + r, V₀ = η₀(1 − r), the ordered matrix
@@ -25,9 +26,16 @@ draw geometry and closed forms, so every caption ends in "Schematic, not to scal
 * ``talbot-schemes`` — fixed gap · DTL · ATL · two-grating EUV-IL (``processes/talbot.md``);
 * ``liga-geometry`` — bending magnet → Be window → filters → Ti/Au mask → gap → thick
   PMMA, the scan arrow, "no optic: 1:1 shadow", d = g + z and the spectrum hardening
-  station by station (``processes/liga-deep-xray.md``, ``future/beyond-euv.md``).
+  station by station (``processes/liga-deep-xray.md``, ``future/beyond-euv.md``);
+* ``ghost-writer-schemes`` — three heralded electron writers side by side (mask and bucket
+  detector · addressed · scanned probe): the electron column through the emitter, the
+  photon arm, the herald click that opens the gate, the energy filter and the demagnifying
+  lens. Everything the pair experiments did not have — the gate, the filter and the lens as
+  a writer column, the herald camera with its quota, the exposed resist — is drawn dashed
+  and labelled as assumed (``processes/ghost-lithography.md``,
+  ``future/quantum-and-exotic.md``).
 
-    python docs/figures/diagrams/make_process_schematics.py            # write all six pairs
+    python docs/figures/diagrams/make_process_schematics.py            # write all seven pairs
     python docs/figures/diagrams/make_process_schematics.py talbot     # only the names matching
     python docs/figures/diagrams/make_process_schematics.py --check    # geometry self-checks
 
@@ -997,6 +1005,192 @@ LIGA_CAPTION = (
 
 
 # ---------------------------------------------------------------------------
+# P10a — ghost-writer-schemes
+# ---------------------------------------------------------------------------
+
+#: The outline of everything the pair experiments did not have (the gate, the energy filter and the
+#: lens as a writer column, the herald camera and its quota, the exposed resist): assumed, never built.
+GHOST_DASH = "5 4"
+
+GHOST_PANELS = (
+    dict(title="(a) mask and bucket detector",
+         notes=("gated electrons would print a demagnified", "image of a mask they never touch"),
+         italic=("the click counts only the field total:", "Poisson dose in every pixel")),
+    dict(title="(b) addressed",
+         notes=("the camera says where each partner lands;", "a quota of gates per pixel admits it"),
+         italic=("no mask: every electron is located", "and counted")),
+    dict(title="(c) scanned probe",
+         notes=("one guided mode: the click counts the", "electron and carries no image"),
+         italic=("the pattern comes from the scan;", "counted dose at the probe")),
+)
+#: The experiments did energy-filter their electrons; what was never built is a filter, gate and column as a writer.
+GHOST_FOOTER = ("dashed = assumed as parts of a writer — the experiments energy-filtered, recorded coincidences and imaged; "
+                "nothing was gated, no resist exposed")
+
+
+def _photon(s: K.Svg, x1: float, y1: float, x2: float, y2: float, *, color: str = "orange", amp: float = 3.2,
+            wavelength: float = 11.0, sw: float = 1.8, lead: float = 11.0) -> None:
+    """A photon: a whole number of sine periods along the segment, then a straight arrowed lead into (x2, y2)."""
+    length = math.hypot(x2 - x1, y2 - y1)
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    waves = max(1, round((length - lead) / wavelength))
+    run = length - lead
+    steps = waves * 12
+    pts = []
+    for i in range(steps + 1):
+        t = run * i / steps
+        off = amp * math.sin(2 * math.pi * waves * i / steps)
+        pts.append((x1 + ux * t - uy * off, y1 + uy * t + ux * off))
+    s.polyline(pts, color, sw)
+    s.line(x1 + ux * run, y1 + uy * run, x2, y2, color, sw, arrow="end")
+
+
+def _assumed(s: K.Svg, x: float, y: float, w: float, h: float, *, rx: float = 3.0, fill: str = "surface") -> None:
+    """A part that was never built: outline only, dashed."""
+    s.rect(x, y, w, h, fill=fill, stroke="ink2", sw=1.3, dash=GHOST_DASH, rx=rx)
+
+
+def _panel_ghost(s: K.Svg, x: float, w: float, which: int) -> None:
+    """One writer: the electron column on the left, the photon arm on the right, the herald line between them."""
+    cx = x + 60.0            # the electron column axis
+    px = x + w - 44.0        # the photon arm axis
+    lx = x + 100.0           # column labels start here
+    arm = px - 28.0          # photon-arm labels end here
+    half = 20.0              # half-width of the broad beam
+    y_gun, y_mem, y_ph, y_cross = 39.0, 101.5, 90.0, 96.0   # y_cross: where the pair is born
+    y_plens, y_mask, y_det = 128.0, 155.0, 188.0
+    y_box, y_gate, y_filter, y_lens, y_wafer, y_end = 234.0, 278.0, 336.0, 392.0, 448.0, 490.0
+    broad = which != 2
+    p = GHOST_PANELS[which]
+    s.text(x + w / 2, 24, p["title"], size=T_LABEL, color="ink", weight=600)
+
+    # the assumed writer column: a dashed frame with its legend on the border
+    s.rect(x + 6, y_box, w - 12, y_end - y_box, fill="none", stroke="ink2", sw=1.2, dash=GHOST_DASH, rx=8)
+    s.label_box(x + 171, y_box, "ASSUMED", size=T_MIN, color="ink2", fill="surface", weight=600)
+    s.text(x + 171, y_box + 25, "never built as a writer", size=T_MIN, color="ink2", italic=True)
+
+    # the electron beam: a broad band through a membrane, or a probe that skims a photonic chip
+    if broad:
+        s.polyline([(cx - 11, y_gun + 13), (cx + 11, y_gun + 13), (cx + half, y_gun + 27), (cx + half, y_mem - 2.5),
+                    (cx - half, y_mem - 2.5), (cx - half, y_gun + 27)], "blue", 0.0, fill="blue", close=True, opacity=0.24)
+        s.rect(cx - half, y_mem + 2.5, 2 * half, y_gate - y_mem - 2.5, fill="blue", stroke="none", opacity=0.24)
+        s.rect(cx - half, y_gate, 2 * half, y_lens - y_gate, fill="blue", stroke="none", opacity=0.12)
+        s.polyline([(cx - half, y_lens), (cx + half, y_lens), (cx + 5, y_wafer), (cx - 5, y_wafer)], "blue", 0.0,
+                   fill="blue", close=True, opacity=0.12)
+    bw = 1.6 if broad else 2.2
+    s.rect(cx - 11, y_gun, 22, 13, fill=s.tint("ink", 0.6), stroke="none", rx=2.5)
+    # the arrowhead sits halfway down, so the dot where the pair is born stays clear
+    s.line(cx, y_gun + 15, cx, 74, "blue", bw, arrow="end")
+    s.line(cx, 74, cx, y_cross, "blue", bw)
+    s.line(cx, y_mem + 3.5 if broad else y_cross + 3.5, cx, y_filter - 13, "blue", bw, arrow="end")
+    s.line(cx, y_filter + 11, cx, y_lens - 7, "blue", bw)
+    s.line(cx, y_lens + 7, cx, y_wafer - 1.5, "blue", bw, arrow="end")
+    s.text(cx + 18, y_gun + 11, "electron beam" if broad else "electron probe", size=T_SMALL, anchor="start", color="ink")
+
+    # the emitter and the photon arm
+    if broad:
+        s.rect(cx - 34, y_mem - 2.5, 68, 5, "substrate", sw=0.8)
+        # the photon leaves from the point where the electron crossed the membrane
+        _photon(s, cx + 4, y_cross - 2, px - 5, y_ph)
+        s.circle(cx, y_cross, 3.2, fill="ink", stroke="surface", sw=1.2)
+        s.line(px - 9, y_ph - 9, px + 9, y_ph + 9, "ink2", 3.2)                      # the collecting mirror
+        s.line(px, y_ph + 6, px, y_plens - 5.5, "orange", 1.8)
+        s.ellipse(px, y_plens, 20, 5.5, fill=s.fill("glass"), stroke=s.stroke("glass"), sw=1.2)
+        s.text(x + 168, y_ph - 10, "photon (the herald)", size=T_SMALL, color="ink")
+        s.text(px, y_ph - 18, "mirror", size=T_MIN, color="ink2")
+        s.text(lx, y_mem + 13.5, "membrane (emitter)", size=T_SMALL, anchor="start", color="ink")
+        s.text(arm, y_plens + 4, "lens", size=T_SMALL, anchor="end", color="ink")
+    if which == 0:
+        s.line(px, y_plens + 5.5, px, y_det - 2, "orange", 1.8, arrow="end")
+        _grating(s, px - 20, y_mask, 40, 10, h=6)
+        s.rect(px - 16, y_det, 32, 24, fill=s.tint("orange", 0.25), stroke="orange", sw=1.3, rx=5)
+        s.text(arm, y_mask + 7, "optical mask", size=T_SMALL, anchor="end", color="ink")
+        s.text(px - 24, y_det + 10, "bucket detector", size=T_SMALL, anchor="end", color="ink")
+        s.text(px - 24, y_det + 25, "no spatial resolution", size=T_MIN, anchor="end", color="ink2", italic=True)
+    elif which == 1:
+        s.line(px, y_plens + 5.5, px, y_mask - 2, "orange", 1.8, arrow="end")
+        _assumed(s, px - 22, y_mask, 44, 12, rx=2)
+        for k in (-11, 0, 11):
+            s.line(px + k, y_mask + 1.5, px + k, y_mask + 10.5, "ink2", 1.0)
+        s.line(px, y_mask + 13, px, y_det - 2, "ink2", 1.4, dash=GHOST_DASH, arrow="end")
+        _assumed(s, px - 28, y_det, 56, 24)
+        s.text(px, y_det + 16.5, "quota", size=T_SMALL, color="ink2")
+        s.text(arm, y_mask + 3, "camera", size=T_SMALL, anchor="end", color="ink")
+        s.text(arm, y_mask + 17, "position-resolving", size=T_MIN, anchor="end", color="ink2", italic=True)
+        s.text(px - 34, y_det + 16, "per address pixel", size=T_SMALL, anchor="end", color="ink")
+    else:
+        s.rect(cx + 10, 80, 42, 40, fill=s.tint("violet", 0.14), stroke="violet", sw=1.2, rx=3)
+        s.circle(cx + 31, y_cross, 9.5, fill="none", stroke="orange", sw=2.0)
+        s.line(cx + 13, 111, cx + 52, 111, "orange", 2.0)
+        s.path(f"M{K.fmt(cx + 52)},111 L{K.fmt(px - 22)},111 Q{K.fmt(px)},111 {K.fmt(px)},133 L{K.fmt(px)},{K.fmt(y_det - 2)}",
+               stroke="orange", sw=1.8, arrow="end")
+        s.circle(px - 11, 152, 11, fill="none", stroke="orange", sw=1.8)
+        s.circle(cx, y_cross, 3.2, fill="ink", stroke="surface", sw=1.2)
+        s.rect(px - 16, y_det, 32, 24, fill=s.tint("orange", 0.25), stroke="orange", sw=1.3, rx=5)
+        s.text(cx + 58, 99, "photonic chip", size=T_SMALL, anchor="start", color="ink")
+        s.text(cx + 58, 128, "one guided mode", size=T_MIN, anchor="start", color="ink2", italic=True)
+        s.text(arm, 156, "fibre", size=T_SMALL, anchor="end", color="ink")
+        s.text(px - 24, y_det + 16, "detector", size=T_SMALL, anchor="end", color="ink")
+
+    # the herald: the click that opens the gate
+    s.polyline([(px, y_det + 24), (px, y_gate), (cx + 34, y_gate)], "ink2", 1.4, dash=GHOST_DASH, arrow="end")
+
+    # gate, energy filter, lens, resist — all assumed
+    _assumed(s, cx - 31, y_gate - 14, 7, 28, rx=1.5)
+    _assumed(s, cx + 24, y_gate - 14, 7, 28, rx=1.5)
+    _assumed(s, cx - 28, y_filter - 11, 56, 22)
+    s.text(cx, y_filter + 4.5, "ΔE", size=T_SMALL, color="ink2")
+    s.ellipse(cx, y_lens, 31, 7, fill="surface", stroke="ink2", sw=1.3, dash=GHOST_DASH)
+    s.rect(cx - 34, y_wafer, 68, 6, "resist", sw=0.8)
+    s.rect(cx - 34, y_wafer + 6, 68, 9, "substrate", sw=0.8)
+    s.text(lx, y_gate + 19, "gate (blanker)", size=T_SMALL, anchor="start", color="ink")
+    s.text(lx, y_gate + 34, "the click opens it", size=T_MIN, anchor="start", color="ink2", italic=True)
+    s.text(lx, y_filter - 2, "energy filter", size=T_SMALL, anchor="start", color="ink")
+    s.text(lx, y_filter + 13, "passes the partner electron", size=T_MIN, anchor="start", color="ink2", italic=True)
+    s.text(lx, y_lens - 2, "demagnifying lens" if broad else "probe-forming lens", size=T_SMALL, anchor="start", color="ink")
+    s.text(lx, y_lens + 13, "emitter plane → resist, 1/D" if broad else "probe size = the address blur", size=T_MIN,
+           anchor="start", color="ink2", italic=True)
+    s.text(lx + 4, y_wafer + 11, "resist", size=T_SMALL, anchor="start", color="ink")
+    if not broad:   # below the wafer, clear of the probe's arrowhead
+        s.line(cx - 30, y_wafer + 25, cx + 30, y_wafer + 25, "ink2", 1.3, arrow="both")
+        s.text(lx + 4, y_wafer + 29.5, "scan", size=T_SMALL, anchor="start", color="ink")
+
+    for k, line in enumerate(p["notes"]):
+        s.text(x + w / 2, y_end + 20 + 16 * k, line, size=T_MIN, color="ink2")
+    for k, line in enumerate(p["italic"]):
+        s.text(x + w / 2, y_end + 54 + 16 * k, line, size=T_MIN, color="ink2", italic=True)
+
+
+def draw_ghost(theme: str) -> str:
+    W, H = 960, 598
+    s = K.Svg(W, H, theme, "Three heralded electron writers: mask and bucket detector, addressed, scanned probe",
+              GHOST_ALT, generator=GENERATOR)
+    m, gap = 14, 12
+    pw = (W - 2 * m - 2 * gap) / 3
+    for i in range(3):
+        _panel_ghost(s, m + i * (pw + gap), pw, i)
+    s.text(W / 2, H - 10, GHOST_FOOTER, size=T_MIN, color="ink2", italic=True)
+    return s.render()
+
+
+GHOST_ALT = ("Three electron columns: a beam crosses an emitter; the photon born there reaches a detector whose click "
+             "opens a gate for the partner electron, which passes an energy filter and a lens to the resist. Photon arms: "
+             "mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.")
+GHOST_TRAILER = "<em>Schematic, not to scale; dashed parts are assumed and no such writer exists.</em>"
+GHOST_CAPTION = (
+    "<strong>Mechanism.</strong> A fast electron that crosses a thin membrane sometimes leaves one photon behind; the "
+    "experiments only detected such pairs in coincidence and imaged with them, but here the detected photon (the herald) "
+    "opens a gate for its partner electron, which an energy filter and a demagnifying lens pass on to the resist. (a) "
+    "With an optical mask and a detector without spatial resolution in the photon arm, the gated electrons would print a "
+    "demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the experiment's "
+    "camera recorded the electrons) instead locates each electron through its photon, and a quota per address pixel "
+    "counts the dose, without a mask; (c) a single-mode source on a photonic chip heralds "
+    "through a fibre, and the pattern comes from scanning a counted probe. "
+    + GHOST_TRAILER
+)
+
+
+# ---------------------------------------------------------------------------
 # Registration, generation, check
 # ---------------------------------------------------------------------------
 
@@ -1007,7 +1201,11 @@ DRAWERS = {
     "interference-beam-geometry": draw_interference,
     "talbot-schemes": draw_talbot,
     "liga-geometry": draw_liga,
+    "ghost-writer-schemes": draw_ghost,
 }
+
+#: The no-badge trailer every caption ends with; a schematic of something that was never built says so there.
+TRAILERS = {"ghost-writer-schemes": GHOST_TRAILER}
 
 
 def _gen(name: str):
@@ -1035,6 +1233,8 @@ SPECS = [
     _spec("talbot-schemes", TALBOT_ALT, TALBOT_CAPTION, ("processes/talbot.md",), ("processes/talbot.md",)),
     _spec("liga-geometry", LIGA_ALT, LIGA_CAPTION, ("processes/liga-deep-xray.md", "future/beyond-euv.md"),
           ("processes/liga-deep-xray.md",)),
+    _spec("ghost-writer-schemes", GHOST_ALT, GHOST_CAPTION, ("processes/ghost-lithography.md", "future/quantum-and-exotic.md"),
+          ("processes/ghost-lithography.md",)),
 ]
 for _s in SPECS:
     registry.register(_s, module=MODULE)
@@ -1059,8 +1259,11 @@ def check() -> tuple[list[str], list[str]]:
     if abs(mean - 0.5) > 1e-6:
         errors.append("grayscale-mechanism: the band-limited sawtooth must keep the sawtooth's mean of 0.5")
     for spec in SPECS:
-        if not spec.caption.rstrip().endswith(TRAILER):
-            errors.append(f"{spec.name}: caption must end with the no-badge trailer {TRAILER!r}")
+        trailer = TRAILERS.get(spec.name, TRAILER)
+        if not trailer.startswith(TRAILER[: -len(".</em>")]):
+            errors.append(f"{spec.name}: its trailer must open with 'Schematic, not to scale'")
+        if not spec.caption.rstrip().endswith(trailer):
+            errors.append(f"{spec.name}: caption must end with the no-badge trailer {trailer!r}")
         if any(g in spec.caption or g in spec.alt for g in ("✅", "🔶", "🧪", "🗺")):
             errors.append(f"{spec.name}: a schematic carries no grade glyph")
         if len(spec.alt) > 300:

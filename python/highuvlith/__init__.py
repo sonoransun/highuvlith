@@ -81,6 +81,25 @@ from highuvlith._native import (
     n_photon_absorption_image,
     quantum_flux_budget,
     quantum_aerial_image,
+    # Heralded electron–photon ghost lithography research module
+    PairSource,
+    HeraldChannel,
+    GhostOptics,
+    HeraldedWriter,
+    GhostImageResult,
+    CountedExposureResult,
+    epr_witness,
+    counted_fano,
+    partitioned_fano,
+    noise_variance_ratio,
+    predicted_noise_ratio,
+    energy_deposition_noise_ratio,
+    shot_noise_edge_sigma_nm,
+    ghost_image,
+    simulate_counted_exposure,
+    electron_wavelength_pm,
+    transition_radiation_yield,
+    transition_radiation_yield_conductor,
 )
 
 from highuvlith.api import (
@@ -121,6 +140,8 @@ from highuvlith.api import (
     saqp,
     GrayscaleResult,
     QuantumResult,
+    simulate_ghost_lithography,
+    GhostLithographyResult,
 )
 
 from highuvlith.mnsl import (
@@ -241,6 +262,27 @@ __all__ = [
     "n_photon_absorption_image",
     "quantum_flux_budget",
     "quantum_aerial_image",
+    # Heralded ghost lithography (🧪)
+    "simulate_ghost_lithography",
+    "GhostLithographyResult",
+    "PairSource",
+    "HeraldChannel",
+    "GhostOptics",
+    "HeraldedWriter",
+    "GhostImageResult",
+    "CountedExposureResult",
+    "epr_witness",
+    "counted_fano",
+    "partitioned_fano",
+    "noise_variance_ratio",
+    "predicted_noise_ratio",
+    "energy_deposition_noise_ratio",
+    "shot_noise_edge_sigma_nm",
+    "ghost_image",
+    "simulate_counted_exposure",
+    "electron_wavelength_pm",
+    "transition_radiation_yield",
+    "transition_radiation_yield_conductor",
     # MNSL Configuration
     "MnslConfig",
     "MnslEngine",

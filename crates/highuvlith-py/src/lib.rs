@@ -7,14 +7,16 @@
 //!
 //! - **GIL:** every compute-heavy call (engine construction, aerial images,
 //!   sweeps, process windows, deep-layer, LIGA, Talbot, ILT/OPC/SRAF, LELE,
-//!   DSA, stochastic LER, multilayer scans, N00N ideal-limit images) runs inside `py.allow_threads`, so
+//!   DSA, stochastic LER, multilayer scans, N00N ideal-limit images, ghost
+//!   images and counted electron exposures) runs inside `py.allow_threads`, so
 //!   other Python threads keep running and thread pools parallelize.
 //! - **Arrays:** the large result arrays (`AerialImageResult.intensity`,
 //!   `VolumetricResult.values`, `HeightMapResult.values`, the Talbot / LELE /
-//!   DSA images) are read-only numpy views of the Rust buffers — no copy
-//!   (see `py_arrays`); arrays computed by a function call are moved into
-//!   numpy without copying (`into_pyarray`). Smaller accessors (coordinate
-//!   axes, histories, depth-dose curves) return fresh copies.
+//!   DSA images, the `CountedExposureResult` dose maps) are read-only numpy
+//!   views of the Rust buffers — no copy (see `py_arrays`); arrays computed
+//!   by a function call are moved into numpy without copying
+//!   (`into_pyarray`). Smaller accessors (coordinate axes, histories,
+//!   depth-dose curves) return fresh copies.
 //! - **Validation:** inputs pass through three layers — the Python wrappers,
 //!   these PyO3 shims, and the Rust core — so bad parameters are rejected
 //!   before any simulation work runs.
@@ -23,6 +25,7 @@ use pyo3::prelude::*;
 
 mod py_arrays;
 mod py_config;
+mod py_ghost;
 mod py_mnsl;
 mod py_optim;
 mod py_quantum;
@@ -87,6 +90,12 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Quantum (N-photon) research module: I^N absorption, N00N two-beam
     // fringes, flux budget (the λ/N ideal-limit image is an engine method)
     py_quantum::register_quantum_module(m)?;
+
+    // Heralded electron–photon ghost lithography research module (🧪): pair
+    // source, herald channel, optics, writer, ghost image, counted exposure,
+    // and the free-electron formulas (de Broglie wavelength, transition
+    // radiation)
+    py_ghost::register_ghost_module(m)?;
 
     Ok(())
 }

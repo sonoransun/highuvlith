@@ -26,6 +26,11 @@ def test_package_exports_resolve():
         "TwoBeamNPhoton",
         "compare_illumination",
         "source_landscape",
+        "simulate_ghost_lithography",
+        "GhostLithographyResult",
+        "HeraldedWriter",
+        "PairSource",
+        "transition_radiation_yield",
     ):
         assert name in huv.__all__, name
 

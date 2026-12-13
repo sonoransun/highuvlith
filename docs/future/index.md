@@ -10,8 +10,8 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
 <figure markdown="span">
 
-<picture><source media="(max-width: 600px)" srcset="../assets/images/future/readiness-matrix-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/future/readiness-matrix-light.svg#gh-light-mode-only" alt="31 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 10 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today."></picture>
-<picture><source media="(max-width: 600px)" srcset="../assets/images/future/readiness-matrix-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/future/readiness-matrix-dark.svg#gh-dark-mode-only" alt="31 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 10 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today."></picture>
+<picture><source media="(max-width: 600px)" srcset="../assets/images/future/readiness-matrix-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/future/readiness-matrix-light.svg#gh-light-mode-only" alt="34 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 13 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today."></picture>
+<picture><source media="(max-width: 600px)" srcset="../assets/images/future/readiness-matrix-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/future/readiness-matrix-dark.svg#gh-dark-mode-only" alt="34 technology chips in seven readiness columns (In production to Speculative) by six family rows, each with the simulator's model glyph: 13 implemented, 12 simplified, 13 theoretical marks, 6 not modelled; Shipping and Roadmap hold no technology today."></picture>
 
 <figcaption><strong>Readiness of the technology (columns) against what the simulator models (chips).</strong> Rung words are defined on this page as of September 2026; chips are copied from the capability matrix, a second glyph is the grade of the part the technology uses, and ∅ means no code at all. A ✅ model of a source that does not exist is still a model of a source that does not exist. <em>Chips copied from the matrix.</em></figcaption>
 </figure>
@@ -52,7 +52,7 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
     ---
 
-    Entangled-photon (NOON) lithography, the entangled two-photon absorption dispute, and free-electron and table-top sources.
+    Entangled-photon (NOON) lithography, the entangled two-photon absorption dispute, entangled electron–photon pairs and heralded electron-beam writing, and free-electron and table-top sources.
 
 </div>
 
@@ -66,7 +66,7 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
 ## Readiness ladder
 
-Every technology in this section sits on one rung of a seven-rung ladder, with the simulator's grade beside it: that is the matrix under the verdict at the top of this page, and the table below is the same ladder as text. The rung is the most advanced *lithography-relevant* result we could verify as of September 2026; the chapters give the evidence and the sources. Rung words follow the [readiness ladder](#readiness-ladder) defined below; chips are the simulator's grades from the [capability matrix](../capability-matrix.md).
+Every technology in this section sits on one rung of a seven-rung ladder, with the simulator's grade beside it: that is the matrix under the verdict at the top of this page, and the table below is the same ladder as text. The rung is the most advanced *lithography-relevant* result we could verify as of September 2026 (the three rows on electron–photon pairs and heralded electrons were added in December 2026); the chapters give the evidence and the sources. Rung words follow the [readiness ladder](#readiness-ladder) defined below; chips are the simulator's grades from the [capability matrix](../capability-matrix.md).
 
 <details markdown="1">
 <summary>The ladder as a table</summary>
@@ -99,14 +99,17 @@ Every technology in this section sits on one rung of a seven-rung ladder, with t
 | Area-selective deposition, STM lithography, volumetric printing | **Demonstrated** | not modelled | [alternatives](alternative-patterning.md#readiness-at-a-glance) |
 | HHG and soft-X-ray lasers at EUV wavelengths | **Demonstrated** | ✅ [HHG](../sources/hhg.md) (🔶 conversion efficiency), ✅ [soft-X-ray laser](../sources/soft-xray-laser.md) (🔶 pulse, linewidth, coherence) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
 | Smith–Purcell and van der Waals X-ray emitters | **Demonstrated** (not at useful EUV power) | 🧪 [Smith–Purcell](../sources/smith-purcell.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
+| Entangled electron–photon pairs and ghost imaging in an electron microscope | **Demonstrated** (as imaging; nothing written) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
 | Hyper-NA (NA ≈ 0.75) | **Proposed** (feasibility studies) | 🔶 ideal pupil, ✅ [vector pupil](../vector-imaging.md) | [High-NA](high-na-and-hyper-na.md#readiness-at-a-glance) |
 | Kilowatt 6.x nm sources (LPP, FEL) | **Proposed** (design study) | ✅ [LPP power chain](../sources/lpp.md) (🔶 CE defaults, étendue; 🧪 Gd/Tb power) | [beyond EUV](beyond-euv.md#readiness-at-a-glance) |
 | Kilowatt linac and ERL FELs | **Proposed** (design study) | 🧪 `xfel_cw_sc_13nm5`, `xfel_erl_13nm5` presets ([XFEL](../sources/xfel.md)) | [accelerators](accelerator-light-sources.md#readiness-at-a-glance) |
 | Kilowatt SSMB-EUV ring | **Proposed** (design study) | 🧪 derived coherent power ([SSMB](../sources/ssmb.md)) | [accelerators](accelerator-light-sources.md#readiness-at-a-glance) |
+| Heralded (counted) electron-beam writing | **Proposed** (model analysis; no experiment) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
 | 6.x nm (BEUV) projection scanner | **Speculative** | ✅ imaging at 6.7 nm, ideal pupil ([pipeline](../pipeline.md)) | [beyond EUV](beyond-euv.md#readiness-at-a-glance) |
 | Inverse Compton source at 13.5 nm | **Speculative** | 🧪 [ICS](../sources/inverse-compton.md) | [accelerators](accelerator-light-sources.md#readiness-at-a-glance) |
 | NOON-state quantum lithography | **Speculative** | 🧪 [quantum module](../research-modules.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
 | Entangled two-photon absorption as exposure | **Speculative** (disputed cross-section) | 🧪 [entangled source](../sources/entangled-photon.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
+| Ghost writing with electron–photon pairs | **Speculative** (this project's extrapolation) | 🧪 [heralded ghost lithography](../processes/ghost-lithography.md) | [quantum and exotic](quantum-and-exotic.md#readiness-at-a-glance) |
 
 <!-- readiness-table:end -->
 
@@ -244,8 +247,9 @@ highuvlith is a physics simulator, not a technology forecast. Used on the future
 | model interference and two-photon exposure | ✅ Implemented (🔶 absorption, interfaces) |
 | model Talbot, DTL and ATL exposure | 🔶 Simplified |
 | compute N-photon sharpening and the ideal NOON (λ/N) limit | 🧪 Theoretical |
+| compute the ghost image and the counted (sub-Poissonian) dose of an assumed electron-beam writer gated by heralding photons | 🧪 Theoretical |
 
-**It cannot** simulate thick-mask (mask 3D) electromagnetics, anamorphic magnification, secondary-electron transport, molecule-level resist stochastics or failure probabilities, plasma or accelerator dynamics, or cost. Where a page leans on those, it says so and cites the literature instead.
+**It cannot** simulate thick-mask (mask 3D) electromagnetics, anamorphic magnification, secondary-electron transport, an electron-beam column or the scattering of its electrons in a resist, molecule-level resist stochastics or failure probabilities, plasma or accelerator dynamics, or cost. Where a page leans on those, it says so and cites the literature instead.
 
 ## Key takeaways
 
@@ -259,7 +263,8 @@ highuvlith is a physics simulator, not a technology forecast. Used on the future
   does not shrink.
 - Higher NA, shorter wavelengths and brighter sources each attack one constraint and
   worsen another. Alternatives to projection trade away generality, overlay or
-  throughput. Quantum schemes founder on photon flux.
+  throughput. Quantum schemes founder on photon flux, and heralded electron-beam writing on
+  beam current.
 - highuvlith lets you compute the optics, the photon statistics and the source physics
   honestly, with badges that say how much to trust each number, and says plainly where
   it has no model.

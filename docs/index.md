@@ -31,7 +31,7 @@ capabilities carries one of four grades:
 
 <!-- huv-legend:start -->
 <!-- huv-table: stack -->
-| ✅ Implemented · 44 | 🔶 Simplified · 23 | 🧪 Theoretical · 7 | 🗺️ Planned · 1 |
+| ✅ Implemented · 44 | 🔶 Simplified · 23 | 🧪 Theoretical · 8 | 🗺️ Planned · 2 |
 |---|---|---|---|
 | Computed by code, covered by tests, physics validated against analytical results | Runs end-to-end but with documented approximations or reduced dimensionality; the assumption is stated inline wherever the capability is described | Parameterized and runnable, but models speculative physics; outputs are research projections, not validated engineering | Not in code; roadmap only. Never described in prose as if it runs |
 <!-- huv-legend:end -->
@@ -180,7 +180,7 @@ shrinks 12.6× — from a 217 nm pitch under a KrF laser to 17.2 nm under High-N
 
     Source → optics → mask → Hopkins imaging → thin film → resist → metrics, stage by stage with every approximation stated.
 
-    [Simulation pipeline →](pipeline.md) · [Masks →](masks.md)
+    [Simulation pipeline →](pipeline.md) · [From photon to pattern →](pipeline.md#from-photon-to-pattern) · [Masks →](masks.md)
 
 -   **Sources**
 
@@ -194,7 +194,7 @@ shrinks 12.6× — from a 217 nm pitch under a KrF laser to 17.2 nm under High-N
 
     ---
 
-    Thin films, resist chains, 3-D development, LIGA deep X-ray, grayscale, interference and Talbot lithography.
+    Thin films, resist chains, 3-D development, LIGA deep X-ray, grayscale, interference and Talbot lithography, and heralded ghost lithography as a theoretical projection.
 
     [Processes →](processes/index.md)
 

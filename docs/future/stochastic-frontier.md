@@ -315,6 +315,19 @@ trade is on the [accelerator light sources](accelerator-light-sources.md) page.
     contributions, and failure floors, untouched. Resist absorption, blur and pattern design
     matter as much as dose.
 
+Every lever above accepts Poisson statistics and buys more events. A different idea removes
+the Poisson statistic itself, by counting the particles as they are delivered. The version
+highuvlith models is for electron beams, not for EUV photons: a writer that admits only
+electrons announced by a detected photon. It exists as a model, not as a machine. The
+[heralded ghost lithography](../processes/ghost-lithography.md) module (`ghost.rs`, 🧪) puts
+the exchange rate, at its assumed design points, at no more than 1.4 to 1.6 in dose for a
+factor of 10² to 10⁵ in beam current (3.8 × 10⁴ to 4.5 × 10⁶ with the pair sources as
+published). The dose gain is a best case: counting fixes the number of primaries, not the
+scatter of the energy each deposits, which for a 200 keV beam in a thin resist leaves an
+estimated 1.05. The experiments behind it and their
+sources are under
+[Heralded electrons and ghost images](quantum-and-exotic.md#heralded-electrons-and-ghost-images).
+
 ## New resists and processes
 
 **Metal-oxide resists.** Inpria was founded in 2007 as a spin-out from Oregon State
@@ -370,6 +383,14 @@ simulation. The capability matrix grades the photon-statistics row ✅; the modu
 the overall model 🔶 Simplified, which is the more useful reading for LER numbers. The Monte Carlo
 is available from Rust (`compute_ler_lwr`); from Python, the photon arithmetic and the
 dose-limited throughput model are the handles, as below.
+
+Electron counting statistics live in a different module, for a different tool. The
+[heralded ghost lithography](../processes/ghost-lithography.md) process (`ghost.rs`, 🧪)
+computes the shot-noise edge roughness of a Poisson electron exposure and of a counted,
+sub-Poissonian one, with each primary electron as one counted quantum in a Gaussian blur. It
+models an assumed electron-beam writer, not an EUV resist: it has no secondary electrons and
+no resist chemistry, it is separate from `stochastic.rs`, and it changes no row of the table
+above.
 
 ## Try it in highuvlith
 
@@ -487,10 +508,12 @@ about 0.3 wafers per hour.
 - Dose costs throughput linearly and buys statistics only as √dose; higher-absorbing resists and
   more source power are the levers being pulled.
 - highuvlith models photon counting and source dose jitter stochastically, resist chemistry
-  deterministically (a simplified, mean-field model), and electrons, molecular noise and
-  failure rates not at all; the table above carries the grades.
+  deterministically (a simplified, mean-field model), and photoelectrons, secondary electrons,
+  molecular noise and failure rates not at all; the table above carries the grades. Counted
+  electron doses for an assumed electron-beam writer are a separate, theoretical model
+  ([heralded ghost lithography](../processes/ghost-lithography.md)).
 
-**Where next:** ← [Accelerator light sources](accelerator-light-sources.md) · [Alternatives to projection](alternative-patterning.md) → · Related: [Lithography arithmetic](../nodes/litho-math.md) · [7 nm and 5 nm](../nodes/7-and-5nm.md) · [resist models](../processes/resist-models.md) · [research modules](../research-modules.md) · [capability matrix](../capability-matrix.md)
+**Where next:** ← [Accelerator light sources](accelerator-light-sources.md) · [Alternatives to projection](alternative-patterning.md) → · Related: [Lithography arithmetic](../nodes/litho-math.md) · [7 nm and 5 nm](../nodes/7-and-5nm.md) · [resist models](../processes/resist-models.md) · [heralded ghost lithography](../processes/ghost-lithography.md) · [research modules](../research-modules.md) · [capability matrix](../capability-matrix.md)
 
 ## References and further reading
 

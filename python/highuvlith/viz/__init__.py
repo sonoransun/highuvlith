@@ -9,6 +9,7 @@ renders any helper in both themes for documentation pages.
 
 from highuvlith.viz.aerial import plot_aerial, plot_cross_section
 from highuvlith.viz.deep_litho import plot_liga_edge_profile, plot_talbot_carpet
+from highuvlith.viz.ghost import plot_ghost_lithography
 from highuvlith.viz.mnsl import (
     plot_emission_pattern,
     plot_moire_analysis,
@@ -71,6 +72,8 @@ __all__ = [
     # Optimization
     "plot_ilt_evolution",
     "plot_sraf_dof",
+    # Heralded ghost lithography (🧪)
+    "plot_ghost_lithography",
     # MNSL
     "plot_emission_pattern",
     "plot_moire_analysis",

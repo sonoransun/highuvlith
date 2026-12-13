@@ -49,7 +49,7 @@ description: "The entangled-photon (NOON-state) source: imaged classically at th
 | Power | 2.5 pW **of photon power in the entangled beam** (10⁶ pairs/s × 2 × 7.9 eV); `average_power_w()` is `None`, so no throughput figure |
 | Presets | `entangled_noon(wavelength_nm, n, fidelity, pair_rate_hz)` (defaults 157.63, 2, 1.0, 10⁶) |
 | Grade | 🧪 Theoretical |
-| Compare with | [VUV excimer](vuv-excimer.md) (the classical F₂ baseline at the same λ) · [HHG](hhg.md) · [Research modules — quantum](../research-modules.md) |
+| Compare with | [VUV excimer](vuv-excimer.md) (the classical F₂ baseline at the same λ) · [HHG](hhg.md) · [Research modules — quantum](../research-modules.md) · [Heralded ghost lithography](../processes/ghost-lithography.md) (entangled electron–photon pairs: a process, not a source family) |
 
 **Same thing elsewhere:** Python `SourceConfig.entangled_noon(n=2)` · TOML `[source] type = "entangled"` · CLI `highuvlith sources --family entangled` · GUI Source panel
 
@@ -141,6 +141,8 @@ There is no entangled-photon lithography machine. The table contrasts demonstrat
 - **Exposure-time estimates.** `derived_quantities()` turns `pair_rate_hz` into the clearing fluence and time for the DEFAULT bound scenario (10⁻²³ and 10⁻²⁵ cm²) and the OPTIMISTIC claims scenario (10⁻¹⁷ and 10⁻²¹ cm²); `clearing_time_s(sigma_cm2, area_cm2)` exposes the formula and the `ETPA_CROSS_SECTION_*` constants name the scenarios. Informational: nothing in the imaging pipeline reads them.
 - `noon(wavelength_nm, n, fidelity)` rejects non-positive wavelengths, N < 2 and fidelity outside [0, 1]; the Python/CLI layers reject negative pair rates. Spectrum: a narrow Gaussian line (λ × 10⁻³ pm, 3 samples); pupil `CoherentGaussian { sigma: 0.05 }`, `transverse_coherence()` = 1.
 - Not modeled: N-photon absorption statistics in the stochastic module (its Poisson counting assumes one-photon events); `average_power_w()` stays `None` (no meaningful exposure power, so `wafer_throughput()` returns `None` and `photon_power` reports the beam's optical power instead); SPDC generation physics, NOON preparation losses and the pump chain.
+
+**Entangled electron–photon pairs are a different thing, and not a source family.** The pairs shown to be entangled in an electron microscope in December 2026 — a fast electron and the photon it emits — are not light for a projection lens: they have no `[source]` type and no `SourceKind` variant, and they never reach this struct or the imaging engine. They are modelled by the [heralded ghost lithography](../processes/ghost-lithography.md) process, whose own pair source feeds a counting budget for electrons instead of a pupil.
 
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
@@ -239,7 +241,7 @@ Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); the C
 
 ## See also
 
-[VUV excimer](vuv-excimer.md) (the classical F₂ baseline at the same wavelength) · [Research modules — quantum](../research-modules.md) · [Quantum and exotic lithography](../future/quantum-and-exotic.md) (exposure time and the flux problem) · [Sources index](index.md) · [TOML configuration](../configuration.md) · [`examples/sim_entangled.toml`](../../examples/sim_entangled.toml)
+[VUV excimer](vuv-excimer.md) (the classical F₂ baseline at the same wavelength) · [Research modules — quantum](../research-modules.md) · [Quantum and exotic lithography](../future/quantum-and-exotic.md) (exposure time and the flux problem) · [Heralded ghost lithography](../processes/ghost-lithography.md) (entangled electron–photon pairs: a process, not a source family) · [Sources index](index.md) · [TOML configuration](../configuration.md) · [`examples/sim_entangled.toml`](../../examples/sim_entangled.toml)
 
 ## References
 

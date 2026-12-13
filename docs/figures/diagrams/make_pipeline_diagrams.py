@@ -66,7 +66,7 @@ CORE_BLOCKS: list[tuple[str, tuple[str, ...]]] = [
     ("Optics & materials", ("optics", "materials", "thinfilm.rs")),
     ("Sources", ("source.rs", "source_models")),
     ("Process & deep layers", ("resist.rs", "volumetric.rs", "process.rs", "deep_xray.rs", "interference.rs",
-                               "talbot.rs", "grayscale.rs")),
+                               "talbot.rs", "grayscale.rs", "ghost.rs")),
     ("Optimization & research", ("ilt.rs", "opc.rs", "sraf.rs", "double_patterning.rs", "dsa.rs", "stochastic.rs",
                                  "ptychography.rs", "quantum.rs", "mnsl.rs")),
 ]

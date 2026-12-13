@@ -7,7 +7,7 @@ is the four raw GUI captures, registered as `kind="capture"` entries whose sha25
 
 | Directory | What it makes | Output |
 |---|---|---|
-| `sim/` | Figures computed by the simulator itself (`FigureSpec`s): imaging, masks, sources, deep lithography, optimization, the narrative pages' simulator figures, and the raster animations | `docs/assets/images/sim/` (`site/` narrative, `anim/` animations) |
+| `sim/` | Figures computed by the simulator itself (`FigureSpec`s): imaging, masks, sources, deep lithography, optimization, heralded ghost lithography (`fig_ghost.py`), the narrative pages' simulator figures, and the raster animations | `docs/assets/images/sim/` (`site/` narrative, `anim/` animations) |
 | `diagrams/` | Scripted SVG (`AssetSpec`s, svgkit): the Spectrum Strip (D1), the pipeline stage strip, architecture layers and power planes (D2–D4), the physics / process / source schematics | `docs/assets/images/diagrams/` |
 | `reference/` | The matrix parser, the legend writer (D6) and the matrix tile map (D5) | `docs/assets/images/reference/` |
 | `history/`, `nodes/`, `future/` | Data charts and schematics for the narrative sections; numbers come from cited datasets | `docs/assets/images/{history,nodes,future}/` |
@@ -34,7 +34,7 @@ the svgkit SVGs, `diagrams/data/presets.json`, the marker tables through the wri
 | | Version |
 |---|---|
 | Machine | macOS (Darwin 23, arm64) — the maintainer's figure machine |
-| Python | `/opt/homebrew/bin/python3` 3.14.7 (the project venv runs the same interpreter) |
+| Python | `/opt/homebrew/bin/python3` 3.14.7 (the project venv runs the same interpreter); the `ghost` group (`fig_ghost.py`) was rendered with the project venv's Python 3.14.11, same numpy, matplotlib and Pillow |
 | numpy | 2.4.3 |
 | matplotlib | 3.10.8 |
 | Pillow | 12.1.1 |
@@ -66,7 +66,7 @@ installing. A full release-build run takes a few minutes.
 | Option | Effect |
 |---|---|
 | `--only NAME …` | Figures whose name contains `NAME` (or matches a glob), e.g. `--only talbot liga` |
-| `--group G` | One group: `imaging`, `masks`, `sources`, `deep`, `optim`, `site`, `home`, `anim`, `materials`, `frontends`, `deep_b`, `sources_b` |
+| `--group G` | One group: `imaging`, `masks`, `sources`, `deep`, `optim`, `site`, `home`, `anim`, `materials`, `frontends`, `deep_b`, `sources_b`, `ghost` |
 | `--fast [--frames N]` | Coarse sampling for a smoke test (animations capped at `N` frames). Writes to `docs/figures/sim/_fast/`, never over the published images |
 | `--redraw` | Reuse the cached simulation data in `_cache/` and only redraw (for style or caption work) |
 | `--require CAP …` | A missing capability (`cli`, `illumination`, …) is an error, not a skip (the nightly passes `--require cli`) |

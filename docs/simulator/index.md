@@ -14,7 +14,7 @@ description: "The simulator section: the Rust engine stage by stage, the canonic
 <figcaption><strong>Every simulation runs the same seven stages.</strong> Chips are the stage grades from the capability matrix; the bypass paths skip projection optics. <em>Chips copied from the matrix.</em></figcaption>
 </figure>
 
-**Stage by stage:** [Source](../sources/index.md) · [Optics](../optics.md) · [Mask](../masks.md) · [Image](../pipeline.md#stage-4--aerial-image) · [Film](../processes/thin-film.md) · [Resist](../processes/resist-models.md) · [Metrics](../metrics-and-process-window.md) · bypasses: [LIGA](../processes/liga-deep-xray.md) · [Interference](../processes/interference-volumetric.md) · [Talbot](../processes/talbot.md)
+**Stage by stage:** [Source](../sources/index.md) · [Optics](../optics.md) · [Mask](../masks.md) · [Image](../pipeline.md#stage-4--aerial-image) · [Film](../processes/thin-film.md) · [Resist](../processes/resist-models.md) · [Metrics](../metrics-and-process-window.md) · bypasses: [LIGA](../processes/liga-deep-xray.md) · [Interference](../processes/interference-volumetric.md) · [Talbot](../processes/talbot.md) · outside the chain (theoretical): [Heralded ghost lithography](../processes/ghost-lithography.md)
 
 ## Start here
 
@@ -185,17 +185,17 @@ The imaging chain above is the trunk. Two wings hang off it, and a third holds t
 
 <div class="grid cards huv-cards" markdown>
 
--   **[Sources](../sources/index.md)** · 15 families
+-   **[Sources](../sources/index.md)** · 14 families
 
     ---
 
     Excimer and lamp lines, plasma EUV, accelerator concepts, table-top coherent EUV, lab X-ray and quantum sources — each page says which quantities are live, derived or inert, and carries its own grade copied from the matrix.
 
--   **[Processes](../processes/index.md)** · 7 pages
+-   **[Processes](../processes/index.md)** · 8 pages
 
     ---
 
-    Thin-film standing waves, 3-D development, LIGA and interference are ✅ Implemented (with 🔶 parts: the level-set front, LIGA's thin-screen absorber, the interference model's scalar absorption and two-photon kinetics); the 2-D and volumetric resist models, grayscale and Talbot are 🔶 Simplified — the stages after the aerial image, and the paths that bypass the optics.
+    Thin-film standing waves, 3-D development, LIGA and interference are ✅ Implemented (with 🔶 parts: the level-set front, LIGA's thin-screen absorber, the interference model's scalar absorption and two-photon kinetics); the 2-D and volumetric resist models, grayscale and Talbot are 🔶 Simplified — the stages after the aerial image, and the paths that bypass the optics. Heralded ghost lithography, a projection of an electron-beam writer that does not exist, is 🧪 Theoretical and uses none of the chain but the mask.
 
 -   **[Research modules](../research-modules.md)** · ILT · OPC · SRAF · patterning · stochastics
 

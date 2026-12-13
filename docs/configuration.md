@@ -39,7 +39,7 @@ Every table is optional at the schema level; each subcommand requires the tables
 | draw the pattern | [`[mask]`](#mask) |
 | control the grid, dose, focus and threshold | [`[grid]`](#grid) · [`[process]`](#process) |
 | switch the imaging model (vector, polychromatic, defocus) | [`[imaging]`](#imaging) |
-| run a LIGA, grayscale, interference, volumetric or Talbot job | [`[deep]`](#deep) — and the measured dose window under [mode: volumetric](#mode-volumetric) |
+| run a LIGA, grayscale, interference, volumetric, Talbot or ghost-lithography job | [`[deep]`](#deep) — and the measured dose window under [mode: volumetric](#mode-volumetric) |
 | run ILT, OPC, SRAF or SADP/SAQP | [`[optimize]`](#optimize) |
 | estimate wafers per hour | [`[throughput]`](#throughput) |
 | find the config that shows a feature | [Examples](#examples) |
@@ -57,6 +57,7 @@ Every table is optional at the schema level; each subcommand requires the tables
 | `deep` mode `interference` | ✓ | · | · | · | ○ | · | · | ✓ `[deep]` |
 | `deep` mode `volumetric` | ✓ | ✓ | ○ | ✓ | ○ | ○ | ○ | ✓ `[deep]` |
 | `deep` mode `talbot` | ✓ | · | · | ✓ | ○ | · | · | ✓ `[deep]` |
+| `deep` mode `ghost` | · (the pair source is `[deep]` keys) | · | · | ✓ | ○ | · | · | ✓ `[deep]` |
 | `optimize` method `ilt`, `opc`, `sraf` | ✓ | ✓ | ○ | ✓ | ○ | ○ | ○ | ✓ `[optimize]` |
 | `optimize` method `sadp`, `saqp` | · | · | · | · | · | · | · | ✓ `[optimize]` |
 | `throughput` | ✓ | · | · | ○ (drawn CD for photon statistics) | · | ○ (`dose_mj_cm2`) | · | ○ `[throughput]` |
@@ -360,7 +361,7 @@ See [Vector imaging](./vector-imaging.md).
 
 ## `[deep]`
 
-Selected by `mode` (required): `liga`, `grayscale`, `interference`, `volumetric`, `talbot`. The shared tables each mode reads are in the [subcommand table](#which-subcommand-reads-which-table) above; the grades are copied from the [capability matrix](capability-matrix.md#deep-layer-and-non-projection-processes) and the Python entry points take the same key names as keywords.
+Selected by `mode` (required): `liga`, `grayscale`, `interference`, `volumetric`, `talbot`, `ghost`. The shared tables each mode reads are in the [subcommand table](#which-subcommand-reads-which-table) above; the grades are copied from the [capability matrix](capability-matrix.md#deep-layer-and-non-projection-processes) and the Python entry points of the five deep-layer modes take the same key names as keywords; `simulate_ghost_lithography(...)` takes `preset`, `architecture`, `dose_uc_cm2`, `resist_blur_nm`, `realizations` and `seed` under the same names, `threshold` for `print_threshold`, and the source, channel and column overrides as a `HeraldedWriter`.
 
 <!-- huv-table: stack -->
 | Mode | Grade (matrix) | Python | Page |
@@ -370,6 +371,7 @@ Selected by `mode` (required): `liga`, `grayscale`, `interference`, `volumetric`
 | `interference` | ✅ Implemented (🔶 two-photon, scalar absorption) | `simulate_interference(...)` | [Interference / volumetric](./processes/interference-volumetric.md) |
 | `volumetric` | exposure 🔶 Simplified; fast-marching development ✅ Implemented; level set ✅ Implemented (🔶 first-order front) | `simulate_volumetric(...)` | [Volumetric exposure](./processes/volumetric-exposure.md) |
 | `talbot` | 🔶 Simplified (Talbot / DTL / ATL and two-grating EUV-IL) | `simulate_talbot(...)`, `simulate_euv_il(...)` | [Talbot](./processes/talbot.md) |
+| `ghost` | 🧪 Theoretical (a research projection; no such writer exists) | [`simulate_ghost_lithography(...)`](python-api-modules.md#heralded-ghost-lithography) | [Ghost lithography](./processes/ghost-lithography.md) |
 
 ### mode: liga
 
@@ -484,6 +486,71 @@ Talbot / DTL / ATL / two-grating EUV-IL (grade in the mode table above). See [Ta
 | `il_order` | 1 | — | `euv_il` (≤ `max_order`) |
 | `n_medium`, `absorption_per_nm`, `z_span_nm`, `nz`, `dose_scale`, `dill_c`, `fill_threshold` | 1.0, 0, 50, 16, 1.0, 0.02, 0.5 | —, 1/nm, nm, —, —, —, — | resist recording; not `carpet` |
 
+### mode: ghost
+
+Heralded electron–photon ghost lithography: the ghost image of the `[mask]` design, the counting budget of the herald channel, and a Monte Carlo of the exposure beside its Poisson reference (grade in the mode table above). See [Ghost lithography](./processes/ghost-lithography.md).
+
+**A research projection, not an engineering prediction.** The pair correlations and ghost imaging were demonstrated in an electron microscope; no such writer exists, nothing has been written with heralded electrons, the `membrane` and `chip_probe` writers are assumed design points, and the gated writer is an extrapolation. Every run says so in its summary and in the `status` and `notes` of its JSON.
+
+The mode reads `[mask]` (required: the design at wafer scale, taken as the open fraction of each pixel) and `[grid]` (the simulation pixel is the writer's address pixel). The pair source, the herald chain and the column are `[deep]` keys, so `[source]` and `[optics]` are not read.
+
+<!-- huv-table: stack -->
+| Key | Default | Values |
+|---|---|---|
+| `preset` | `"membrane"` | the baseline writer. `membrane`: an assumed membrane writer (design points for the pair source, the herald chain and the column). `tu_wien_2026`: the published experiment read as a ghost imager (pair source as reported, efficiencies derived from its stated rates; it imaged a mask, it did not gate and wrote nothing). `chip_probe`: an assumed scanned probe fed by a photonic-chip pair source, which has no spatial correlation |
+| `architecture` | the preset's: `addressed` (`membrane`), `mask_bucket` (`tu_wien_2026`), `scanned_probe` (`chip_probe`) | how the pattern reaches the electrons. `addressed`: a position-resolving herald detector and a quota of gates per address pixel (counted dose, no mask). `mask_bucket`: an optical mask and a bucket detector in the photon arm (the dose stays Poisson in every pixel). `scanned_probe`: a probe that dwells until its quota has passed (counted dose) |
+
+Every other key replaces one number of the preset. The three preset columns hold the defaults; "—" is a key that preset rejects.
+
+<!-- huv-table: compact -->
+| Key | Units | `membrane` | `tu_wien_2026` | `chip_probe` | Validation and notes |
+|---|---|---|---|---|---|
+| `electron_energy_kev` | keV | 200 | 200 | 120 | > 0 |
+| `beam_current_pa` | pA | 1000 | 10 | 1000 | > 0; at the emitter |
+| `photon_wavelength_nm` | nm | 550 | 550 | 1550 | > 0 |
+| `pair_probability` | per electron | 7.1e-5 | 6.4e-7 | 0.025 | (0, 1]. What it counts differs: photons at the detector (`membrane`, an assumed scaling of the measured value), detected photons (`tu_wien_2026`, derived from the stated rates), generated photons (`chip_probe`) |
+| `collection_na` | — | 0.58 | 0.17 | — | (0, 1] |
+| `divergence_urad` | µrad | 0.2 | — | — | > 0; rms per axis; not together with `momentum_correlation_per_um` |
+| `illuminated_radius_um` | µm | 100 | 11.5 | — | > 0; radius R of the illuminated disc on the emitter |
+| `position_correlation_nm` | nm | 207.19, derived | 1164, the published upper bound | — | Δx₋ ≥ 1/(4π·NA/λ + Δk₊) |
+| `momentum_correlation_per_um` | rad/µm | 0.5011, derived | 0.487, the published upper bound | — | Δk₊ ≥ 1/R |
+| `collection_efficiency` | — | 1 | 1 | 0.5 | (0, 1]; photon optics, the pattern mask excluded |
+| `detector_efficiency` | — | 0.9 | 1 | 0.9 | (0, 1] |
+| `dark_count_rate_hz` | Hz | 100 | 130 | 100 | ≥ 0 |
+| `gate_window_ps` | ps | 100 | 50000 | 100 | > 0; gate rate × window must stay below 1 |
+| `timing_jitter_ps` | ps | 20 | 0 | 20 | ≥ 0; rms |
+| `blanker_leakage` | — | 1e-6 | 0 | 1e-6 | [0, 1]; share of the beam passing a closed gate |
+| `filter_leakage` | — | 4.8e-3 | 4.8e-3 | 0.0174501 | [0, 1]; fraction of the electrons WITHOUT a detected herald that reach the resist while the gate is open (the tail of the beam the energy filter passes, plus electrons that lost the photon energy without their photon being detected); 1 without a filter |
+| `electron_transmission` | — | 0.35 | 0.35 | 0.57 | (0, 1]; probability that the partner electron of a detected photon, inside its gate, reaches the resist |
+| `electron_demagnification` | — | 200 | 1 | — | > 0; not read by `scanned_probe` |
+| `photon_magnification` | — | 10 | 9.5 | — | > 0; read by `mask_bucket` only (the reported mask scale) |
+| `column_blur_nm` | nm | 1 | 0 | 2 | ≥ 0; rms; the probe radius with `scanned_probe` |
+
+| Key | Default | Units | Notes |
+|---|---|---|---|
+| `dose_uc_cm2` | 100 | µC/cm² | clear-field dose of primary electrons, 0.0624 electrons/nm² per µC/cm²; > 0, and at most 5e7 electrons per field. A counted dose (`addressed`, `scanned_probe`) also needs at least 0.5 gates per exposed pixel on average, counted in the least open exposed pixel (its open fraction × electrons per clear pixel / (q + a·(μ_a + ρ)); 18 for the example) and at most 1e11 gates per field, an error otherwise |
+| `resist_blur_nm` | 3 | nm | rms Gaussian blur of the deposited energy; must be at least one grid pixel (`resist_blur_nm` ≥ `[grid] pixel_nm`, the pixel the commensurate grid uses), an error otherwise |
+| `print_threshold` | 0.5 | fraction of the clear-field dose | (0, 1) |
+| `realizations` | 8 | — | independent Monte Carlo fields; ≥ 1 |
+| `seed` | 2026 | — | the run is reproducible |
+
+How the keys resolve:
+
+- **`membrane` sits at the scalar-Airy reference by construction.** `photon_wavelength_nm`, `collection_na`, `electron_energy_kev` and `divergence_urad` re-derive the two correlation widths, Δx₋ = 0.2185·λ/NA (the Gaussian with the Airy pattern's FWHM: a convention for aberration-free optics, not a limit, and optimistic for NA 0.58 over a 200 nm band) and Δk₊ = kₑ·divergence, unless `position_correlation_nm` or `momentum_correlation_per_um` gives the width itself. `divergence_urad` together with `momentum_correlation_per_um` is an error.
+- **`tu_wien_2026` stores measured widths** (the published upper bounds). A new NA, wavelength or energy does not replace them, and `divergence_urad` is rejected (set `momentum_correlation_per_um`).
+- **`chip_probe` has no spatial correlation.** The five correlation keys are rejected, and so is every architecture but `scanned_probe`: a source that only heralds cannot drive a ghost architecture.
+- **`scanned_probe` reads only `column_blur_nm` of the column**, as the probe's rms radius; `electron_demagnification` and `photon_magnification` are rejected. `photon_magnification` is read by `mask_bucket` alone.
+- **The uncertainty-relation floors are enforced** on every resolved source: Δx₋ ≥ 1/(4π·NA/λ + Δk₊) for the collected photons (λ/(4π·NA) when Δk₊ is negligible; 72.7 nm for `membrane`, 228.8 nm for `tu_wien_2026`) and Δk₊ ≥ 1/R for pairs born in a disc of radius R.
+- **Nothing else is re-derived.** `pair_probability` does not follow the NA, the photon band or the beam energy, and the `filter_leakage` of `chip_probe` (the zero-loss tail that the photonic-chip measurement implies — 4.6e-5 × 0.57 / 0.0011 = 2.38 % of the electrons in its loss window, less 1.42 % partners of undetected photons, leaves 0.96 % — plus the partners of photons that this chain generates but does not detect, 0.025·(1 − 0.5·0.9)·0.57: 0.0174501 in all) does not follow a new `pair_probability`, `collection_efficiency`, `detector_efficiency` or `electron_transmission`.
+- **Where the stray electrons land.** Under the broad beam of `addressed` and `mask_bucket` the electrons that are not heralded partners spread over the field as a uniform background (`background_ratio`), and only the partners are ordered by the quota. A clear pixel of a pattern with open fraction a receives the share a of those strays, so its Fano factor is 1 − q²/(q + a·(μ_a + ρ)) (`pixel_fano_factor`, printed beside the Fano factor of the gates), and the write time counts the q + a·(μ_a + ρ) electrons per gate that land on the exposed resist. An `addressed` field also waits for the slowest of its open pixels to meet its quota: its write times are multiplied by `quota_fill_time_factor` = E[max of M Gamma(N)]/N (N gates per clear pixel, M open pixels; 2.51 for the example), which the summary prints. A `scanned_probe` puts every electron of a gate on its address, so its image has no uniform background and the full Fano factor enters its noise ratio.
+
+Reading the result: the summary prints the Monte Carlo edge roughness of both exposures beside the closed forms for an isolated edge, and the measured beside the predicted noise-variance ratio. Both count primary electrons, as if each deposited the same energy, so the counted-versus-Poisson ratio and its dose equivalent are a best case: a random energy deposit per primary (squared coefficient of variation CV²) dilutes a ratio ℛ to (CV² + ℛ)/(CV² + 1) (`energy_deposition_noise_ratio` in Python; 0.95 instead of 0.72 for CV² = 5). Four things bound the comparison:
+
+- **The pixel.** The grid pixel is the writer's address pixel, and the resist blur must be at least one pixel: the electrons are binned per pixel, so a `resist_blur_nm` below `[grid] pixel_nm` is rejected with an error that names both keys. Above that limit the Monte Carlo still deposits the dose averaged over a pixel, so the plateau noise variance of the Poisson exposure is $\sigma_b^2 / (\sigma_b^2 + a_\mathrm{px}^2/6)$ of the continuum closed forms for a pixel $a_\mathrm{px}$ and a resist blur $\sigma_b$: 0.98 at 1 nm and 3 nm, 0.86 at equal sizes. A counted dose (`addressed`, `scanned_probe`) also needs an address blur of at least one pixel (1.44 nm for `membrane`, the 2 nm probe of `chip_probe`; `tu_wien_2026` as a `scanned_probe` has none until `column_blur_nm` is set): binning erases where a counted electron lands inside its pixel, so a finer blur is rejected at validation with an error that names the keys it comes from. At the limit the sampled counted noise ratio lies about 4–7 % from the closed form (the pixel-binned lattice is 5.1 % above it for a 3-pixel resist blur and 3.9 % below for a 1-pixel one, with lossless gates; 0.15 % for the example).
+- **The number of fields.** With the default 8 fields the noise ratio of [`examples/ghost.toml`](../examples/ghost.toml) scatters by ±16 % from seed to seed and its roughness by ±6 %; with the example's 128 fields by ±4.4 % and ±1.6 % (standard deviations over 40 seeds).
+- **The design.** Edges are found along x on the feature through the field centre, so the roughness needs lines along y that the address blur resolves; without them the run says so and the JSON holds `null`.
+- **The closed forms.** The predicted roughness is linearized for an isolated edge. In the Monte Carlo it is exceeded once the roughness approaches the blur (by 11 % for the example at 4 µC/cm²) or the features are only a few blurs wide (by 8–9 % for the example's 16 nm lines at a 6 nm resist blur); the predicted noise ratio holds in both cases (means over 20 seeds of 128 fields: measured / predicted = 1.01 ± 0.03 and 1.00 ± 0.07).
+
 ## `[optimize]`
 
 Selected by `method` (required). Key names follow the Python keyword arguments; grades are copied from the [capability matrix](capability-matrix.md#optimization-and-patterning) and the models are on [Research modules](./research-modules.md).
@@ -554,7 +621,8 @@ Every file in [`examples/`](https://github.com/sonoransun/highuvlith/tree/main/e
 | [`sim_synchrotron.toml`](../examples/sim_synchrotron.toml), [`sim_hhg.toml`](../examples/sim_hhg.toml), [`sim_xfel.toml`](../examples/sim_xfel.toml), [`sim_xfel_cw_sc.toml`](../examples/sim_xfel_cw_sc.toml), [`sim_xfel_erl.toml`](../examples/sim_xfel_erl.toml), [`sim_sxrl.toml`](../examples/sim_sxrl.toml) | `simulate` | coherent / derived-wavelength sources (`euv_projection` optics) |
 | [`sim_ics.toml`](../examples/sim_ics.toml), [`sim_ssmb.toml`](../examples/sim_ssmb.toml), [`sim_smith_purcell.toml`](../examples/sim_smith_purcell.toml), [`sim_entangled.toml`](../examples/sim_entangled.toml) | `simulate` | 🧪 sources |
 | [`liga.toml`](../examples/liga.toml), [`sim_xray_tube.toml`](../examples/sim_xray_tube.toml), [`sim_betatron.toml`](../examples/sim_betatron.toml) | `deep` | LIGA with bending magnet / tube / betatron spectra |
-| [`grayscale.toml`](../examples/grayscale.toml), [`interference.toml`](../examples/interference.toml), [`volumetric.toml`](../examples/volumetric.toml), [`talbot.toml`](../examples/talbot.toml) | `deep` | the other deep modes |
+| [`grayscale.toml`](../examples/grayscale.toml), [`interference.toml`](../examples/interference.toml), [`volumetric.toml`](../examples/volumetric.toml), [`talbot.toml`](../examples/talbot.toml) | `deep` | the other deep-layer modes |
+| [`ghost.toml`](../examples/ghost.toml) | `deep` | 🧪 heralded ghost lithography: counted against Poisson exposure for an assumed membrane writer |
 | [`optimize_ilt.toml`](../examples/optimize_ilt.toml), [`optimize_opc.toml`](../examples/optimize_opc.toml), [`optimize_sraf.toml`](../examples/optimize_sraf.toml), [`optimize_sadp.toml`](../examples/optimize_sadp.toml) | `optimize` | ILT, fragment OPC, SRAF, SADP |
 
 Any `simulate` config also works with `sweep` and `throughput`. For the commands and output formats see the [CLI reference](./cli.md).

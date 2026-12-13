@@ -51,16 +51,16 @@ Each boundary below is stated once, on the page that owns it; this table only sa
 | Two polychromatic paths | `compute_multiwavelength` rebuilds the kernels at every spectral sample (exact); `compute_polychromatic` reuses the centre-λ kernels and only shifts focus (Δλ/λ ≪ 1) | [Pipeline — spectral imaging](pipeline.md#spectral-imaging) |
 | The simulation field is periodic | Periodic masks must be commensurate with the field (`GridConfig::commensurate`, `Mask::commensurate_grid`); Python warns, the CLI adjusts the pixel | [Masks](masks.md) |
 | Memory guard, not a sample-count cap | `LithographyError::PupilSamplingTooDense` fires when the factor matrix `A` would exceed 1 GiB of complex entries | [Pipeline — SOCS](pipeline.md#socs-eigendecomposition) |
-| Off-projection processes bypass the engine where the physics does | [deep_xray.rs](../crates/highuvlith-core/src/deep_xray.rs) (LIGA) is 1:1 shadow printing with scalar Fresnel diffraction; [talbot.rs](../crates/highuvlith-core/src/talbot.rs) propagates grating orders in free space; [interference.rs](../crates/highuvlith-core/src/interference.rs) superposes explicit plane waves | [Processes](processes/index.md) |
+| Off-projection processes bypass the engine where the physics does | [deep_xray.rs](../crates/highuvlith-core/src/deep_xray.rs) (LIGA) is 1:1 shadow printing with scalar Fresnel diffraction; [talbot.rs](../crates/highuvlith-core/src/talbot.rs) propagates grating orders in free space; [interference.rs](../crates/highuvlith-core/src/interference.rs) superposes explicit plane waves; [ghost.rs](../crates/highuvlith-core/src/ghost.rs) (theoretical) forms an incoherent ghost image of the mask and counts electrons, with no pupil, no TCC and no hand-off to the bake or development tiers | [Processes](processes/index.md) |
 | Python boundary | Every compute call releases the GIL; large result arrays are zero-copy read-only NumPy views (`.copy()` to write), small accessors are copies | [Python API](python-api.md) |
 
 ## Workspace crates
 
 | Crate | Role | Key contents |
 |-------|------|--------------|
-| [`highuvlith-core`](../crates/highuvlith-core) | Physics engine | Hopkins imaging with a factorized TCC (scalar or vector, relative or absolute intensity), 14 source families plus a throughput model, 4 optical systems, exact thin-mask spectra, thin-film TMM, Dill/Mack and CAR resist models, volumetric exposure with fast-marching and level-set development, LIGA, grayscale, interference, Talbot, OPC/SRAF/ILT/multiple patterning, research modules, materials data (Henke/CXRO, NIST) |
-| [`highuvlith-py`](../crates/highuvlith-py) | PyO3 bindings | The `highuvlith._native` extension module (config classes, `SimulationEngine`, `BatchSimulator`, result classes, deep-layer, X-ray, vector and optimization functions); the Python package lives in [`python/highuvlith/`](../python/highuvlith) |
-| [`highuvlith-cli`](../crates/highuvlith-cli) | clap CLI | `simulate` (one dose/focus condition), `sweep` (dose/focus process window), `deep` (`[deep] mode` = `liga`, `grayscale`, `interference`, `volumetric`, `talbot`), `materials` (optical-constant queries), all driven by TOML files ([configuration.md](configuration.md), [cli.md](cli.md)) |
+| [`highuvlith-core`](../crates/highuvlith-core) | Physics engine | Hopkins imaging with a factorized TCC (scalar or vector, relative or absolute intensity), 14 source families plus a throughput model, 4 optical systems, exact thin-mask spectra, thin-film TMM, Dill/Mack and CAR resist models, volumetric exposure with fast-marching and level-set development, LIGA, grayscale, interference, Talbot, heralded ghost lithography (theoretical), OPC/SRAF/ILT/multiple patterning, research modules, materials data (Henke/CXRO, NIST) |
+| [`highuvlith-py`](../crates/highuvlith-py) | PyO3 bindings | The `highuvlith._native` extension module (config classes, `SimulationEngine`, `BatchSimulator`, result classes, deep-layer, heralded-ghost, X-ray, vector and optimization functions); the Python package lives in [`python/highuvlith/`](../python/highuvlith) |
+| [`highuvlith-cli`](../crates/highuvlith-cli) | clap CLI | `simulate` (one dose/focus condition), `sweep` (dose/focus process window), `deep` (`[deep] mode` = `liga`, `grayscale`, `interference`, `volumetric`, `talbot`, `ghost`), `optimize` (ILT, OPC, SRAF, SADP / SAQP) and `throughput` (dose-limited wafers per hour), all driven by TOML files, plus the `sources` and `materials` queries ([configuration.md](configuration.md), [cli.md](cli.md)) |
 | [`highuvlith-gui`](../crates/highuvlith-gui) | egui desktop app | All 14 source families with badges and derived quantities, optics and imaging settings, a dose-aware process window, a volume viewer (z-slice and x–z sections of volumetric resist, LIGA dose and Talbot carpets) and PNG export, computed on a background thread; its automatic optics are refractive at 110 nm and above and EUV projection optics below ([gui.md](gui.md)) |
 
 Cargo features of the core: `parallel` (Rayon, default) and `image-export` (PNG/TIFF via `image`, default). `cargo test -p highuvlith-core --no-default-features` builds and runs the serial, export-free configuration (CI runs it).
@@ -133,6 +133,8 @@ highuvlith/
         grayscale.rs               #   contrast-curve 2.5D height maps, mask synthesis
         interference.rs            #   multi-beam interference lattices, two-photon voxels
         talbot.rs                  #   Talbot / DTL / ATL self-imaging, two-grating EUV-IL
+        ghost.rs                   #   heralded electron–photon ghost lithography: witness,
+                                   #   ghost image, counted dose (theoretical; bypasses the engine)
         stochastic.rs              #   Poisson shot noise, Gamma dose jitter, LER/LWR Monte Carlo
         opc.rs                     #   rule, uniform model-based and fragment model-based OPC;
                                    #   exact-imaging helpers shared with ILT / SRAF
@@ -186,6 +188,8 @@ highuvlith/
       py_xray.rs                   #   liga_edge_profile, MultilayerMirror, xray_optical_constants
       py_vector.rs                 #   VectorSettings + pupil-level vector helpers
       py_optim.rs                  #   ILT, fragment OPC, SRAF, SADP / SAQP
+      py_ghost.rs                  #   heralded ghost lithography: PairSource, HeraldChannel,
+                                   #   GhostOptics, HeraldedWriter, witness and exposure
       py_mnsl.rs                   #   MNSL classes
     highuvlith-cli/src/
       main.rs                      #   clap: simulate / sweep / deep / optimize / throughput / sources / materials
@@ -196,7 +200,8 @@ highuvlith/
                                    # interactive.py, _validation.py, _native.pyi (type stubs)
   tests/python/                    # pytest suite incl. test_stub_drift.py
   examples/                        # sim_*.toml per source family, liga / volumetric /
-                                   # grayscale / interference / talbot.toml, notebooks/, scripts
+                                   # grayscale / interference / talbot / ghost.toml,
+                                   # notebooks/, scripts
   docs/                            # technical pages ("Simulator" section of the site),
                                    # narrative sections (history/, nodes/, future/),
                                    # playground/, and site plumbing (hooks/, includes/,

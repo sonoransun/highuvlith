@@ -34,7 +34,7 @@ description: "Nanoimprint, directed self-assembly, electron beams, area-selectiv
 | Two-photon polymerization (2PP) | **In production** (commercial micro-3D printers) | ✅ [two-photon kinetics and voxel writer](../processes/interference-volumetric.md) (🔶 absorption, kinetics) |
 | Tomographic and xolographic volumetric printing | **Demonstrated** | not modelled |
 
-Rung words follow the [readiness ladder](index.md#readiness-ladder); chips are the simulator's grades from the [capability matrix](../capability-matrix.md). "Not modelled" means there is no code for it.
+Rung words follow the [readiness ladder](index.md#readiness-ladder); chips are the simulator's grades from the [capability matrix](../capability-matrix.md). "Not modelled" means there is no code for it. One electron-beam idea is rated on the [quantum page](quantum-and-exotic.md#readiness-at-a-glance) instead of here: heralded (counted) electron-beam writing, which exists as a model analysis and not as a machine.
 
 <details markdown="1">
 <summary>Why these rungs</summary>
@@ -273,6 +273,17 @@ assets but said it would not continue the technology [8].
 ([research modules](../research-modules.md)) produce the kind of corrected, increasingly
 curvilinear shapes that pushed the industry to multi-beam writers. How a writer renders those
 shapes is outside the model.
+
+One electron-beam question is modelled, and it is not about any of these tools. The
+[heralded ghost lithography](../processes/ghost-lithography.md) module (`ghost.rs`, 🧪) asks
+what a writer would deliver if a detected photon announced each electron and a gate admitted
+only the announced ones: a dose that can be counted instead of left to Poisson statistics, at
+less than a hundredth, down to about a hundred-thousandth, of the beam current for its
+assumed design points, and about one part in 38,000 down to about one part in 4.5 million with the
+pair sources as published. That makes the $t = DA/I$ arithmetic above worse, not better. No such writer exists,
+and the module models no electron column, no scattering and no proximity effect. The
+experiments it starts from, their sources and the numbers are under
+[Heralded electrons and ghost images](quantum-and-exotic.md#heralded-electrons-and-ghost-images).
 
 ## Area-selective deposition: patterning by surface chemistry
 
@@ -623,10 +634,13 @@ changes with wavelength.
   objects in tens of seconds. These are precision and 3D technologies, not wafer-throughput
   technologies.
 - highuvlith models the interference and Talbot families, two-photon kinetics and an
-  analytic DSA, each graded in the table above. Nanoimprint, e-beam writing, ASD, STM lithography and
-  tomographic printing are not modeled.
+  analytic DSA, each graded in the table above. Nanoimprint, e-beam writers, ASD, STM lithography and
+  tomographic printing are not modeled. Its one electron-beam model,
+  [heralded ghost lithography](../processes/ghost-lithography.md), is a theoretical projection of
+  a photon-gated writer that does not exist; it is rated on the
+  [quantum page](quantum-and-exotic.md#heralded-electrons-and-ghost-images).
 
-**Where next:** ← [The stochastic frontier](stochastic-frontier.md) · [Quantum and exotic](quantum-and-exotic.md) → · Related: [interference & two-photon](../processes/interference-volumetric.md) · [Talbot & EUV interference](../processes/talbot.md) · [research modules](../research-modules.md) · [capability matrix](../capability-matrix.md)
+**Where next:** ← [The stochastic frontier](stochastic-frontier.md) · [Quantum and exotic](quantum-and-exotic.md) → · Related: [interference & two-photon](../processes/interference-volumetric.md) · [Talbot & EUV interference](../processes/talbot.md) · [heralded ghost lithography](../processes/ghost-lithography.md) · [research modules](../research-modules.md) · [capability matrix](../capability-matrix.md)
 
 ## References and further reading
 

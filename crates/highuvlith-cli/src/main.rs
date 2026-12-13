@@ -5,7 +5,8 @@
 //! - `simulate` — aerial image, contrast and printed CD for one dose/focus;
 //! - `sweep` — dose × focus process window (Bossung curves, ED window);
 //! - `deep` — deep-layer 3D / high-aspect-ratio process modes (LIGA,
-//!   grayscale, interference, volumetric, Talbot);
+//!   grayscale, interference, volumetric, Talbot) and the theoretical
+//!   heralded ghost-lithography projection;
 //! - `optimize` — mask optimization (ILT, fragment OPC, SRAF insertion) and
 //!   spacer-patterning (SADP / SAQP) geometry;
 //! - `throughput` — dose-limited wafers per hour for a configured source;
@@ -94,14 +95,20 @@ enum Commands {
     },
 
     /// Deep-layer 3D / high-aspect-ratio process modes (LIGA, grayscale,
-    /// interference, volumetric, Talbot). Mode is selected by `[deep] mode`.
+    /// interference, volumetric, Talbot) and theoretical ghost lithography.
+    /// Mode is selected by `[deep] mode`.
     ///
     /// Modes: `liga` (X-ray depth dose and developed depth, optional absolute
     /// exposure time), `grayscale` (height map from a transmittance mask),
     /// `interference` (two-beam volumetric PAC), `volumetric` (3D resist
     /// exposure, PEB and threshold / FMM / level-set development), `talbot`
-    /// (Talbot carpet, DTL / ATL images, two-grating EUV interference). Each
-    /// mode reads only the tables it needs and notes the others as ignored.
+    /// (Talbot carpet, DTL / ATL images, two-grating EUV interference),
+    /// `ghost` (heralded electron-photon ghost lithography, a theoretical
+    /// projection — no such writer exists: ghost image, counting budget and
+    /// counted-versus-Poisson exposure for the presets membrane,
+    /// tu_wien_2026, chip_probe and the architectures addressed, mask_bucket,
+    /// scanned_probe). Each mode reads only the tables it needs and notes the
+    /// others as ignored.
     Deep {
         /// Path to TOML configuration file
         #[arg(short, long)]
@@ -298,6 +305,14 @@ mod tests {
                 "deep help misses mode {m}"
             );
         }
+        for tag in commands::deep::GHOST_PRESETS
+            .iter()
+            .chain(commands::deep::GHOST_ARCHITECTURES)
+        {
+            assert!(deep.contains(tag), "deep help misses ghost tag {tag}");
+        }
+        // The ghost mode is never listed without its grade.
+        assert!(deep.contains("theoretical") && deep.contains("no such writer exists"));
         let optimize = long_help(Some("optimize"));
         for m in commands::optimize::OPTIMIZE_METHODS {
             assert!(
