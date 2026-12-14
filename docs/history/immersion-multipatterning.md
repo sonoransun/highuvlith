@@ -116,6 +116,31 @@ water preset: NA 1.35 with *n* = 1.437, close to the measured index of water at 
 | The scalar engine above NA ≈ 0.8 | Hopkins imaging without polarization | ✅ Implemented | [pipeline](../pipeline.md) |
 | Bubbles, stains, stage routing | not modelled | — | [architecture](../architecture.md) |
 
+At NA 0.93 a 90 nm pitch is below the single-exposure limit (k₁ = 0.22): no first order
+reaches the pupil. Water immersion at NA 1.35 raises k₁ to 0.31 and the grating prints.
+
+<!-- verify-example -->
+```python
+import highuvlith as huv
+
+source = huv.SourceConfig.arf_laser(sigma=0.9)
+mask = huv.MaskConfig.line_space(cd_nm=45.0, pitch_nm=90.0)
+grid = huv.GridConfig(size=128, pixel_nm=1.40625)  # 180 nm field = 2 periods
+for label, optics in (
+    ("dry, NA 0.93", huv.OpticsConfig(numerical_aperture=0.93)),
+    ("water, NA 1.35", huv.OpticsConfig.immersion_193i()),  # n = 1.437
+):
+    engine = huv.SimulationEngine(source, optics, mask, grid=grid)
+    print(f"{label}: contrast {engine.compute_aerial_image(focus_nm=0.0).image_contrast():.3f}")
+```
+
+???+ success "Output"
+
+    ```text
+    dry, NA 0.93: contrast 0.000
+    water, NA 1.35: contrast 0.200
+    ```
+
 ## Multiple patterning: beyond k₁ = 0.25, 2007–2018
 
 Immersion stopped at NA 1.35, and a single exposure cannot print dense lines below
@@ -229,7 +254,7 @@ mask was designed by simulation:
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](../assets/images/sim/optim-ilt-contacts-light.png#gh-light-mode-only)
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](../assets/images/sim/optim-ilt-contacts-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Inverse lithography of a contact array.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost with the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization penalty switched on after iteration 20 (converged at 35). Bottom right: on 90 nm contacts the legacy local proxy stops after a few iterations while the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
+<figcaption><strong>ILT grows serifs; the exact adjoint keeps descending where the proxy stalls.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost, the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization after iteration 20 (converged at 35). Bottom right, 90 nm contacts: the legacy local proxy stops after a few iterations; the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
 </figure>
 
 **What highuvlith models here: rule-based and model-based OPC and inverse lithography with

@@ -4,9 +4,9 @@ description: "One pupil contract, four optics: refractive dry and immersion lens
 
 # Optical systems
 
-**Status:** ✅ Implemented — four `OpticalSystem` implementations behind one trait: refractive dry and immersion, Schwarzschild and zone plate ✅, EUV scanner projection optics 🔶 (isotropic pupil, assumed obscuration); scalar pupils with the exact defocus phase in the image medium · [matrix](capability-matrix.md#optical-systems)
+**Status:** ✅ Implemented (🔶 EUV projection optics) — every optic is one scalar pupil with the exact defocus phase in the image medium; the EUV scanner pupil is an isotropic stand-in with an assumed obscuration · [matrix](capability-matrix.md#optical-systems)
 
-<p class="huv-lead">The aerial-image engine never sees a lens, mirror or zone plate — it sees a complex pupil function P(fx, fy; z, λ) whose magnitude is transmission and whose phase is aberration plus defocus. This page is for anyone choosing an optic or reading a pupil map: it states the trait every optic implements, the exact defocus phase they share, and what each of the four implementations gets right and leaves out. Polarization is not here: vector effects are applied by the imaging engine through the vector pupil on the vector-imaging page.</p>
+<p class="huv-lead">The engine sees only a complex pupil: transmission in its magnitude, aberration and defocus in its phase. Which optic for which job: a refractive lens above 110 nm, with water immersion at 193 nm, and EUV projection optics for 13.5 nm scanners. Use the Schwarzschild objective for EUV, BEUV and soft-X-ray micro-exposure tools, the zone plate only with narrow-band sources.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,7 +15,7 @@ description: "One pupil contract, four optics: refractive dry and immersion lens
 ![Two ray cones converging on a wafer: in air the marginal ray of NA 0.93 leaves the pupil rim at 68.4 degrees, in water (n 1.437) a 70-degree cone carries NA 1.35; rho runs along the exit pupil, a dashed plane marks a defocus z, and an inset plots the defocus phase against rho.](assets/images/diagrams/optics-pupil-cone-light.svg#gh-light-mode-only)
 ![Two ray cones converging on a wafer: in air the marginal ray of NA 0.93 leaves the pupil rim at 68.4 degrees, in water (n 1.437) a 70-degree cone carries NA 1.35; rho runs along the exit pupil, a dashed plane marks a defocus z, and an inset plots the defocus phase against rho.](assets/images/diagrams/optics-pupil-cone-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> The numerical aperture is n·sin θ of the marginal ray, so air caps it below 1 while water (n = 1.437) carries NA 1.35 at a 70° half-angle; the pupil coordinate ρ = n·sin θ/NA puts that ray on the rim, and a defocus z adds the exact phase Φ_z(ρ) = (2πn/λ)·z·(1 − √(1 − (NAρ/n)²)) across the pupil, steepest at the rim. <em>Schematic, not to scale.</em></figcaption>
+<figcaption><strong>Water lets the cone carry an NA that air cannot.</strong> The numerical aperture is n·sin θ of the marginal ray, so air caps it below 1 while water (n = 1.437) carries NA 1.35 at a 70° half-angle; the pupil coordinate ρ = n·sin θ/NA puts that ray on the rim, and a defocus z adds the exact phase Φ_z(ρ) = (2πn/λ)·z·(1 − √(1 − (NAρ/n)²)) across the pupil, steepest at the rim. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <figure markdown="span">
@@ -23,7 +23,7 @@ description: "One pupil contract, four optics: refractive dry and immersion lens
 ![Amplitude and phase maps of five pupils at one Rayleigh unit of defocus: a refractive NA 0.75 lens with Z9 spherical, the High-NA EUV ring with its assumed 0.2 NA obscuration, a Schwarzschild annulus, a uniform zone-plate pupil and an EUV pupil shaded by an assumed multilayer angle map.](assets/images/sim/optics-four-pupils-light.png#gh-light-mode-only)
 ![Amplitude and phase maps of five pupils at one Rayleigh unit of defocus: a refractive NA 0.75 lens with Z9 spherical, the High-NA EUV ring with its assumed 0.2 NA obscuration, a Schwarzschild annulus, a uniform zone-plate pupil and an EUV pupil shaded by an assumed multilayer angle map.](assets/images/sim/optics-four-pupils-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>In the engine: four pupils at one Rayleigh unit of defocus.</strong> Amplitude above, phase below, each at z = λ/NA²: a refractive NA 0.75 lens with 0.05 λ of Fringe Z9 spherical, the High-NA EUV preset with its assumed 0.2·NA obscuration, a Schwarzschild objective and a first-order zone plate; the fifth column adds the opt-in Mo/Si multilayer pupil under an assumed six-mirror angle map. <em>Model: refractive projection optics (dry) ✅ · Zernike aberrations ✅ · EUV scanner projection optics (NA 0.33 / High-NA 0.55) 🔶 (obscuration assumed) · Schwarzschild reflective objective ✅ · Fresnel zone plate ✅ · EUV/BEUV multilayer pupil (opt-in) 🔶 (user-assumed angle map).</em></figcaption>
+<figcaption><strong>Five pupils at one Rayleigh unit of defocus: obscurations in amplitude, defocus in phase.</strong> At z = λ/NA²: refractive NA 0.75 with 0.05 λ of Fringe Z9 spherical, High-NA EUV (assumed 0.2·NA obscuration), Schwarzschild, a first-order zone plate and the opt-in Mo/Si multilayer pupil (assumed six-mirror angle map). <em>Model: refractive projection optics (dry) ✅ · Zernike aberrations ✅ · EUV scanner projection optics (NA 0.33 / High-NA 0.55) 🔶 (obscuration assumed) · Schwarzschild reflective objective ✅ · Fresnel zone plate ✅ · EUV/BEUV multilayer pupil (opt-in) 🔶 (user-assumed angle map).</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -41,32 +41,6 @@ description: "One pupil contract, four optics: refractive dry and immersion lens
 
 </div>
 
-## The trait contract
-
-```rust
-pub trait OpticalSystem: Send + Sync {
-    fn pupil_function(&self, fx_norm: f64, fy_norm: f64,
-                      defocus_nm: f64, wavelength_nm: f64) -> Complex64;
-    fn na(&self) -> f64;
-    fn reduction(&self) -> f64;
-    fn flare_fraction(&self) -> f64;
-    fn clone_box(&self) -> Box<dyn OpticalSystem>;                           // engine keeps a copy
-    fn chromatic_defocus(&self, delta_wavelength_pm: f64) -> f64 { 0.0 }  // default achromatic
-    fn cutoff_frequency(&self, wavelength_nm: f64) -> f64 { self.na() / wavelength_nm }
-    fn immersion_index(&self) -> f64 { 1.0 }                               // image-space medium
-    fn rayleigh_resolution(&self, wavelength_nm: f64) -> f64 { 0.61 * wavelength_nm / self.na() }
-}
-```
-
-Conventions the imaging engine relies on:
-
-- `(fx, fy)` are normalized to `cutoff_frequency(λ)` at the wavelength being imaged; every implementation returns zero for $\rho > 1$.
-- `pupil_function(…, z, λ)` is the pupil **at wavelength λ with the image plane `z` away from best focus at λ**. It must not contain a chromatic focus shift: the engine adds `chromatic_defocus(Δλ_pm)` (relative to the source center wavelength) explicitly in `compute_multiwavelength` and `compute_polychromatic`, so nothing is counted twice.
-- `clone_box` lets `AerialImageEngine` own the optics; it re-evaluates the pupil whenever it builds kernels for a new focus plane or wavelength. `Box<dyn OpticalSystem>` implements `Clone` through it.
-- `immersion_index()` is the refractive index of the image-space medium (1 dry/vacuum). The defocus phase is evaluated in it, the engine requires `na() < immersion_index()`, and vector imaging requires `VectorSettings::image_index` to equal it (inherited when left at 1.0) — one image-space medium for the defocus phase and the vector fields.
-- `reduction()` enters only the vector radiometric (obliquity) factor: the engine copies it into `VectorSettings::reduction`. Mask coordinates are wafer-scale everywhere.
-- **Pupil magnitude sets absolute radiometry only.** Images are reported as relative intensity by default — divided by the clear-field intensity $I_{\text{clear}} = \sum_s w_s |P(s)|^2$ of the same illumination, optics and focus — so a clear mask images to 1 for every optic here (zone-plate efficiency, mirror reflectivity, obscuration and apodization included). The absolute value is `AerialImageEngine::clear_field_intensity(z)`; `ImageNormalization::Absolute` skips the division (see the [pipeline](pipeline.md#image-normalization-relative-intensity)).
-
 ## Defocus phase
 
 All implementations use the shared helpers `optics::defocus_phase_in_medium` / `optics::defocus_phase` (the latter is the `n = 1` case): the exact phase that the plane-wave order at $n \sin\theta = \mathrm{NA} \rho$ accumulates over a focus displacement $z$ in an image-space medium of index $n$, relative to the axial wave (angular-spectrum propagation; $\lambda$ is the vacuum wavelength):
@@ -83,7 +57,7 @@ evaluated as $(2\pi n/\lambda) z \sin^2\theta/(1+\cos\theta)$ to avoid cancellat
 ![Defocus phase across the pupil at 100 nm defocus and 193.368 nm for NA 0.1 and 0.8 in air and NA 1.35 in water, exact against paraxial, 1.83 rad in air falling to 1.03 rad in water at pupil position 0.9; a second panel shows the paraxial rim error rising from 0.25 % at NA 0.1 to 20 % at NA 0.8.](assets/images/sim/optics-defocus-phase-light.png#gh-light-mode-only)
 ![Defocus phase across the pupil at 100 nm defocus and 193.368 nm for NA 0.1 and 0.8 in air and NA 1.35 in water, exact against paraxial, 1.83 rad in air falling to 1.03 rad in water at pupil position 0.9; a second panel shows the paraxial rim error rising from 0.25 % at NA 0.1 to 20 % at NA 0.8.](assets/images/sim/optics-defocus-phase-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The exact defocus phase and its paraxial limit.</strong> Φ<sub>z</sub>(ρ) at z = 100 nm and 193.368 nm for NA 0.1 and 0.8 in air and NA 1.35 in water: the paraxial πzNA²ρ²/(nλ) is 0.25 % low at the rim for NA 0.1 and 20 % low at NA 0.8, and in water at the same pupil position NA·ρ = 0.9 the phase is smaller (1.83 → 1.03 rad) — immersion buys depth of focus. The curves agree with <code>OpticsConfig.pupil_map</code> to 1e-6 rad. <em>Model: defocus / through-focus imaging ✅ · immersion lithography (193i) ✅.</em></figcaption>
+<figcaption><strong>The paraxial defocus phase falls short at high NA.</strong> Φ<sub>z</sub>(ρ) at z = 100 nm and 193.368 nm for NA 0.1 and 0.8 in air and NA 1.35 in water: the paraxial πzNA²ρ²/(nλ) is 0.25 % low at the rim for NA 0.1 and 20 % low at NA 0.8; at NA·ρ = 0.9 water lowers the phase (1.83 → 1.03 rad), so immersion buys depth of focus. The curves match <code>OpticsConfig.pupil_map</code> to 1e-6 rad. <em>Model: defocus / through-focus imaging ✅ · immersion lithography (193i) ✅.</em></figcaption>
 </figure>
 
 The pupil is
@@ -114,7 +88,7 @@ Immersion lithography ✅ fills the gap between the last lens element and the wa
 ![Contrast versus pitch at 193 nm: dry NA 0.93 stops imaging near 109 nm pitch, water immersion at NA 1.35 keeps imaging down to about 75 nm; vector imaging shows unpolarized light losing contrast and TE polarization keeping it.](assets/images/sim/imaging-immersion-193i-light.png#gh-light-mode-only)
 ![Contrast versus pitch at 193 nm: dry NA 0.93 stops imaging near 109 nm pitch, water immersion at NA 1.35 keeps imaging down to about 75 nm; vector imaging shows unpolarized light losing contrast and TE polarization keeping it.](assets/images/sim/imaging-immersion-193i-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Water immersion: NA 1.35 prints pitches that dry NA 0.93 cannot.</strong> Simulated contrast of 1:1 lines versus pitch for ArF (193.368 nm, conventional σ 0.9, no flare): dry optics at NA 0.93 against water immersion at NA 1.35 (n = 1.437, <code>OpticsConfig.immersion</code>). The scalar curves show the NA gain; the vector curves show why 193i needs polarization control — unpolarized light loses much of the gain, TE (y-) polarized light keeps it. <em>Model: immersion lithography (193i) ✅ · Hopkins imaging (factorized TCC/SOCS) ✅ · vector (polarized) high-NA imaging ✅; thin mask, no water absorption or in-resist focus.</em></figcaption>
+<figcaption><strong>Water immersion: NA 1.35 prints pitches that dry NA 0.93 cannot.</strong> Contrast of 1:1 lines versus pitch for ArF (193.368 nm, conventional σ 0.9, no flare), dry against water at n = 1.437 (<code>OpticsConfig.immersion</code>). The scalar curves show the NA gain; the vector curves show why 193i needs polarization control: unpolarized light loses much of it, TE (y-) polarized light keeps it. <em>Model: immersion lithography (193i) ✅ · Hopkins imaging (factorized TCC/SOCS) ✅ · vector (polarized) high-NA imaging ✅; thin mask, no water absorption or in-resist focus.</em></figcaption>
 </figure>
 
 ## EUV scanner projection optics
@@ -142,7 +116,7 @@ The [High-NA chapter](future/high-na-and-hyper-na.md) puts this pupil beside the
 \mathrm{NA} = \frac{\lambda}{2\,\Delta r_N}, \qquad f = \frac{r_N^2}{N \lambda}, \qquad \frac{\Delta f}{f} = \frac{\Delta\lambda}{\lambda}
 ```
 
-The last relation is the zone plate's defining weakness: it is **strongly chromatic** (`chromatic_defocus_per_pm` = f·10⁻³/λ per pm), which is why zone-plate systems demand narrow-band or monochromatized sources. Because the outermost zone diffracts at $\sin\theta = \lambda/(2\Delta r_N)$, the transmitted spatial-frequency cutoff $1/(2\Delta r_N)$ does **not** depend on wavelength: `cutoff_frequency` and `rayleigh_resolution` (= 1.22 Δr_N) are overridden accordingly, and the defocus phase uses the NA at the imaging wavelength, $\mathrm{NA}(\lambda) = \lambda/(2\Delta r_N)$ (`na()` reports the design-wavelength value). Following the trait convention, the pupil carries **no** chromatic phase: defocus is measured from best focus at the imaging wavelength, and the in-band focal shift relative to the source center wavelength comes from `chromatic_defocus` in the spectral imaging paths. The static focal shift of operating a zone plate away from its design wavelength is therefore treated as refocused, not simulated.
+The last relation is the zone plate's defining weakness: it is **strongly chromatic** (`chromatic_defocus_per_pm` = f·10⁻³/λ per pm), which is why zone-plate systems demand narrow-band or monochromatized sources. Because the outermost zone diffracts at $\sin\theta = \lambda/(2\Delta r_N)$, the transmitted spatial-frequency cutoff $1/(2\Delta r_N)$ does **not** depend on wavelength: `cutoff_frequency` and `rayleigh_resolution` (= 1.22 Δr_N) are overridden accordingly, and the defocus phase uses the NA at the imaging wavelength, $\mathrm{NA}(\lambda) = \lambda/(2\Delta r_N)$ (`na()` reports the design-wavelength value). Following the trait convention ([the trait contract](#the-trait-contract)), the pupil carries **no** chromatic phase: defocus is measured from best focus at the imaging wavelength, and the in-band focal shift relative to the source center wavelength comes from `chromatic_defocus` in the spectral imaging paths. The static focal shift of operating a zone plate away from its design wavelength is therefore treated as refocused, not simulated.
 
 - First-order diffraction efficiency depends on the zone profile — `ZonePlateEfficiency::Binary` (1/π² ≈ 10.1%), `Phase` (4/π² ≈ 40.5% for a π-shift), `Blazed { efficiency }` (up to ~100% theoretical) — applied as a uniform pupil amplitude `sqrt(efficiency)` (absolute clear-field intensity η; relative images are normalized to 1). The fourth column of the pupil gallery is this uniform pupil.
 - An optional central stop blocks ρ < `central_stop_fraction` (zero-order suppression); `flare_fraction()` is a two-value heuristic: 5% with a stop, 15% without (zero-order leakage).
@@ -179,6 +153,34 @@ $|M|^2$ is the unpolarized intensity transmission of the mirror train along that
 **With the default clear-field normalization the overall reflectance level cancels**: a uniform angle map (same angle everywhere) leaves relative images unchanged and only rescales `clear_field_intensity` (by $|r|^4$ for two mirrors) — test `uniform_multilayer_reflectance_is_only_a_dose_change`. The angle *dependence* shows up in the image as pupil apodization and phase, not as a dose change: with 0° at the pupil centre rising to 15° at the rim on two Mo/Si mirrors, a 60 nm grating at 13.5 nm / NA 0.33 loses in-focus contrast (rim darkened, reflection phase acting as an aberration) and its best focus moves (contrast higher at z = +60 nm than at z = 0) — test `angle_dependent_multilayer_apodizes_and_shifts_focus`.
 
 **Why this is 🔶:** the angle maps are **user assumptions** (first/second-order models; real maps come from ray-tracing the actual design, which the repo does not contain); all mirrors share one coating and one s/p basis per ray (coaxial); the scalar polarization average above is applied even in vector mode (polarization-resolved $r_s \ne r_p$ on the TE/TM field components is not modeled); `mirror_reflectivity` (Schwarzschild) is ignored while a multilayer is attached, `transmission` (EUV projection) multiplies it. Python: `OpticsConfig.schwarzschild(...).with_multilayer_pupil([(center_deg, tilt_deg, azimuth_deg, radial_deg), ...], coating="mo_si", periods=40, period_nm=6.9, gamma=0.4)` (also for `euv_projection` optics). CLI: the `[optics.multilayer_pupil]` table with the same parameters ([configuration](configuration.md#optics)).
+
+## The trait contract
+
+The optics above are interchangeable because each implements one trait, and the imaging engine reaches them only through it.
+
+```rust
+pub trait OpticalSystem: Send + Sync {
+    fn pupil_function(&self, fx_norm: f64, fy_norm: f64,
+                      defocus_nm: f64, wavelength_nm: f64) -> Complex64;
+    fn na(&self) -> f64;
+    fn reduction(&self) -> f64;
+    fn flare_fraction(&self) -> f64;
+    fn clone_box(&self) -> Box<dyn OpticalSystem>;                           // engine keeps a copy
+    fn chromatic_defocus(&self, delta_wavelength_pm: f64) -> f64 { 0.0 }  // default achromatic
+    fn cutoff_frequency(&self, wavelength_nm: f64) -> f64 { self.na() / wavelength_nm }
+    fn immersion_index(&self) -> f64 { 1.0 }                               // image-space medium
+    fn rayleigh_resolution(&self, wavelength_nm: f64) -> f64 { 0.61 * wavelength_nm / self.na() }
+}
+```
+
+Conventions the imaging engine relies on:
+
+- `(fx, fy)` are normalized to `cutoff_frequency(λ)` at the wavelength being imaged; every implementation returns zero for $\rho > 1$.
+- `pupil_function(…, z, λ)` is the pupil **at wavelength λ with the image plane `z` away from best focus at λ**. It must not contain a chromatic focus shift: the engine adds `chromatic_defocus(Δλ_pm)` (relative to the source center wavelength) explicitly in `compute_multiwavelength` and `compute_polychromatic`, so nothing is counted twice.
+- `clone_box` lets `AerialImageEngine` own the optics; it re-evaluates the pupil whenever it builds kernels for a new focus plane or wavelength. `Box<dyn OpticalSystem>` implements `Clone` through it.
+- `immersion_index()` is the refractive index of the image-space medium (1 dry/vacuum). The defocus phase is evaluated in it, the engine requires `na() < immersion_index()`, and vector imaging requires `VectorSettings::image_index` to equal it (inherited when left at 1.0) — one image-space medium for the defocus phase and the vector fields.
+- `reduction()` enters only the vector radiometric (obliquity) factor: the engine copies it into `VectorSettings::reduction`. Mask coordinates are wafer-scale everywhere.
+- **Pupil magnitude sets absolute radiometry only.** Images are reported as relative intensity by default — divided by the clear-field intensity $I_{\text{clear}} = \sum_s w_s |P(s)|^2$ of the same illumination, optics and focus — so a clear mask images to 1 for every optic here (zone-plate efficiency, mirror reflectivity, obscuration and apodization included). The absolute value is `AerialImageEngine::clear_field_intensity(z)`; `ImageNormalization::Absolute` skips the division (see the [pipeline](pipeline.md#image-normalization-relative-intensity)).
 
 ## Wavelength bands
 

@@ -1,9 +1,11 @@
 // node --test scripts/cdp/qa_site.test.mjs — the pure helpers of qa_lib.mjs (no Chrome needed).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createServer } from "node:http";
 import {
-  SAMPLE_PAGES, expectedSection, findingsFromProbe, githubPreview, lightboxFindings, pageSlug, pairFindings, pairKey,
-  pairsExpression, probeExpression, renderGfm, sitemapPaths, stripFrontMatter,
+  MODES, PRINT_IMPLEMENTED, checkUrls, SAMPLE_PAGES, expectedSection, findingsFromProbe, githubPreview, lightboxBgFindings, lightboxFindings,
+  lightboxOpenExpression, lightboxStateExpression, pageSlug, pairFindings, pairKey, pairsExpression, printDarkFindings,
+  probeExpression, renderGfm, sitemapPaths, stripFrontMatter,
 } from "./qa_lib.mjs";
 
 test("sitemapPaths strips the site_url prefix and keeps the root first", () => {
@@ -74,6 +76,42 @@ test("lightboxFindings: a visible anchor never shares its gallery (or the page-w
   assert.deepEqual(lightboxFindings(undefined, "normal"), []);
 });
 
+test("printDarkFindings: one visible variant per pair, the light one, and light grade tokens on paper", () => {
+  assert.deepEqual(MODES["print-dark"], { width: 1280, height: 900, dark: true, mobile: false, media: "print" });
+  const light = { "a-*.png": [{ variant: "light", visible: true, closed: false, gallery: "light" }, { variant: "dark", visible: false, closed: false, gallery: "dark" }] };
+  assert.deepEqual(printDarkFindings({ pairs: light, anchors: [], implemented: PRINT_IMPLEMENTED }), []);
+  assert.deepEqual(printDarkFindings({ pairs: light, implemented: " #1B7F3B " }), [], "computed values are trimmed and case-folded");
+  // the bug this pass fixed: the dark member printed (slate hid the light anchor, Material's hide is screen-only)
+  const dark = { "a-*.png": [{ variant: "light", visible: false, closed: false }, { variant: "dark", visible: true, closed: false }] };
+  const f = printDarkFindings({ pairs: dark, implemented: PRINT_IMPLEMENTED });
+  assert.equal(f.length, 1);
+  assert.equal(f[0].rule, "print-dark");
+  assert.match(f[0].msg, /prints its dark variant/);
+  // both members printing is the pair rule; a closed <details> pair is skipped
+  const both = { "a-*.png": [{ variant: "light", visible: true, closed: false }, { variant: "dark", visible: true, closed: false }] };
+  assert.deepEqual(printDarkFindings({ pairs: both, implemented: PRINT_IMPLEMENTED }).map((e) => e.rule), ["pair-visible"]);
+  const closed = { "a-*.png": [{ variant: "light", visible: false, closed: true }, { variant: "dark", visible: true, closed: true }] };
+  assert.deepEqual(printDarkFindings({ pairs: closed, implemented: PRINT_IMPLEMENTED }), []);
+  // the dark grade value (or none) on paper
+  const g = printDarkFindings({ pairs: {}, implemented: "#4ade80" });
+  assert.equal(g.length, 1);
+  assert.match(g[0].msg, /--huv-implemented computes to "#4ade80", expected #1b7f3b/);
+  assert.match(printDarkFindings({ pairs: {} })[0].msg, /\(unset\)/);
+});
+
+test("lightboxBgFindings: the open slide's image must keep a transparent background", () => {
+  assert.deepEqual(lightboxBgFindings(null, "dark"), [], "no lightbox opened: nothing to judge");
+  assert.deepEqual(lightboxBgFindings({ bg: "rgba(0, 0, 0, 0)" }, "dark"), []);
+  assert.deepEqual(lightboxBgFindings({ bg: "transparent" }, "dark"), []);
+  const white = lightboxBgFindings({ bg: "rgb(255, 255, 255)", media: "rgb(32, 30, 41)" }, "dark", "sim/x-dark.png");
+  assert.equal(white.length, 1);
+  assert.equal(white[0].rule, "lightbox-bg");
+  assert.match(white[0].msg, /^dark: the lightbox image sim\/x-dark\.png has background rgb\(255, 255, 255\)/);
+  assert.equal(lightboxBgFindings({ bg: "rgba(255, 255, 255, 0.5)" }, "dark").length, 1, "a translucent fill still tints the figure");
+  for (const expr of [lightboxOpenExpression(), lightboxStateExpression()]) assert.doesNotThrow(() => new Function(`return ${expr}`));
+  assert.ok(lightboxStateExpression().includes(".gslide.current img"));
+});
+
 const cleanProbe = () => ({
   ox: 0, mjx: 3, mjxErr: 0, broken: [], pairs: {}, overflow: [], cueMachinery: true, fences: [{ ok: true }], calc: 1, mounted: 1,
   detailsLeaks: [], status: { chip: true }, section: "simulator", hero: { top: 400 }, viewport: { w: 1280, h: 900 }, lazyMissing: [],
@@ -140,12 +178,48 @@ test("findingsFromProbe: the effect rules (lightbox, effect-hidden) are page-for
 test("probeExpression is a self-contained expression", () => {
   const src = probeExpression({ path: "/x/", mode: "light" });
   assert.ok(src.startsWith("(function probeInPage"));
-  assert.ok(src.endsWith(`)({"path":"/x/","mode":"light"})`));
-  assert.doesNotThrow(() => new Function(`return ${src.replace(/\)\(\{[^)]*\}\)$/, ")")}`));
+  assert.ok(src.includes(`)({"path":"/x/","mode":"light"}, function checkUrls(`), "ctx, then the serialised HEAD pool");
+  assert.doesNotThrow(() => new Function(`return ${src}`));
   for (const expr of [src, pairsExpression()]) {
     assert.ok(expr.includes('q("a.glightbox")') && expr.includes("anchors"), "both probes collect the lightbox anchors");
   }
   assert.doesNotThrow(() => new Function(`return ${pairsExpression()}`));
+});
+
+test("checkUrls: a pool of 6, one retry on a reset connection, and a 404 that stays a 404", async () => {
+  let inFlight = 0, peak = 0, resets = 0;
+  const hits = {};
+  const server = createServer((req, res) => {
+    hits[req.url] = (hits[req.url] || 0) + 1;
+    if (req.url === "/reset" && hits[req.url] === 1) { resets++; req.socket.destroy(); return; }  // the first connection is reset
+    inFlight++; peak = Math.max(peak, inFlight);
+    setTimeout(() => {
+      inFlight--;
+      res.writeHead(req.url === "/missing" ? 404 : 200, { connection: "close" });
+      res.end();
+    }, 25);
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const urls = ["/reset", "/missing"].concat(Array.from({ length: 30 }, (_, i) => `/img${i}.png`)).map((u) => base + u);
+    const res = await checkUrls(urls, { delay: 20 });
+    assert.equal(res.length, urls.length);
+    assert.deepEqual(res[0], { url: base + "/reset", ok: true, status: 200 }, "a reset connection is retried once and then passes");
+    assert.equal(resets, 1);
+    assert.deepEqual(res[1], { url: base + "/missing", ok: false, status: 404 }, "a real 404 still fails");
+    assert.equal(hits["/missing"], 1, "an HTTP status is never retried");
+    assert.ok(res.slice(2).every((r) => r.ok), "the rest pass");
+    assert.ok(peak <= 6, `at most 6 HEADs in flight (peak ${peak})`);
+    // a dead host fails after exactly one retry, with status 0 ("fetch failed")
+    let calls = 0;
+    const dead = await checkUrls(["http://x/a"], { delay: 1, fetch: () => { calls++; return Promise.reject(new Error("ECONNRESET")); } });
+    assert.deepEqual(dead, [{ url: "http://x/a", ok: false, status: 0 }]);
+    assert.equal(calls, 2);
+    assert.deepEqual(await checkUrls([]), []);
+  } finally {
+    server.close();
+  }
 });
 
 test("renderGfm renders tables and passes raw HTML through; front matter is stripped", () => {

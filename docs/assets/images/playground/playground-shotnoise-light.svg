@@ -3,61 +3,61 @@
 <title id="t">Photons per feature and shot noise</title>
 <desc id="d">Two log–log charts against feature size from 5 to 100 nm at 30 mJ/cm²: incident photons in a square feature and the Poisson 1σ fluctuation 1/√N in percent for g-line 436, KrF 248, ArF 193, EUV 13.5 and 6.7 nm; a 20 nm square at 13.5 nm holds 8155 photons, a 1σ of 1.11 %.</desc>
 <line x1="70" y1="324" x2="420" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="328" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10</text>
+<text x="64" y="328" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10</text>
 <line x1="70" y1="277.33" x2="420" y2="277.33" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="281.33" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^2</text>
+<text x="64" y="281.33" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^2</text>
 <line x1="70" y1="230.67" x2="420" y2="230.67" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="234.67" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^3</text>
+<text x="64" y="234.67" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^3</text>
 <line x1="70" y1="184" x2="420" y2="184" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="188" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^4</text>
+<text x="64" y="188" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^4</text>
 <line x1="70" y1="137.33" x2="420" y2="137.33" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="141.33" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^5</text>
+<text x="64" y="141.33" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^5</text>
 <line x1="70" y1="90.67" x2="420" y2="90.67" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="94.67" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^6</text>
+<text x="64" y="94.67" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^6</text>
 <line x1="70" y1="44" x2="420" y2="44" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="64" y="48" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10^7</text>
+<text x="64" y="48" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10^7</text>
 <line x1="70" y1="44" x2="70" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="70" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">5</text>
+<text x="70" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">5</text>
 <line x1="150.98" y1="44" x2="150.98" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="150.98" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">10</text>
+<text x="150.98" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">10</text>
 <line x1="231.96" y1="44" x2="231.96" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="231.96" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">20</text>
+<text x="231.96" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">20</text>
 <line x1="339.02" y1="44" x2="339.02" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="339.02" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">50</text>
+<text x="339.02" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">50</text>
 <line x1="420" y1="44" x2="420" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="420" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">100</text>
+<text x="420" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">100</text>
 <rect x="70" y="44" width="350" height="280" rx="0" fill="none" stroke="#c3c2b7" stroke-width="1.2"/>
-<text x="245" y="358" font-size="13" text-anchor="middle" fill="#52514e" font-weight="400">feature size (nm, square)</text>
-<text x="26" y="184" font-size="13" text-anchor="middle" fill="#52514e" font-weight="400" transform="rotate(-90 26 184)">incident photons at 30 mJ/cm²</text>
-<text x="70" y="34" font-size="14" text-anchor="start" fill="#0b0b0b" font-weight="600">Photons per feature</text>
+<text x="245" y="358" font-size="14.5" text-anchor="middle" fill="#52514e" font-weight="400">feature size (nm, square)</text>
+<text x="26" y="184" font-size="14.5" text-anchor="middle" fill="#52514e" font-weight="400" transform="rotate(-90 26 184)">incident photons at 30 mJ/cm²</text>
+<text x="70" y="34" font-size="15.5" text-anchor="start" fill="#0b0b0b" font-weight="600">Photons per feature</text>
 <line x1="520" y1="324" x2="870" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="328" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">0.03</text>
+<text x="514" y="328" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">0.03</text>
 <line x1="520" y1="275.2" x2="870" y2="275.2" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="279.2" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">0.1</text>
+<text x="514" y="279.2" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">0.1</text>
 <line x1="520" y1="230.67" x2="870" y2="230.67" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="234.67" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">0.3</text>
+<text x="514" y="234.67" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">0.3</text>
 <line x1="520" y1="181.86" x2="870" y2="181.86" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="185.86" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">1</text>
+<text x="514" y="185.86" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">1</text>
 <line x1="520" y1="137.33" x2="870" y2="137.33" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="141.33" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">3</text>
+<text x="514" y="141.33" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">3</text>
 <line x1="520" y1="88.53" x2="870" y2="88.53" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="92.53" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">10</text>
+<text x="514" y="92.53" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">10</text>
 <line x1="520" y1="44" x2="870" y2="44" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="514" y="48" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">30</text>
+<text x="514" y="48" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">30</text>
 <line x1="520" y1="44" x2="520" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="520" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">5</text>
+<text x="520" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">5</text>
 <line x1="600.98" y1="44" x2="600.98" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="600.98" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">10</text>
+<text x="600.98" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">10</text>
 <line x1="681.96" y1="44" x2="681.96" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="681.96" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">20</text>
+<text x="681.96" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">20</text>
 <line x1="789.02" y1="44" x2="789.02" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="789.02" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">50</text>
+<text x="789.02" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">50</text>
 <line x1="870" y1="44" x2="870" y2="324" stroke="#e1e0d9" stroke-width="1" stroke-linecap="round"/>
-<text x="870" y="340" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">100</text>
+<text x="870" y="340" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">100</text>
 <rect x="520" y="44" width="350" height="280" rx="0" fill="none" stroke="#c3c2b7" stroke-width="1.2"/>
-<text x="695" y="358" font-size="13" text-anchor="middle" fill="#52514e" font-weight="400">feature size (nm, square)</text>
-<text x="476" y="184" font-size="13" text-anchor="middle" fill="#52514e" font-weight="400" transform="rotate(-90 476 184)">1σ fluctuation 1/√N (%)</text>
-<text x="520" y="34" font-size="14" text-anchor="start" fill="#0b0b0b" font-weight="600">Shot noise</text>
+<text x="695" y="358" font-size="14.5" text-anchor="middle" fill="#52514e" font-weight="400">feature size (nm, square)</text>
+<text x="476" y="184" font-size="14.5" text-anchor="middle" fill="#52514e" font-weight="400" transform="rotate(-90 476 184)">1σ fluctuation 1/√N (%)</text>
+<text x="520" y="34" font-size="15.5" text-anchor="start" fill="#0b0b0b" font-weight="600">Shot noise</text>
 <polyline points="70,173.9 75.83,171.87 81.67,169.85 87.5,167.83 93.33,165.8 99.17,163.78 105,161.76 110.83,159.73 116.67,157.71 122.5,155.68 128.33,153.66 134.17,151.64 140,149.61 145.83,147.59 151.67,145.56 157.5,143.54 163.33,141.52 169.17,139.49 175,137.47 180.83,135.45 186.67,133.42 192.5,131.4 198.33,129.37 204.17,127.35 210,125.33 215.83,123.3 221.67,121.28 227.5,119.25 233.33,117.23 239.17,115.21 245,113.18 250.83,111.16 256.67,109.14 262.5,107.11 268.33,105.09 274.17,103.06 280,101.04 285.83,99.02 291.67,96.99 297.5,94.97 303.33,92.95 309.17,90.92 315,88.9 320.83,86.87 326.67,84.85 332.5,82.83 338.33,80.8 344.17,78.78 350,76.75 355.83,74.73 361.67,72.71 367.5,70.68 373.33,68.66 379.17,66.64 385,64.61 390.83,62.59 396.67,60.56 402.5,58.54 408.33,56.52 414.17,54.49 420,52.47" fill="none" stroke="#eda100" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="520,191.97 525.83,193.99 531.67,196.01 537.5,198.04 543.33,200.06 549.17,202.09 555,204.11 560.83,206.13 566.67,208.16 572.5,210.18 578.33,212.2 584.17,214.23 590,216.25 595.83,218.28 601.67,220.3 607.5,222.32 613.33,224.35 619.17,226.37 625,228.4 630.83,230.42 636.67,232.44 642.5,234.47 648.33,236.49 654.17,238.51 660,240.54 665.83,242.56 671.67,244.59 677.5,246.61 683.33,248.63 689.17,250.66 695,252.68 700.83,254.71 706.67,256.73 712.5,258.75 718.33,260.78 724.17,262.8 730,264.82 735.83,266.85 741.67,268.87 747.5,270.9 753.33,272.92 759.17,274.94 765,276.97 770.83,278.99 776.67,281.01 782.5,283.04 788.33,285.06 794.17,287.09 800,289.11 805.83,291.13 811.67,293.16 817.5,295.18 823.33,297.21 829.17,299.23 835,301.25 840.83,303.28 846.67,305.3 852.5,307.32 858.33,309.35 864.17,311.37 870,313.4" fill="none" stroke="#eda100" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="70,185.33 75.83,183.31 81.67,181.29 87.5,179.26 93.33,177.24 99.17,175.21 105,173.19 110.83,171.17 116.67,169.14 122.5,167.12 128.33,165.09 134.17,163.07 140,161.05 145.83,159.02 151.67,157 157.5,154.98 163.33,152.95 169.17,150.93 175,148.9 180.83,146.88 186.67,144.86 192.5,142.83 198.33,140.81 204.17,138.79 210,136.76 215.83,134.74 221.67,132.71 227.5,130.69 233.33,128.67 239.17,126.64 245,124.62 250.83,122.59 256.67,120.57 262.5,118.55 268.33,116.52 274.17,114.5 280,112.48 285.83,110.45 291.67,108.43 297.5,106.4 303.33,104.38 309.17,102.36 315,100.33 320.83,98.31 326.67,96.28 332.5,94.26 338.33,92.24 344.17,90.21 350,88.19 355.83,86.17 361.67,84.14 367.5,82.12 373.33,80.09 379.17,78.07 385,76.05 390.83,74.02 396.67,72 402.5,69.97 408.33,67.95 414.17,65.93 420,63.9" fill="none" stroke="#eb6834" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -69,22 +69,22 @@
 <polyline points="70,258.52 75.83,256.5 81.67,254.48 87.5,252.45 93.33,250.43 99.17,248.4 105,246.38 110.83,244.36 116.67,242.33 122.5,240.31 128.33,238.29 134.17,236.26 140,234.24 145.83,232.21 151.67,230.19 157.5,228.17 163.33,226.14 169.17,224.12 175,222.1 180.83,220.07 186.67,218.05 192.5,216.02 198.33,214 204.17,211.98 210,209.95 215.83,207.93 221.67,205.9 227.5,203.88 233.33,201.86 239.17,199.83 245,197.81 250.83,195.79 256.67,193.76 262.5,191.74 268.33,189.71 274.17,187.69 280,185.67 285.83,183.64 291.67,181.62 297.5,179.59 303.33,177.57 309.17,175.55 315,173.52 320.83,171.5 326.67,169.48 332.5,167.45 338.33,165.43 344.17,163.4 350,161.38 355.83,159.36 361.67,157.33 367.5,155.31 373.33,153.29 379.17,151.26 385,149.24 390.83,147.21 396.67,145.19 402.5,143.17 408.33,141.14 414.17,139.12 420,137.09" fill="none" stroke="#e34948" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="520,107.34 525.83,109.36 531.67,111.39 537.5,113.41 543.33,115.44 549.17,117.46 555,119.48 560.83,121.51 566.67,123.53 572.5,125.56 578.33,127.58 584.17,129.6 590,131.63 595.83,133.65 601.67,135.67 607.5,137.7 613.33,139.72 619.17,141.75 625,143.77 630.83,145.79 636.67,147.82 642.5,149.84 648.33,151.86 654.17,153.89 660,155.91 665.83,157.94 671.67,159.96 677.5,161.98 683.33,164.01 689.17,166.03 695,168.06 700.83,170.08 706.67,172.1 712.5,174.13 718.33,176.15 724.17,178.17 730,180.2 735.83,182.22 741.67,184.25 747.5,186.27 753.33,188.29 759.17,190.32 765,192.34 770.83,194.37 776.67,196.39 782.5,198.41 788.33,200.44 794.17,202.46 800,204.48 805.83,206.51 811.67,208.53 817.5,210.56 823.33,212.58 829.17,214.6 835,216.63 840.83,218.65 846.67,220.67 852.5,222.7 858.33,224.72 864.17,226.75 870,228.77" fill="none" stroke="#e34948" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="520" y1="181.86" x2="870" y2="181.86" stroke="#6b6a65" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 3"/>
-<text x="866" y="176.86" font-size="12.5" text-anchor="end" fill="#6b6a65" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1 %</text>
+<text x="866" y="176.86" font-size="14" text-anchor="end" fill="#6b6a65" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1 %</text>
 <line x1="520" y1="116.63" x2="870" y2="116.63" stroke="#6b6a65" stroke-width="1" stroke-linecap="round" stroke-dasharray="3 3"/>
-<text x="866" y="111.63" font-size="12.5" text-anchor="end" fill="#6b6a65" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">5 %</text>
+<text x="866" y="111.63" font-size="14" text-anchor="end" fill="#6b6a65" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">5 %</text>
 <circle cx="231.96" cy="188.13" r="4.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="1.5"/>
 <circle cx="681.96" cy="177.73" r="4.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="1.5"/>
-<text x="241.96" y="202.13" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">20 nm at 13.5 nm: 8155 photons</text>
-<text x="691.96" y="169.73" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1σ = 1.11 %</text>
+<text x="241.96" y="202.13" font-size="14" text-anchor="start" fill="#52514e" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">20 nm at 13.5 nm: 8155 photons</text>
+<text x="691.96" y="169.73" font-size="14" text-anchor="start" fill="#52514e" font-weight="400" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">1σ = 1.11 %</text>
 <line x1="70" y1="367" x2="86" y2="367" stroke="#eda100" stroke-width="2.2" stroke-linecap="round"/>
-<text x="92" y="372" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">g-line 436 nm</text>
-<line x1="199.31" y1="367" x2="215.31" y2="367" stroke="#eb6834" stroke-width="2.2" stroke-linecap="round"/>
-<text x="221.31" y="372" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">KrF 248 nm</text>
-<line x1="313.5" y1="367" x2="329.5" y2="367" stroke="#2a78d6" stroke-width="2.2" stroke-linecap="round"/>
-<text x="335.5" y="372" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">ArF 193 nm</text>
-<line x1="427.7" y1="367" x2="443.7" y2="367" stroke="#4a3aa7" stroke-width="2.2" stroke-linecap="round"/>
-<text x="449.7" y="372" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">EUV 13.5 nm</text>
-<line x1="550.65" y1="367" x2="566.65" y2="367" stroke="#e34948" stroke-width="2.2" stroke-linecap="round"/>
-<text x="572.65" y="372" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">Beyond-EUV 6.7 nm</text>
-<text x="70" y="400" font-size="12.5" text-anchor="start" fill="#6b6a65" font-weight="400">Poisson statistics of the incident photons only (f_abs = 1); no resist chemistry, no blur, no acid shot noise.</text>
+<text x="92" y="372" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">g-line 436 nm</text>
+<line x1="210.02" y1="367" x2="226.02" y2="367" stroke="#eb6834" stroke-width="2.2" stroke-linecap="round"/>
+<text x="232.02" y="372" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">KrF 248 nm</text>
+<line x1="333.13" y1="367" x2="349.13" y2="367" stroke="#2a78d6" stroke-width="2.2" stroke-linecap="round"/>
+<text x="355.13" y="372" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">ArF 193 nm</text>
+<line x1="456.23" y1="367" x2="472.23" y2="367" stroke="#4a3aa7" stroke-width="2.2" stroke-linecap="round"/>
+<text x="478.23" y="372" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">EUV 13.5 nm</text>
+<line x1="589.13" y1="367" x2="605.13" y2="367" stroke="#e34948" stroke-width="2.2" stroke-linecap="round"/>
+<text x="611.13" y="372" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">Beyond-EUV 6.7 nm</text>
+<text x="70" y="400" font-size="14" text-anchor="start" fill="#6b6a65" font-weight="400">Poisson statistics of the incident photons only (f_abs = 1); no resist chemistry, no blur, no acid shot noise.</text>
 </svg>

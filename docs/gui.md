@@ -1,5 +1,5 @@
 ---
-description: "The egui desktop app: real captures beside the views they show, the source panel with its fidelity badges, optics and imaging settings, and what the GUI does not show."
+description: "The egui GUI: theme-matched captures of all six views beside the text that explains them, the source panel with its fidelity badges, optics and imaging settings, and what the GUI does not show."
 ---
 
 # GUI
@@ -13,13 +13,13 @@ description: "The egui desktop app: real captures beside the views they show, th
 <!-- gui-layout-annotated -> gui.md -->
 <figure markdown="span">
 
-![The running desktop app, dark theme, with three numbered overlays on the Aerial image view: 1 the Source, Optics and Imaging controls, 2 the tab bar and the EUV aerial image with its metrics, 3 the status bar reporting 21 kernels, the captured TCC fraction and the contrast 0.4494.](assets/images/gui/gui-layout-annotated-light.png#gh-light-mode-only)
-![The running desktop app, dark theme, with three numbered overlays on the Aerial image view: 1 the Source, Optics and Imaging controls, 2 the tab bar and the EUV aerial image with its metrics, 3 the status bar reporting 21 kernels, the captured TCC fraction and the contrast 0.4494.](assets/images/gui/gui-layout-annotated-dark.png#gh-dark-mode-only)
+![The GUI on its Aerial image tab with three numbered overlays: 1 the Source, Optics and Imaging controls, 2 the tab bar and the EUV aerial image with its metrics, 3 the status bar reporting 21 kernels, the captured TCC fraction and the contrast 0.4544.](assets/images/gui/gui-layout-annotated-light.png#gh-light-mode-only)
+![The GUI on its Aerial image tab with three numbered overlays: 1 the Source, Optics and Imaging controls, 2 the tab bar and the EUV aerial image with its metrics, 3 the status bar reporting 21 kernels, the captured TCC fraction and the contrast 0.4544.](assets/images/gui/gui-layout-annotated-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The running app.</strong> Real <code>--screenshot</code> capture, dark theme; nothing is mocked: 1 controls, 2 views, 3 status bar showing kernels, captured TCC fraction and contrast. The app is dark-themed; the light variant is the same capture on a light frame. <em>Annotated real capture; nothing is mocked.</em></figcaption>
+<figcaption><strong>Controls on the left, six views on the right, the run's numbers along the bottom.</strong> 1 controls, 2 the tab bar and the active view, 3 the status bar with kernels, captured TCC fraction and contrast; the capture's theme follows the page's. <em>Annotated real capture; nothing is mocked.</em></figcaption>
 </figure>
 
-Every image on this page is a real capture made by the app's own `--screenshot` mode (egui reads the rendered frame back from the GPU); the app is dark-themed, so the captures are dark on both colour schemes.
+**Every image on this page is the GUI's own frame, in the theme of the page you are reading.** Each view was captured twice by the app's `--offscreen` mode — once with egui's light visuals, once with its dark — so switching the site's colour scheme switches the captures too. `--offscreen` runs the same UI code as the window but renders it without opening one, and every number this page quotes from a capture is recomputed through the Python API by `docs/figures/gui/make_gui_media.py --check`, which also pins each capture's hash.
 
 ## Find by task
 
@@ -42,10 +42,10 @@ Every image on this page is a real capture made by the app's own `--screenshot` 
 | View (tab) | Shows | Core model | Grade | Captured |
 |---|---|---|---|---|
 | Aerial image | heatmap, contrast, printed CD, NILS, k₁ | Hopkins/SOCS imaging | ✅ Implemented | [yes](#views) |
-| Cross-section | the y = 0 intensity row with the threshold and printed edges | the same image | ✅ Implemented | no (uncaptured) |
+| Cross-section | the y = 0 intensity row with the threshold and printed edges | the same image | ✅ Implemented | [yes](#views) |
 | Process window | Bossung curves, ED window, EL vs DOF | dose-aware `ProcessWindow::compute` | 🔶 Simplified constant-threshold resist | [yes](#views) |
-| Volume viewer | latent, developed, LIGA and Talbot volumes | volumetric chain, LIGA, Talbot | 🔶 Simplified chain; LIGA depth dose ✅ Implemented; Talbot 🔶 Simplified | [yes](#views) (Talbot dataset) |
-| LIGA depth dose | absorbed dose vs depth, exposure time | LIGA depth dose | ✅ Implemented | no (uncaptured) |
+| Volume viewer | latent, developed, LIGA and Talbot volumes | volumetric chain, LIGA, Talbot | 🔶 Simplified chain; LIGA depth dose ✅ Implemented; Talbot 🔶 Simplified | [yes](#views) (Talbot) |
+| LIGA depth dose | absorbed dose vs depth, exposure time | LIGA depth dose | ✅ Implemented | [yes](#views) |
 | Source | badge, derived quantities, spectrum, pupil fill | the source factories | grade per family | [yes](#views) |
 
 ## Running
@@ -63,23 +63,33 @@ A debug build works but is noticeably slower on the process-window and volume vi
 | `--tab NAME` | `aerial`, `cross-section`, `process-window`, `volume`, `liga`, `source` |
 | `--dataset NAME` | volume dataset: `latent`, `developed`, `liga`, `talbot` |
 | `--cd NM`, `--pitch NM` | mask line CD and pitch |
-| `--size WxH` | window size in points (default 1500x950) |
-| `--screenshot FILE.png` | save a PNG of the window once the view has been computed, then exit |
+| `--size WxH` | window size in points (default 1500x950; 1500x835 for `--offscreen`) |
+| `--theme light\|dark` | egui's light or dark visuals (default: follow the system) |
+| `--screenshot FILE.png` | open the window, save a PNG of it once the view has been computed, then exit |
+| `--offscreen FILE.png` | render the UI to a PNG **without opening a window**, once the view has been computed, then exit |
+| `--scale F` | pixels per point for `--offscreen` (default 2) |
 
 The canonical run of the [CLI](cli.md#simulate) and the [Python quick start](python-api.md#quick-start) is `--preset f2 --cd 65 --pitch 180` with the default refractive optics at NA 0.75.
 
 <details markdown="1">
-<summary>Screenshots — the four commands that made the captures on this page</summary>
+<summary>Screenshots — how the twelve captures on this page are made</summary>
 
-Made on macOS at 2× scale and downscaled to 1500 px wide; the hashes of the four files are pinned by `docs/figures/gui/make_gui_media.py --check`.
+Each capture is `--offscreen` at 2× (3000 px wide), downscaled to 1500 px wide (835 px tall; 1000 px for the process window and the volume viewer, so their plots and data rows are not cut off) and quantised to 256 colours by the media script, which then pins its sha256. `--offscreen` drives an `egui::Context` with synthetic frames and rasterises egui's own triangle meshes on the CPU ([`offscreen.rs`](../crates/highuvlith-gui/src/offscreen.rs)), so no window, event loop or GPU surface is created. Pixels can differ slightly from the window's GPU rendering (no dithering); layout, text and numbers are the app's own. The status bar's millisecond timings vary from run to run.
 
 ```bash
+cargo build -p highuvlith-gui --release
 B=target/release/highuvlith-gui
-$B --preset lpp-sn --optics nxe --cd 16 --pitch 32 --tab aerial --screenshot gui-aerial-euv.png
-$B --preset arf --optics 193i --cd 60 --pitch 130 --tab process-window --screenshot gui-process-window.png
-$B --preset arf --tab volume --dataset talbot --screenshot gui-volume-talbot.png
-$B --preset ssmb --optics nxe --tab source --screenshot gui-source-ssmb.png
+for t in light dark; do
+  $B --preset lpp-sn --optics nxe --cd 16 --pitch 32 --tab aerial     --theme $t --offscreen gui-tab-aerial-$t.png
+  $B --preset arf --optics 193i --cd 60 --pitch 130 --tab cross-section  --theme $t --offscreen gui-tab-cross-section-$t.png
+  $B --preset arf --optics 193i --cd 60 --pitch 130 --tab process-window --size 1500x1000 --theme $t --offscreen gui-tab-process-window-$t.png
+  $B --preset lpp-sn --optics nxe --cd 75 --pitch 100 --tab volume --dataset talbot --size 1500x1000 --theme $t --offscreen gui-tab-volume-$t.png
+  $B --preset tube-w --tab liga                                        --theme $t --offscreen gui-tab-liga-$t.png
+  $B --preset ssmb --optics nxe --tab source                           --theme $t --offscreen gui-tab-source-$t.png
+done
 ```
+
+`python docs/figures/gui/make_gui_media.py --capture [NAME …]` runs exactly these commands (all twelve, or the named captures), ingests the results and prints the new pins; `--check` verifies the pins and recomputes every quoted number through the Python API.
 
 </details>
 
@@ -98,10 +108,10 @@ A dropdown selects the family; buttons below it load the family's presets. Every
 <!-- gui-source-badge -> gui.md -->
 <figure markdown="span">
 
-![The Source tab header for the SSMB storage ring: the TOML type tag, the Theoretical badge and its one-line justification (the 1 kW point needs a bunching factor 0.146 never demonstrated), and the set-point line 13.500 nm, 1000.0 W average power.](assets/images/gui/gui-source-badge-light.png#gh-light-mode-only)
-![The Source tab header for the SSMB storage ring: the TOML type tag, the Theoretical badge and its one-line justification (the 1 kW point needs a bunching factor 0.146 never demonstrated), and the set-point line 13.500 nm, 1000.0 W average power.](assets/images/gui/gui-source-badge-dark.png#gh-dark-mode-only)
+![The Source tab header for the SSMB storage ring: the TOML type tag, the Theoretical badge and its one-line justification (the 1 kW point needs a bunching factor b ≈ 0.146 never demonstrated), and the set-point line 13.500 nm, bandwidth 13.500 pm, average power 1000.0 W.](assets/images/gui/gui-source-badge-light.png#gh-light-mode-only)
+![The Source tab header for the SSMB storage ring: the TOML type tag, the Theoretical badge and its one-line justification (the 1 kW point needs a bunching factor b ≈ 0.146 never demonstrated), and the set-point line 13.500 nm, bandwidth 13.500 pm, average power 1000.0 W.](assets/images/gui/gui-source-badge-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The fidelity badge.</strong> Every source family carries its matrix grade and the one-sentence reason in the app itself — here SSMB's 🧪 Theoretical badge, 1:1 from the Source tab. <em>Real capture, 1:1 crop; nothing is mocked.</em></figcaption>
+<figcaption><strong>Every source family shows its matrix grade inside the app.</strong> Here SSMB's Theoretical badge and its one-sentence reason, 1:1 from the Source tab. <em>Real capture, 1:1 crop; nothing is mocked.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -137,7 +147,7 @@ For each family the panel shows:
 ![The derived-quantities table of the Source tab for SSMB: photon energy 91.840 eV, harmonic number 78, electron gamma 783.8, bunching factor 0.1458, coherent power 1000.0 W, incoherent power 1.674 W, projected power 1000.0 W and photon rate 6.796e19 photons/s, each with its formula.](assets/images/gui/gui-source-derived-light.png#gh-light-mode-only)
 ![The derived-quantities table of the Source tab for SSMB: photon energy 91.840 eV, harmonic number 78, electron gamma 783.8, bunching factor 0.1458, coherent power 1000.0 W, incoherent power 1.674 W, projected power 1000.0 W and photon rate 6.796e19 photons/s, each with its formula.](assets/images/gui/gui-source-derived-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Derived quantities, with their formulas.</strong> The informational block under every source: each number names the formula it comes from and the imaging pipeline never reads it — 1:1 from the SSMB Source tab. <em>Real capture, 1:1 crop; nothing is mocked.</em></figcaption>
+<figcaption><strong>Each derived number names its formula, and imaging never reads it.</strong> The informational block under every source, 1:1 from the SSMB Source tab. <em>Real capture, 1:1 crop; nothing is mocked.</em></figcaption>
 </figure>
 
 **X-ray tube, betatron and bending-magnet sources** are broadband and incoherent: the panel says so and routes them to the LIGA view (deep X-ray proximity printing) instead of projection imaging.
@@ -171,24 +181,35 @@ The **Source** tab repeats the badges and derived quantities at full width and p
 
 **Aerial image** — heatmap (Inferno, Blues or grayscale colormap) with colour bar and value readout on hover; contrast, I_min/I_max, printed CD and NILS at the threshold, and k₁ with the pitch cutoff λ/(NA(1+σ)) ([Simulation pipeline](pipeline.md)).
 
-<!-- gui-aerial-euv -> gui.md -->
+<!-- gui-tab-aerial -> gui.md -->
 <figure markdown="span">
 
-![The running desktop app on its Aerial image tab: the Source and Optics controls (Sn LPP preset, NA 0.33), the EUV 13.5 nm aerial image of 16 nm lines on a 32 nm pitch with its colour scale, the metrics rows (contrast 0.4494, printed CD 16.637 nm, NILS 1.427) and the status bar naming 21 kernels.](assets/images/gui/gui-aerial-euv.png)
+![The GUI on its Aerial image tab: Sn LPP source and EUV NXE optics (NA 0.33) on the left, the 13.5 nm aerial image of 16 nm lines on a 32 nm pitch with its colour scale, the metrics rows (contrast 0.4544, printed CD 16.587 nm, NILS 1.442) and the status bar naming 21 kernels.](assets/images/gui/gui-tab-aerial-light.png#gh-light-mode-only)
+![The GUI on its Aerial image tab: Sn LPP source and EUV NXE optics (NA 0.33) on the left, the 13.5 nm aerial image of 16 nm lines on a 32 nm pitch with its colour scale, the metrics rows (contrast 0.4544, printed CD 16.587 nm, NILS 1.442) and the status bar naming 21 kernels.](assets/images/gui/gui-tab-aerial-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Aerial image view.</strong> The Sn LPP preset (NXE:3400B class) through the EUV NXE optics, NA 0.33, 16 nm lines on a 32 nm pitch: the image, its colour scale, the metrics rows and the status bar with the kernel count and captured TCC fraction. Made with <code>highuvlith-gui --preset lpp-sn --optics nxe --cd 16 --pitch 32 --tab aerial --screenshot</code>. <em>Real capture, dark theme; nothing is mocked.</em></figcaption>
+<figcaption><strong>EUV 16 nm lines on a 32 nm pitch print at 16.587 nm, NILS 1.442.</strong> The Sn LPP preset through the NXE optics (NA 0.33): image, colour scale, metrics rows and, in the status bar, 21 kernels and the captured TCC fraction; made with <code>highuvlith-gui --preset lpp-sn --optics nxe --cd 16 --pitch 32 --tab aerial --offscreen</code>. <em>Real capture; nothing is mocked.</em></figcaption>
 </figure>
 
-**Cross-section** (uncaptured) — intensity along the y = 0 row with the threshold line and marked printed edges; a data table. No capture of this view exists on this page; it shows the row the aerial view's printed CD is measured on.
+**Cross-section** — intensity along the y = 0 row with the threshold line and marked printed edges; a data table. It is the row the aerial view's printed CD is measured on: where the curve crosses the threshold, the line edge prints.
+
+<!-- gui-tab-cross-section -> gui.md -->
+<figure markdown="span">
+
+![The GUI on its Cross-section tab for ArF 193 nm with water immersion (NA 1.35), 60 nm lines on a 130 nm pitch: the y = 0 intensity row, the dashed 0.3 threshold, the marked printed edges and the readout printed CD 54.333 nm, NILS 1.914.](assets/images/gui/gui-tab-cross-section-light.png#gh-light-mode-only)
+![The GUI on its Cross-section tab for ArF 193 nm with water immersion (NA 1.35), 60 nm lines on a 130 nm pitch: the y = 0 intensity row, the dashed 0.3 threshold, the marked printed edges and the readout printed CD 54.333 nm, NILS 1.914.](assets/images/gui/gui-tab-cross-section-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Where the row crosses the threshold, the line prints: 54.333 nm for a 60 nm mask line.</strong> ArF 193 nm in water, NA 1.35, 130 nm pitch: the y = 0 intensity row with the 0.3 threshold and the printed edges marked, NILS 1.914; made with <code>highuvlith-gui --preset arf --optics 193i --cd 60 --pitch 130 --tab cross-section --offscreen</code>. <em>Real capture; nothing is mocked.</em></figcaption>
+</figure>
 
 **Process window** — a dose × focus sweep through the core's dose-aware `ProcessWindow::compute` with a constant-threshold resist (🔶 Simplified): Bossung curves (printed CD vs focus per dose) with the CD spec band, the exposure–defocus window (in-spec region, largest DOF×EL rectangle, DOF at 5 % EL), and EL vs DOF. Best focus, dose-to-size, DOF and EL are tabulated ([Metrics and process window](metrics-and-process-window.md)).
 
-<!-- gui-process-window -> gui.md -->
+<!-- gui-tab-process-window -> gui.md -->
 <figure markdown="span">
 
-![The Process window tab for ArF 193 nm in water (NA 1.35), 60 nm lines on a 130 nm pitch: the sweep controls, summary rows (DOF at dose-to-size 167.2 nm, exposure latitude 19.645 %), Bossung curves per dose, the exposure–defocus window with its max DOF × EL rectangle and the EL-versus-DOF curve.](assets/images/gui/gui-process-window.png)
+![The Process window tab for ArF 193 nm in water (NA 1.35), 60 nm lines on a 130 nm pitch: sweep controls, summary rows (DOF at dose-to-size 167.8 nm, exposure latitude 19.618 %, dose-to-size 27.241 mJ/cm²), Bossung curves per dose and the exposure–defocus window with its largest DOF × EL rectangle.](assets/images/gui/gui-tab-process-window-light.png#gh-light-mode-only)
+![The Process window tab for ArF 193 nm in water (NA 1.35), 60 nm lines on a 130 nm pitch: sweep controls, summary rows (DOF at dose-to-size 167.8 nm, exposure latitude 19.618 %, dose-to-size 27.241 mJ/cm²), Bossung curves per dose and the exposure–defocus window with its largest DOF × EL rectangle.](assets/images/gui/gui-tab-process-window-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Process window view.</strong> ArF 193 nm with water immersion, NA 1.35, 60 nm lines on a 130 nm pitch: Bossung curves per dose, the exposure–defocus window with its largest DOF × EL rectangle and the exposure-latitude curve, all from the dose-aware sweep in the panel above them. Made with <code>highuvlith-gui --preset arf --optics 193i --cd 60 --pitch 130 --tab process-window --screenshot</code>. <em>Real capture, dark theme; nothing is mocked.</em></figcaption>
+<figcaption><strong>At dose-to-size the 60 nm lines keep 167.8 nm of depth of focus.</strong> ArF 193i, 130 nm pitch: Bossung curves per dose, the exposure–defocus window with its largest DOF × EL rectangle (137.2 nm × 11.841 %) and exposure latitude against DOF; made with <code>highuvlith-gui --preset arf --optics 193i --cd 60 --pitch 130 --tab process-window --size 1500x1000 --offscreen</code>. <em>Real capture; nothing is mocked.</em></figcaption>
 </figure>
 
 **Volume viewer** — z-slice scrubber with an x–y slice and an x–z cross-section at a chosen y, colormap with global or per-view range, colour bar and value readout on hover, PNG export of either view. Datasets:
@@ -196,32 +217,44 @@ The **Source** tab repeats the badges and derived quantities at full width and p
 - resist latent image (PAC) of the volumetric exposure through focus, after an optional Gaussian or CAR reaction–diffusion bake ([Volumetric exposure](processes/volumetric-exposure.md));
 - developed resist from fast-marching or level-set development (1 = dissolved). The GUI's defaults for this dataset (resist thickness, dose, bake, development time) are stated once, beside the CLI's and Python's, in [Reference → Defaults by front end](reference/index.md#defaults-by-front-end); the bake is on by default because on bare Si the ≈ 48 nm standing waves otherwise stall the dissolution front at the first node, and the core's default resist is illustrative and low contrast, so the window is narrow;
 - LIGA absorbed dose (kJ/cm³) — X-ray sources only ([LIGA](processes/liga-deep-xray.md));
-- Talbot carpet I(x, z) behind an amplitude or π-phase grating, an x–z plane ([Talbot](processes/talbot.md)).
+- Talbot carpet I(x, z) behind an amplitude or π-phase grating, an x–z plane ([Talbot](processes/talbot.md)). The grating's period and line width come from the Mask section, so choose a period of several wavelengths: a period below the wavelength (180 nm at 193 nm, say) leaves only the zeroth order propagating, and the carpet shows a field that decays instead of re-imaging.
 
-<!-- gui-volume-talbot -> gui.md -->
+<!-- gui-tab-volume -> gui.md -->
 <figure markdown="span">
 
-![The Volume viewer tab on the Talbot carpet dataset for ArF 193 nm: dataset controls (amplitude grating, ±10 orders, 2 Talbot lengths, 2 periods), the intensity profile at the z slice 1.309 nm behind the grating and the x–z section at y = 0 with its colour scale.](assets/images/gui/gui-volume-talbot.png)
+![The Volume viewer on the Talbot carpet at 13.5 nm: a 100 nm grating 25 % open with ±10 orders, its profile just behind the grating, the x–z section over two Talbot lengths with self-images near 1475 and 2950 nm and shifted copies between, and the rows Talbot length 1481.5 nm, exact 1474.7 nm.](assets/images/gui/gui-tab-volume-light.png#gh-light-mode-only)
+![The Volume viewer on the Talbot carpet at 13.5 nm: a 100 nm grating 25 % open with ±10 orders, its profile just behind the grating, the x–z section over two Talbot lengths with self-images near 1475 and 2950 nm and shifted copies between, and the rows Talbot length 1481.5 nm, exact 1474.7 nm.](assets/images/gui/gui-tab-volume-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Volume viewer, Talbot carpet.</strong> ArF 193 nm, a 180 nm amplitude grating with ±10 orders over two Talbot lengths: the profile at the chosen z slice and the x–z section at y = 0, the same carpet the <code>deep --mode talbot</code> command computes. Made with <code>highuvlith-gui --preset arf --tab volume --dataset talbot --screenshot</code>. <em>Real capture, dark theme; nothing is mocked.</em></figcaption>
+<figcaption><strong>A 100 nm grating at 13.5 nm re-images itself near 1475 nm.</strong> Sn LPP at 13.5 nm, a binary amplitude grating 25 % open, ±10 orders over two Talbot lengths: the x–z section shows the self-images and the half-period-shifted copies between them, with the paraxial (1481.5 nm) and exact (1474.7 nm) Talbot lengths below; made with <code>highuvlith-gui --preset lpp-sn --optics nxe --cd 75 --pitch 100 --tab volume --dataset talbot --size 1500x1000 --offscreen</code>. <em>Real capture; nothing is mocked.</em></figcaption>
 </figure>
 
-**LIGA depth dose** (uncaptured) — for X-ray tube, betatron and bending-magnet sources: absorbed dose vs depth in PMMA with the bottom (clearing) dose and damage ceiling, exposure time from the absolute flux when enabled (tube and betatron as point sources at a given distance, bending magnet from ring current, acceptance and scan), Be/Al/Kapton filters, Au absorber and Ti membrane, Fresnel or legacy Gaussian proximity model, and a warning when the grid under-resolves the Fresnel scale √(λd). "Open the 3D dose in the volume viewer" hands the dose volume to the volume viewer. No capture of this view exists on this page; the same curves, computed by the same core function, are on the [LIGA page](processes/liga-deep-xray.md).
+**LIGA depth dose** — for X-ray tube, betatron and bending-magnet sources: absorbed dose vs depth in PMMA with the bottom (clearing) dose and damage ceiling, exposure time from the absolute flux when enabled (tube and betatron as point sources at a given distance, bending magnet from ring current, acceptance and scan), Be/Al/Kapton filters, Au absorber and Ti membrane, Fresnel or legacy Gaussian proximity model, and a warning when the grid under-resolves the Fresnel scale √(λd). "Open the 3D dose in the volume viewer" hands the dose volume to the volume viewer. The same curves, computed by the same core function, are on the [LIGA page](processes/liga-deep-xray.md); below, a W tube at 100 mm with the default 500 µm stack.
+
+<!-- gui-tab-liga -> gui.md -->
+<figure markdown="span">
+
+![The LIGA depth dose tab for the W-anode X-ray tube at 60 kV / 30 mA: absorbed dose against depth in 500 µm of PMMA with the clearing-dose and damage-ceiling lines, the summary (top / bottom dose 4.99 / 3.00 kJ/cm³, exposure time 393882.2 s, 109.41 h) and the grid under-resolution warning.](assets/images/gui/gui-tab-liga-light.png#gh-light-mode-only)
+![The LIGA depth dose tab for the W-anode X-ray tube at 60 kV / 30 mA: absorbed dose against depth in 500 µm of PMMA with the clearing-dose and damage-ceiling lines, the summary (top / bottom dose 4.99 / 3.00 kJ/cm³, exposure time 393882.2 s, 109.41 h) and the grid under-resolution warning.](assets/images/gui/gui-tab-liga-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>In this model a W tube 100 mm away needs 109.41 h to clear 500 µm of PMMA.</strong> Dose in the open areas falls from 4.99 to 3.00 kJ/cm³ with depth (ratio 1.66), below the 20 kJ/cm³ damage ceiling; made with <code>highuvlith-gui --preset tube-w --tab liga --offscreen</code>. The tube's flux is simplified (🔶), so the time is likely optimistic. <em>Real capture; nothing is mocked.</em></figcaption>
+</figure>
 
 **Source** — the badges and derived quantities at full width, the spectral samples and the sampled pupil fill (for X-ray sources: the photon spectrum).
 
-<!-- gui-source-ssmb -> gui.md -->
+<!-- gui-tab-source -> gui.md -->
 <figure markdown="span">
 
-![The Source tab for the SSMB storage ring 1 kW design point: the Theoretical fidelity badge with its justification, the derived-quantities table (harmonic number 78, bunching factor 0.1458, coherent power 1000 W, photon rate 6.796e19 photons/s), the spectral samples and the sampled pupil fill.](assets/images/gui/gui-source-ssmb.png)
+![The Source tab for the SSMB storage ring 1 kW design point: the Theoretical fidelity badge with its justification, the derived-quantities table (harmonic number 78, bunching factor 0.1458, coherent power 1000.0 W, photon rate 6.796e19 photons/s), the spectral samples and the sampled pupil fill.](assets/images/gui/gui-tab-source-light.png#gh-light-mode-only)
+![The Source tab for the SSMB storage ring 1 kW design point: the Theoretical fidelity badge with its justification, the derived-quantities table (harmonic number 78, bunching factor 0.1458, coherent power 1000.0 W, photon rate 6.796e19 photons/s), the spectral samples and the sampled pupil fill.](assets/images/gui/gui-tab-source-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Source view.</strong> The SSMB storage ring at its 1 kW design point through the EUV NXE optics: the fidelity badge and its justification, the derived quantities with their formulas, the spectral samples and the sampled pupil fill. Made with <code>highuvlith-gui --preset ssmb --optics nxe --tab source --screenshot</code>. <em>Real capture, dark theme; nothing is mocked.</em></figcaption>
+<figcaption><strong>SSMB's 1 kW point needs a bunching factor of 0.1458, never demonstrated.</strong> The Source tab through the NXE optics: the Theoretical badge and its reason, the derived quantities with their formulas, the spectral samples and the sampled pupil fill; made with <code>highuvlith-gui --preset ssmb --optics nxe --tab source --offscreen</code>. <em>Real capture; nothing is mocked.</em></figcaption>
 </figure>
 
 ## Export
 
 - **Save PNG** (aerial image and each volume view) writes the image at its native resolution with the colours shown.
 - **Screenshot** (top right) saves the whole window; `--screenshot FILE.png` does the same from the command line and exits.
+- **`--offscreen FILE.png`** renders the same frame without a window (for scripts, CI and documentation; see [Running](#running)).
 
 Both are written to the working directory as compressed RGBA PNGs (adaptive row filters plus DEFLATE via the `png` crate). A full-window capture at 2× scale (3000 × 1670 px, 20 MB of raw pixels) is about 0.4 MB.
 
@@ -230,6 +263,5 @@ Both are written to the working directory as compressed RGBA PNGs (adaptive row 
 - Grayscale lithography, interference lithography, heralded ghost lithography, ILT/OPC/SRAF, double patterning, DSA, ptychography, MNSL, stochastic/shot-noise analysis and the quantum N-photon imaging module are not in the GUI; use the [Python API](./python-api.md) (and, where a mode exists, the [CLI](./cli.md)).
 - Thin-film stack reflectivity (swing curves) and resist chemistry beyond the volumetric exposure / bake / development chain are not exposed as separate views.
 - Entangled-photon sources are imaged classically, like the rest of the pipeline; the λ/N figure appears only as a derived quantity.
-- Two views have no capture on this page: Cross-section and LIGA depth dose (named as uncaptured above).
 
 **Where next:** [Python API](python-api.md) · [CLI](cli.md) · [Sources](sources/index.md) · [Reference](reference/index.md)

@@ -4,9 +4,9 @@ description: "The mercury g/h/i lamp lines and the KrF 248 nm and ArF 193 nm exc
 
 # DUV/UV heritage
 
-**Status:** ✅ Implemented (🔶 parameters) — NIST Hg-line wavelengths, photon budgets and the line-shape / E95 arithmetic are exact and test-pinned; excimer bandwidths and pulse energy × rep rate are representative, not vendor data; lamp power is not modelled; ArF 90 W is laser output · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🔶 parameters) — NIST mercury-line wavelengths, photon budgets and line-width conventions are exact and test-pinned; laser bandwidths, pulse energies and rates are representative, not vendor data; ArF 90 W is laser output; lamp power is not modelled · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Every optical-lithography generation before EUV is a step down a wavelength ladder, and each step changed the light source: a filtered mercury arc for the g, h and i lines, then line-narrowed KrF and ArF excimer lasers whose picometre bandwidth let a lens be made from one material. In highuvlith these five are presets of the same <code>VuvSource</code> as the F₂ laser, so one struct carries 436 nm to 157 nm.</p>
+<p class="huv-lead">Every optical-lithography generation before EUV changed the light source: filtered mercury-arc lines g, h and i, then line-narrowed KrF and ArF excimer lasers. In highuvlith all five are presets of the same <code>VuvSource</code> as the F₂ laser. The arithmetic is exact — NIST wavelengths, photons per millijoule, the E95-to-FWHM conversion — while laser bandwidth and pulse metadata are representative. Use it for photon budgets and bandwidth conventions, not lamp power: the lamp presets report <code>None</code> rather than an invented wattage.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The mercury g/h/i lamp lines and the KrF 248 nm and ArF 193 nm exc
 ![Two lanes to a top-hat pupil of sigma 0.7: a pulsed Kr/Ar/F2 discharge forms the excimer, a prism-and-grating module narrows the line to the E95 bandwidth and a silica or CaF2 lens follows; an Hg arc lamp and an interference filter isolate the g, h or i line.](../assets/images/diagrams/sources-cluster-excimer-light.svg#gh-light-mode-only)
 ![Two lanes to a top-hat pupil of sigma 0.7: a pulsed Kr/Ar/F2 discharge forms the excimer, a prism-and-grating module narrows the line to the E95 bandwidth and a silica or CaF2 lens follows; an Hg arc lamp and an interference filter isolate the g, h or i line.](../assets/images/diagrams/sources-cluster-excimer-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> The excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas forms the excimer, whose free-running band a prism-and-grating module narrows to the picometre-class E95 bandwidth the model parameterises before a silica or CaF₂ lens column. The mercury-lamp lane: a high-pressure arc and an interference filter isolate the g, h or i line as one 3 nm Gaussian sample. Both lanes end in the engine's default top-hat pupil (σ 0.7). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-light.png#gh-light-mode-only)
-![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval is 1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian — the ratios the derived quantity <code>e95_bandwidth</code> reports. (b, c) The spectral weights <code>spectrum()</code> hands the imaging engine: five samples over ±2.5 FWHM, each line sampled at its stated FWHM — the ArF preset's 0.2 pm Gaussian (σ = FWHM/2√(2 ln 2)) and the F₂ preset's 1.1 pm Lorentzian. Line shapes as parameterized in the model, not measured laser spectra. <em>Model: excimer sources ✅.</em></figcaption>
+<figcaption><strong>Two UV lanes, one top-hat pupil.</strong> The excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas forms the excimer, whose free-running band a prism-and-grating module narrows to the picometre-class E95 bandwidth the model parameterises before a silica or CaF₂ lens column; the mercury-lamp lane: a high-pressure arc and an interference filter isolate the g, h or i line as one 3 nm Gaussian sample. Both lanes end in the engine's default top-hat pupil (σ 0.7). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -35,11 +27,7 @@ description: "The mercury g/h/i lamp lines and the KrF 248 nm and ArF 193 nm exc
 | Wafers per hour from laser output | 🔶 Simplified | one refractive-column transmission, lumped overheads | [throughput](index.md#dose-limited-throughput) |
 | Lamp output power, excimer dose jitter, lamp-era achromats | not modelled | out of scope (`average_power_w() = None`; `shot_to_shot_rms = 0`) | [Limits](#what-the-model-does) |
 
-**Same thing elsewhere:** Python `SourceConfig.arf_laser(sigma=0.7)` · TOML `[source] type = "vuv"` + `preset = "arf"` · CLI `highuvlith sources --family vuv` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead">What the model gets right is the arithmetic: NIST wavelengths, photons per millijoule, the E95-to-FWHM conversion for each line shape. What it leaves representative is the lasers' bandwidth and pulse metadata, and what it does not model at all is lamp output power — the lamp presets report <code>None</code> rather than an invented wattage.</p>
 
 <div class="huv-glance" markdown>
 
@@ -50,8 +38,9 @@ description: "The mercury g/h/i lamp lines and the KrF 248 nm and ArF 193 nm exc
 | Coherence → pupil | multimode, trait default 0 → top-hat σ (your choice; presets 0.5–0.7) |
 | Power | ArF 15 mJ × 6 kHz = 90 W, KrF 10 mJ × 4 kHz = 40 W **laser output**; lamps `None` (not modelled) |
 | Presets | `arf_laser()`, `krf_laser()`, `hg_i_line()`, `hg_h_line()`, `hg_g_line()` — presets of the VUV type |
-| Grade | ✅ Implemented (🔶 parameters) |
 | Compare with | [VUV excimer](vuv-excimer.md) · [LPP](lpp.md) · [history: excimer lasers and deep UV](../history/excimer-duv.md) |
+
+**Same thing elsewhere:** Python `SourceConfig.arf_laser(sigma=0.7)` · TOML `[source] type = "vuv"` + `preset = "arf"` · CLI `highuvlith sources --family vuv` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -102,6 +91,8 @@ A pure Lorentzian has such heavy tails that its E95 is 12.7× its FWHM, so the h
 
 ## Real machines
 
+Each generation is a step down a wavelength ladder, and each step changed the light source; the excimer lasers' picometre bandwidth let a lens be made from one material. One struct carries 436 nm to 157 nm:
+
 <!-- huv-table: stack -->
 
 | Machine / milestone | Wavelength | What it set | Plane / provenance | Reference |
@@ -125,6 +116,14 @@ Bruning's turning points give the resolution ladder in numbers — 1.5 µm at 43
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-light.png#gh-light-mode-only)
+![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval is 1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian, as <code>e95_bandwidth</code> reports. (b, c) <code>spectrum()</code> samples five points over ±2.5 FWHM of the ArF preset's 0.2 pm Gaussian and the F₂ preset's 1.1 pm Lorentzian, as parameterized, not measured. <em>Model: excimer sources ✅.</em></figcaption>
+</figure>
 
 All five presets are constructors of [`VuvSource`](../../crates/highuvlith-core/src/source.rs) (the struct gained no new fields) and serialize with the TOML tag `type = "vuv"`; the wavelengths are public constants and `e95_bandwidth_pm(shape, fwhm_pm)` implements the conversion.
 

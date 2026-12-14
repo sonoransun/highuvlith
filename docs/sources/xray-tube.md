@@ -4,9 +4,9 @@ description: "The hard X-ray tube source for lab-scale LIGA: exact line energies
 
 # X-ray tube
 
-**Status:** 🔶 Simplified (✅ lines, edges, Duane–Hunt, Be window) — Kramers thick-target continuum (empirical η = 1.1×10⁻⁹ Z V, (U − 1)^1.67 line law; no anode self-absorption, heel effect or backscatter); a broadband LIGA source — the W preset gives 8.9 W after the Be window · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🔶 Simplified (✅ lines, edges, Duane–Hunt, Be window) — a Kramers thick-target continuum with an empirical efficiency; no anode self-absorption, heel effect or backscatter; a broadband LIGA source: the W preset gives 8.9 W after the Be window · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">LIGA deep X-ray lithography normally needs a synchrotron bending magnet: hundreds of µm of PMMA are penetrated only by a hard, few-keV to tens-of-keV white beam. A laboratory X-ray tube produces the same kind of radiation — a broad continuum plus a few strong lines — from a kW-class electron beam stopped in a metal anode, and is the obvious route to lab-scale LIGA without a synchrotron. The price is flux: a tube is an isotropic point source with ~1 % conversion efficiency, orders of magnitude weaker per unit area at the mask than a beamline, so thick resists take days rather than hours.</p>
+<p class="huv-lead">A laboratory X-ray tube stops a kW-class electron beam in a metal anode and emits a broad continuum plus a few strong lines — the obvious route to LIGA without a synchrotron. The tungsten preset gives 8.86 W after the Be window into 4π, 7.1 mW/cm² at 100 mm. That is orders of magnitude weaker per unit area than a beamline, so thick resists take days rather than hours. Use it for depth-dose and exposure-time estimates, not for the exact spectrum of a given tube.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The hard X-ray tube source for lab-scale LIGA: exact line energies
 ![Two lanes ending in shadow printing with no pupil: electrons accelerated to the kVp hit a thick W, Mo, Cu or Rh anode, giving the Kramers continuum and K and L lines that a Be window hardens; a 100 TW laser drives a plasma bubble whose electrons oscillate and emit a femtosecond keV burst.](../assets/images/diagrams/sources-cluster-labxray-light.svg#gh-light-mode-only)
 ![Two lanes ending in shadow printing with no pupil: electrons accelerated to the kVp hit a thick W, Mo, Cu or Rh anode, giving the Kramers continuum and K and L lines that a Be window hardens; a 100 TW laser drives a plasma bubble whose electrons oscillate and emit a femtosecond keV burst.](../assets/images/diagrams/sources-cluster-labxray-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> X-ray tube: thermionic electrons accelerated through the kVp strike a thick anode where about 99 % of the power becomes heat and the rest the Kramers continuum up to E₀ = eV plus the K and L lines the anode's edges allow; the Be window removes the soft photons and the flux spreads as 1/(4πd²) to the LIGA mask. Betatron: a 100 TW pulse blows out a plasma bubble, trapped electrons reach γ ≈ 400 and oscillate in the ion cavity at ω_β = ω_p/√(2γ), radiating a synchrotron-like femtosecond keV burst. Both are shadow-printed: no projection pupil. <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-light.png#gh-light-mode-only)
-![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> of the four anode presets: Kramers bremsstrahlung ending at each Duane–Hunt limit, K lines where the tube voltage exceeds the K edge (Mo, Cu, Rh) and only L lines for tungsten at 60 kV (K edge 69.5 keV), the soft end cut by the 250 µm Be window. (b) The window transmission, obtained from the engine as the filtered over the unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and absolute flux are simplified: no anode self-absorption, heel effect or backscatter).</em></figcaption>
+<figcaption><strong>Hard X-rays have no lens: both are shadow-printed.</strong> X-ray tube: kVp electrons hit a thick anode, which turns about 99 % of the power into heat and the rest into the Kramers continuum up to E₀ = eV plus K and L lines; a Be window removes soft photons and the flux falls as 1/(4πd²). Betatron: a 100 TW pulse blows out a plasma bubble whose trapped electrons (γ ≈ 400) oscillate at ω_β = ω_p/√(2γ) and radiate a femtosecond keV burst. <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "The hard X-ray tube source for lab-scale LIGA: exact line energies
 
 </div>
 
-<p class="huv-lead">`XrayTubeSource` computes the filtered photon spectrum from the operating point (anode, kVp, mA, Be window) and offers it to the LIGA module in two forms: `xray_spectrum(n_bins)`, the *relative* spectrum that `highuvlith deep` uses automatically for `[source] type = "xray_tube"` (depth dose and dose ratios, no exposure time), and `spectral_flux_density(distance_mm, n_bins)`, the *absolute* flux density at the mask plane, which is exposed but never consumed automatically — pass it yourself for an absolute exposure time. The tube lane of the mechanism drawing is this page's; the betatron lane has its own page.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "The hard X-ray tube source for lab-scale LIGA: exact line energies
 | Coherence → pupil | spatially incoherent (ζ = 0); `intensity_at()` is reached only if forced through projection imaging |
 | Power | 8.86 W **after the Be window into 4π** (W, 60 kV × 30 mA = 1.8 kW of beam); 7.1 mW/cm² **at 100 mm** |
 | Presets | `xray_tube(anode="W")` (60 kV / 30 mA), `"Mo"` (50 / 40), `"Cu"` (40 / 40), `"Rh"` (50 / 40); 250 µm Be |
-| Grade | 🔶 Simplified (✅ lines, edges, Duane–Hunt, Be window) |
 | Compare with | [Betatron](betatron.md) · [Synchrotron](synchrotron.md) (the bending-magnet alternative) · [LIGA deep X-ray](../processes/liga-deep-xray.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.xray_tube(anode="W")` · TOML `[source] type = "xray_tube"` · CLI `highuvlith sources --family xray_tube` · GUI Source panel
@@ -111,6 +100,16 @@ Values from the X-ray Data Booklet (Tables 1-1 and 1-2; Bearden 1967, Bearden &a
 
 ## Real machines
 
+<figure markdown="span">
+
+![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-light.png#gh-light-mode-only)
+![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> of the four anodes: Kramers bremsstrahlung to each Duane–Hunt limit, K lines above the K edge (Mo, Cu, Rh), only L lines for tungsten at 60 kV (K edge 69.5 keV). (b) The 250 µm Be window's transmission, the engine's filtered over unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and absolute flux are simplified: no anode self-absorption, heel effect or backscatter).</em></figcaption>
+</figure>
+
+LIGA deep X-ray lithography normally needs a synchrotron bending magnet: hundreds of µm of PMMA are penetrated only by a hard, few-keV to tens-of-keV white beam. A tube is an isotropic point source with ~1 % conversion efficiency, so its flux at the mask is the price of doing without the beamline.
+
 <!-- huv-table: stack -->
 
 | Tube class | Typical anodes | Voltage | Beam power | provenance |
@@ -137,10 +136,12 @@ More than 99 % of the beam power heats the anode — the thermal limit that caps
 ![Left, log dose against depth through 200 µm PMMA from the W 60 kV tube at 100 mm, falling from 6.65 to 3 kJ/cm³ while the mean photon energy rises from 5.8 to 8.1 keV; right, exposure time against source distance on log axes: 52 h at 100 mm, rising as the distance squared.](../assets/images/sim/sources-xray-tube-liga-light.png#gh-light-mode-only)
 ![Left, log dose against depth through 200 µm PMMA from the W 60 kV tube at 100 mm, falling from 6.65 to 3 kJ/cm³ while the mean photon energy rises from 5.8 to 8.1 keV; right, exposure time against source distance on log axes: 52 h at 100 mm, rising as the distance squared.](../assets/images/sim/sources-xray-tube-liga-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Days, not hours: the tube's flux sets the LIGA exposure time.</strong> <code>simulate_liga(flux_density=tube.spectral_flux_density(d))</code> for the W 60 kV / 30 mA preset through 20 µm Au on 2 µm Ti into 200 µm PMMA, scaled to 3 kJ/cm³ at the bottom: (a) the depth dose hardens with depth (top/bottom ratio 2.22) and stays under the 20 kJ/cm³ ceiling; (b) the time to reach it is 52 h at 100 mm and grows with the square of the distance. The continuum and absolute flux are simplified, so the time is model output and likely optimistic. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ lines, edges, Duane–Hunt limit, Be window).</em></figcaption>
+<figcaption><strong>Days, not hours: the tube's flux sets the LIGA exposure time.</strong> <code>simulate_liga(flux_density=tube.spectral_flux_density(d))</code> for the W 60 kV / 30 mA preset through 20 µm Au on 2 µm Ti into 200 µm PMMA, 3 kJ/cm³ at the bottom: the dose hardens with depth (ratio 2.22) under the 20 kJ/cm³ ceiling, and 52 h at 100 mm grows as d². The flux is simplified, so the time is likely optimistic. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ lines, edges, Duane–Hunt limit, Be window).</em></figcaption>
 </figure>
 
 ## What the model does
+
+`XrayTubeSource` computes the filtered photon spectrum from the operating point (anode, kVp, mA, Be window) and offers it to the LIGA module in two forms: `xray_spectrum(n_bins)`, the *relative* spectrum that `highuvlith deep` uses automatically for `[source] type = "xray_tube"` (depth dose and dose ratios, no exposure time), and `spectral_flux_density(distance_mm, n_bins)`, the *absolute* flux density at the mask plane, which is exposed but never consumed automatically — pass it yourself for an absolute exposure time.
 
 `XrayTubeSource` ([`source_models/xray_tube.rs`](../../crates/highuvlith-core/src/source_models/xray_tube.rs)) implements `LithographySource`:
 
@@ -214,7 +215,7 @@ print(f"{result.exposure_time_s / 3600.0:.3g} h")     # absolute LIGA exposure a
     52.3 h
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); example [`examples/sim_xray_tube.toml`](../../examples/sim_xray_tube.toml). With `[deep] mode = "liga"` the relative spectrum gives dose ratios and no exposure time; for an absolute time give `[deep] source_distance_m` (point source, inverse square) or a `flux_density` table at the mask — see [LIGA deep X-ray](../processes/liga-deep-xray.md).
 

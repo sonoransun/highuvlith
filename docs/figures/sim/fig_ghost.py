@@ -235,15 +235,12 @@ register(FigureSpec(
         "0.487 rad/µm, product 0.321) lies below the separable boundary, as do the superseded preprint value, a "
         "scalar-Airy reference of the same optics and an assumed design point; hatched: the floors.",
     caption="<strong>The measured pairs sit below the separable boundary: they are entangled.</strong> "
-            "Every separable state lies on or above Δx₋·Δk₊ = 1; the journal widths of Preimesberger et al. "
-            "(2026), upper bounds with their published errors, give Δx₋²·Δk₊² = 0.321 (the hollow preprint point, "
-            "reported as 0.502 ± 0.047, is superseded), while the scalar-Airy reference of the same NA 0.17 optics (707 nm, a "
-            "convention, not a limit) and the assumed design point (207 nm, NA 0.58, not a measurement) are "
-            "computed. Hatched: the experiment's uncertainty floors, Δx₋ ≥ 1/(2k_max + Δk₊) drawn as a curve "
-            "(229 nm at the measured Δk₊, 257 nm as Δk₊ → 0) and Δk₊ ≥ 1/R = 0.087 rad/µm; the dashed line is "
-            "Reid's steering criterion, which the measured widths alone do not meet. "
+            "Separable states lie on or above Δx₋·Δk₊ = 1; the journal widths of Preimesberger et al. (2026) give "
+            "Δx₋²·Δk₊² = 0.321 (hollow: the superseded preprint), while the scalar-Airy reference (707 nm) and the "
+            "assumed design point (207 nm) are computed, not measured. Hatched: the experiment's uncertainty floors; "
+            "dashed: Reid's steering criterion, which the measured widths alone do not meet. "
             + _model("published widths as reported; the witness and the floors are closed forms"),
-    pages=("processes/ghost-lithography.md", "future/quantum-and-exotic.md"),
+    pages=("processes/ghost-lithography.md",),
 ))
 
 
@@ -342,12 +339,13 @@ def _cbar(fig, mappable, ax, th: S.Theme, label: str):
 
 
 def exposure_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH, 6.0))
-    top = fig.add_gridspec(1, 3, left=0.065, right=0.905, top=0.9, bottom=0.47, wspace=0.42)
-    bot = fig.add_gridspec(1, 2, left=0.065, right=0.985, top=0.35, bottom=0.08, width_ratios=[2.15, 1.0], wspace=0.06)
+    # 8 in wide (labels ≥ 9 px at the 688 px column): the table goes under the edge trace
+    fig = plt.figure(figsize=(8.0, 7.6))
+    top = fig.add_gridspec(1, 3, left=0.08, right=0.895, top=0.91, bottom=0.6, wspace=0.5)
+    bot = fig.add_gridspec(2, 1, left=0.08, right=0.97, top=0.49, bottom=0.03, height_ratios=[1.0, 0.62], hspace=0.42)
     axa, axb, axc = (fig.add_subplot(top[0, i]) for i in range(3))
     axd = fig.add_subplot(bot[0, 0])
-    axt = fig.add_subplot(bot[0, 1])
+    axt = fig.add_subplot(bot[1, 0])
     ext = d["extent"]
     lim = float(np.percentile(np.abs(np.concatenate([d["poisson_noise"].ravel(), d["counted_noise"].ravel()])), 99.5))
     lim = math.ceil(lim * 20) / 20
@@ -388,7 +386,7 @@ def exposure_draw(d, th: S.Theme):
     ax.legend(loc="upper left", ncol=2)
     # the numbers, as a small table
     axt.axis("off")
-    cols = (0.0, 0.58, 0.85)
+    cols = (0.0, 0.3, 0.44)
     rows = [("3σ edge roughness", "closed form", "sampled"),
             ("Poisson", f"{d['ler_p_cf']:.2f} nm", f"{d['ler_p_mc']:.2f} nm"),
             (f"counted (F = {d['fano']:.2f})", f"{d['ler_c_cf']:.2f} nm", f"{d['ler_c_mc']:.2f} nm"),
@@ -402,14 +400,14 @@ def exposure_draw(d, th: S.Theme):
             ax_kw = dict(transform=axt.transAxes, va="top", fontsize=S.SMALL_PT,
                          color=th.ink if i == 0 else th.ink2, ha="left" if j == 0 else "right")
             axt.text(c if j == 0 else c + 0.12, yy, cell, fontweight="semibold" if i == 0 else "normal", **ax_kw)
-        yy -= 0.14
-    axt.plot([0.0, 0.97], [0.825, 0.825], transform=axt.transAxes, color=th.axis, linewidth=S.HAIR_PT)
-    axt.text(0.0, -0.06, f"sampled: {d['realizations']} seeded fields, {d['rows']} rows\n"
+        yy -= 0.19
+    axt.plot([0.0, 0.56], [0.77, 0.77], transform=axt.transAxes, color=th.axis, linewidth=S.HAIR_PT)
+    axt.text(0.64, 0.95, f"sampled: {d['realizations']} seeded fields, {d['rows']} rows\n"
              f"closed forms: isolated edge, linearized",
-             transform=axt.transAxes, va="bottom", ha="left",
+             transform=axt.transAxes, va="top", ha="left",
              color=th.muted, fontsize=S.SMALL_PT, linespacing=1.3)
     fig.suptitle(f"16 nm lines, 32 nm pitch · assumed addressed membrane writer · {d['dose']:.0f} µC/cm², "
-                 f"{d['blur']:.0f} nm resist blur, 1 nm address pixels", x=0.065, ha="left", y=0.985,
+                 f"{d['blur']:.0f} nm resist blur, 1 nm address pixels", x=0.08, ha="left", y=0.99,
                  fontsize=S.BASE_PT, color=th.ink2)
     return fig
 
@@ -422,18 +420,360 @@ register(FigureSpec(
     alt="Four panels for 16 nm lines on a 32 nm pitch at 20 µC/cm²: the expected dose; the dose noise of a "
         "Poisson and of a counted exposure on one colour scale, the counted one slightly calmer; one edge traced "
         "along the line for both, 3-sigma roughness 1.49 and 1.27 nm in closed form, at best.",
-    caption="<strong>At best, counting the electrons cuts the dose-noise variance by about a quarter.</strong> 16 nm lines "
-            "on a 32 nm pitch, the assumed addressed membrane writer (a design point, Fano factor 0.66, address "
-            "blur 1.44 nm), 20 µC/cm² and a 3 nm resist blur on 1 nm address pixels: (a) the expected dose, (b, c) "
-            "the dose minus the expected dose of a Poisson and of a counted exposure (one seeded realization each, "
-            "shared scale, printed edge in ink), (d) one edge of the last field, with the sampled values of 16 "
-            "seeded fields beside the closed forms. The count fixes the number of primary electrons, not the "
-            "energy they deposit, so the closed-form noise ratio 0.72 and the fall in 3σ roughness from 1.49 to "
-            "1.27 nm (0.67 to 0.57 nm at 100 µC/cm²) are a best case: if the energy one primary deposits has "
-            "a squared coefficient of variation CV² = 5, the ratio is 0.95. "
+    caption="<strong>At best, counting the electrons cuts the dose-noise variance by about a quarter.</strong> 16 nm "
+            "lines on a 32 nm pitch at 20 µC/cm² from the assumed addressed membrane writer: (a) expected dose, "
+            "(b, c) Poisson and counted dose noise, one seeded realization each, (d) one traced edge. The ratio 0.72 and the fall in 3σ roughness from 1.49 to 1.27 nm are a "
+            "best case: the count fixes the number of primary electrons, not the energy each deposits (CV² = 5 gives "
+            "0.95). "
             + _model("assumed design point; electrons as counted quanta in a Gaussian blur, no scattering or "
                      "resist chemistry"),
     pages=("processes/ghost-lithography.md",),
+))
+
+
+# ---------------------------------------------------------------------------
+# 2b. The ghost image: the experiment's grating, its image and its background
+# ---------------------------------------------------------------------------
+
+#: The published experiment's grating referred to the sample: 38.5 µm imaged 9.5 times (PairSource.tu_wien_2026 /
+#: GhostOptics.photon_magnification) is a 4.05 µm period there; half open, as on the page.
+IMAGE_MASK_PERIOD_UM = 38.5
+IMAGE_GRID = 128
+IMAGE_PERIODS = 4
+
+
+def image_compute(fast: bool):
+    huv = native()
+    w = huv.HeraldedWriter.tu_wien_2026()
+    mag = float(w.optics.photon_magnification)
+    pitch = IMAGE_MASK_PERIOD_UM * 1e3 / mag                         # nm at the sample
+    mask = huv.MaskConfig.line_space(cd_nm=pitch / 2, pitch_nm=pitch)
+    n = 64 if fast else IMAGE_GRID
+    grid = mask.commensurate_grid(size=n, target_pixel_nm=IMAGE_PERIODS * pitch / n)
+    design = np.clip(np.asarray(mask.rasterize_intensity(grid), dtype=float), 0.0, 1.0)
+    sigma = float(w.address_blur_nm())
+    beta = float(w.image(mask, grid).background_ratio)
+    ideal = np.asarray(huv.ghost_image(design, grid.pixel_nm, sigma, 0.0), dtype=float)
+    image = np.asarray(huv.ghost_image(design, grid.pixel_nm, sigma, beta), dtype=float)
+    # the engine's own image of the same mask is this closed form with this background
+    gi = w.image(mask, grid)
+    eng = np.asarray(gi.image.intensity, dtype=float).reshape(image.shape)
+    eng_ideal = np.asarray(gi.ideal.intensity, dtype=float).reshape(image.shape)
+    ny, nx = design.shape
+    x = (np.arange(nx) + 0.5) * grid.pixel_nm / 1e3 - nx * grid.pixel_nm / 2e3        # µm, centred
+    k = int(round(nx * grid.pixel_nm / pitch))                                       # the fundamental's FFT index
+
+    def first_harmonic(row):
+        f = np.fft.rfft(row)
+        return 2 * abs(f[k]) / abs(f[0])
+
+    vis_ideal, vis_image = first_harmonic(ideal[ny // 2]), first_harmonic(image[ny // 2])
+    closed = 4 / math.pi * math.exp(-2 * math.pi ** 2 * sigma ** 2 / pitch ** 2)
+    # --- physical asserts (the page's arithmetic check, and the background's effect) ---
+    assert abs(mag - 9.5) < 1e-9 and abs(sigma - 1164.0) < 1e-6, (mag, sigma)
+    assert abs(pitch - 4052.6) < 0.1, pitch
+    assert set(np.unique(design)) <= {0.0, 1.0} and abs(design.mean() - 0.5) < 1e-12, "the grating is not half open"
+    # the sampled image of the binary design matches the continuum closed form to 0.2 % on the 128-pixel grid (32 px
+    # per period); the --fast grid has 16 px per period, whose pixel sampling of the edges moves it by about 0.6 %
+    tol = 1.5e-2 if fast else 5e-3
+    assert abs(closed - 0.25) < 5e-3 and abs(vis_ideal / closed - 1.0) < tol, (vis_ideal, closed, tol)
+    # a uniform background adds β to every point and to the mean a = 0.5: the visibility falls by a/(a + β)
+    assert abs(vis_image * (0.5 + beta) / 0.5 / vis_ideal - 1.0) < 1e-9, "the background must scale the visibility by a/(a + β)"
+    assert round(vis_ideal, 2) == 0.25 and round(vis_image, 2) == 0.19 and round(beta, 2) == 0.16, (vis_ideal, vis_image, beta)
+    assert np.allclose(eng, image, atol=1e-12) and np.allclose(eng_ideal, ideal, atol=1e-12), "writer.image ≠ ghost_image"
+    assert abs(beta - 0.161) < 2e-3, beta
+    return {"design": design, "ideal": ideal, "image": image, "x": x, "pitch": pitch, "sigma": sigma, "beta": beta,
+            "vis_ideal": vis_ideal, "vis_image": vis_image, "closed": closed, "mag": mag,
+            "extent": (x[0] - grid.pixel_nm / 2e3, x[-1] + grid.pixel_nm / 2e3,
+                       -ny * grid.pixel_nm / 2e3, ny * grid.pixel_nm / 2e3)}
+
+
+def image_draw(d, th: S.Theme):
+    fig = plt.figure(figsize=(7.2, 4.6))
+    top = fig.add_gridspec(1, 3, left=0.075, right=0.985, top=0.9, bottom=0.53, wspace=0.12)
+    bot = fig.add_gridspec(1, 1, left=0.075, right=0.985, top=0.39, bottom=0.11)
+    cmap = S.field_cmap()
+    ext = d["extent"]
+    panels = (("design", "(a) Mask at the sample"), ("ideal", "(b) Ghost image, β = 0"),
+              ("image", f"(c) With background, β = {d['beta']:.2f}"))
+    for i, (key, title) in enumerate(panels):
+        ax = fig.add_subplot(top[0, i])
+        ax.imshow(d[key], origin="lower", extent=ext, cmap=cmap, vmin=0.0, vmax=1.0, interpolation="nearest",
+                  aspect="auto")
+        S.image_axes(ax, th)
+        ax.set_title(title, fontsize=S.BASE_PT)
+        ax.set_xticks([-4, 0, 4])
+        ax.set_yticks([-4, 0, 4] if i == 0 else [])
+        ax.set_xlabel("x (µm)")
+        if i == 0:
+            ax.set_ylabel("y (µm)")
+    ax = fig.add_subplot(bot[0, 0])
+    S.style_axes(ax, th, grid="y")
+    mid = d["design"].shape[0] // 2
+    x = d["x"]
+    ax.step(x, d["design"][mid], where="mid", color=th.muted, linewidth=S.HAIR_PT * 1.3, zorder=2)
+    ax.plot(x, d["ideal"][mid], color=th.s(1), zorder=3)
+    ax.plot(x, d["image"][mid], color=th.s(2), zorder=3, linestyle=(0, (4, 2)))
+    ax.set_xlim(x[0], x[-1])
+    ax.set_ylim(-0.02, 1.32)
+    ax.set_yticks([0, 0.5, 1])
+    ax.set_xlabel("x (µm)")
+    ax.set_ylabel("relative dose")
+    ax.legend([Line2D([], [], color=th.muted, linewidth=S.HAIR_PT * 1.3), Line2D([], [], color=th.s(1)),
+               Line2D([], [], color=th.s(2), linestyle=(0, (4, 2)))],
+              ["mask", f"ghost image: visibility {d['vis_ideal']:.2f}",
+               f"with background: {d['vis_image']:.2f}"], loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.03))
+    ax.text(0.995, -0.30, f"{d['pitch'] / 1e3:.2f} µm period, address blur $\\sigma_w$ = {d['sigma'] / 1e3:.3f} µm",
+            transform=ax.transAxes, ha="right", va="top", color=th.muted, fontsize=S.SMALL_PT)
+    return fig
+
+
+register(FigureSpec(
+    name="ghost-image",
+    group=GROUP,
+    compute=image_compute,
+    draw=image_draw,
+    alt="Three panels and a profile: the published experiment's half-open grating at the sample, 4.05 micrometre "
+        "period; its ghost image blurred by the 1.164 micrometre address blur, visibility 0.25; the same image "
+        "lifted by a uniform background of 0.16, visibility 0.19.",
+    caption="<strong>The ghost image is the mask blurred by the address blur, then lifted by the background."
+            "</strong> The published experiment's grating, 38.5 µm imaged 9.5 times onto the sample (4.05 µm), "
+            "blurred by its 1.164 µm position correlation, keeps a first-harmonic visibility of 0.25, the closed "
+            "form (4/π)·exp(−2π²σ²/p²); the unheralded electrons add a uniform background β = 0.16 of the clear-field "
+            "signal, which lowers it to 0.19. "
+            + _model("the experiment's geometry read as a ghost imager; an incoherent image, nothing was written"),
+    pages=("processes/ghost-lithography.md",),
+))
+
+
+# ---------------------------------------------------------------------------
+# 2c. The counted dose building up: A1, a multi-pass exposure through the public API
+# ---------------------------------------------------------------------------
+
+#: k counted passes of exactly one gate per clear address pixel each (an integer per-pass quota, so the error-
+#: diffused quotas of simulate_counted_exposure are exact and add: k passes have the quota of one exposure at k
+#: times the dose). With the membrane writer's gate statistics one gate is 5.56 µC/cm², so 18 passes are 100 µC/cm².
+BUILD_PASSES = 18
+BUILD_GATES_PER_PASS = 1
+BUILD_SEED = 2026
+#: Independent pass sets pooled for the statistics check in compute() (the first is the one drawn).
+BUILD_CHECK_SETS = 16
+BUILD_FRAME_MS = 350
+BUILD_HOLD_MS = 3000
+
+
+def _edge_displacements(dose: np.ndarray, expected: np.ndarray, x: np.ndarray, threshold: float) -> np.ndarray:
+    """Every threshold crossing of every row near each noise-free crossing, minus that crossing (rows × edges)."""
+    def crossings(row):
+        s = row - threshold
+        idx = np.nonzero(np.signbit(s[:-1]) != np.signbit(s[1:]))[0]
+        return x[idx] + (x[idx + 1] - x[idx]) * s[idx] / (s[idx] - s[idx + 1])
+
+    ref = crossings(expected[expected.shape[0] // 2])
+    out = np.full((dose.shape[0], ref.size), np.nan)
+    for i, row in enumerate(dose):
+        xc = crossings(row)
+        if xc.size:
+            j = np.abs(xc[None, :] - ref[:, None]).argmin(axis=1)
+            dx = xc[j] - ref
+            out[i] = np.where(np.abs(dx) < 4.0, dx, np.nan)     # a crossing more than 4 nm off is a lost edge
+    return out
+
+
+def _ler3(disp: np.ndarray) -> float:
+    """3σ edge roughness: rms displacement of every edge about its own mean, pooled."""
+    centred = disp - np.nanmean(disp, axis=0, keepdims=True)
+    return 3.0 * float(np.sqrt(np.nanmean(centred ** 2)))
+
+
+def buildup_compute(fast: bool):
+    huv = native()
+    w = huv.HeraldedWriter.membrane_writer("addressed")
+    mask = huv.MaskConfig.line_space(cd_nm=16.0, pitch_nm=32.0)
+    n = 64 if fast else EXPOSE_GRID
+    grid = mask.commensurate_grid(size=n, target_pixel_nm=1.0)
+    design = np.clip(np.asarray(mask.rasterize_intensity(grid), dtype=float), 0.0, 1.0)
+    a = float(design.mean())
+    b = w.budget(a)
+    gates = {"delivery_probability": b["delivery_probability"], "accidentals_per_gate": b["accidentals_per_gate"],
+             "leakage_per_gate": b["leakage_per_gate"]}
+    blur = float(w.address_blur_nm())
+    common = dict(control="counted", resist_blur_nm=EXPOSE_BLUR, realizations=1)
+    # the engine's electrons per nm² per µC/cm², read back from a probe rather than retyped
+    per_uc = float(huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=1.0, seed=0,
+                                                 **{**common, "control": "poisson"}).electrons_per_nm2)
+    per_gate = b["delivery_probability"] + a * (b["accidentals_per_gate"] + b["leakage_per_gate"])
+    d_pass = BUILD_GATES_PER_PASS * per_gate / (per_uc * grid.pixel_nm ** 2)
+    k = 6 if fast else BUILD_PASSES
+    # (0) the direct call is the writer's exposure, bit for bit, at the static figure's settings
+    ref = w.expose(mask, grid, dose_uc_cm2=EXPOSE_DOSE, resist_blur_nm=EXPOSE_BLUR, realizations=1, seed=EXPOSE_SEED)
+    direct = huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=EXPOSE_DOSE, seed=EXPOSE_SEED,
+                                           **gates, **common)
+    for key in ("expected_dose", "poisson_dose", "writer_dose"):
+        assert np.array_equal(np.asarray(getattr(ref, key)), np.asarray(getattr(direct, key))), key
+    # (1) k passes with independent seeds; the running sums
+    sum_p = np.zeros_like(design)
+    sum_c = np.zeros_like(design)
+    expected = None
+    frames = []
+    for i in range(k):
+        r = huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=d_pass, seed=BUILD_SEED + i,
+                                          **gates, **common)
+        gates_clear = r.electrons_per_pixel / per_gate
+        assert abs(gates_clear - BUILD_GATES_PER_PASS) < 1e-9, gates_clear          # an integer quota: exact
+        assert gates_clear * design[design > 1e-9].min() >= 0.5 and blur >= grid.pixel_nm  # the sampler's guards
+        e = np.asarray(r.expected_dose, dtype=float)
+        expected = e if expected is None else expected
+        assert np.array_equal(e, expected)
+        sum_p += np.asarray(r.poisson_dose, dtype=float)
+        sum_c += np.asarray(r.writer_dose, dtype=float)
+        frames.append((sum_p / (i + 1), sum_c / (i + 1)))
+    ny, nx = design.shape
+    xmin, xmax, ymin, ymax = r.extent_nm
+    x = xmin + (np.arange(nx) + 0.5) * grid.pixel_nm
+    threshold = float(r.threshold)
+    doses = d_pass * np.arange(1, k + 1)
+    ler_p = np.array([_ler3(_edge_displacements(p, expected, x, threshold)) for p, _ in frames])
+    ler_c = np.array([_ler3(_edge_displacements(c, expected, x, threshold)) for _, c in frames])
+    # closed forms at every accumulated dose
+    cf_d = np.geomspace(d_pass * 0.8, d_pass * k * 1.15, 60)
+    cf = np.array([[_dq(w, open_fraction=a, address_pixel_nm=grid.pixel_nm, dose_uc_cm2=float(v),
+                        resist_blur_nm=EXPOSE_BLUR)[key] for key in ("ler_poisson_3sigma", "ler_writer_3sigma")]
+                   for v in cf_d])
+    cf_end = _dq(w, open_fraction=a, address_pixel_nm=grid.pixel_nm, dose_uc_cm2=float(doses[-1]),
+                 resist_blur_nm=EXPOSE_BLUR)
+    plateau = expected >= 0.98 * expected.max()
+    fp, fc = frames[-1]
+    ratio_pred = float(r.predicted_noise_ratio)
+    # the sums have the statistics of one exposure at the accumulated dose: the plateau noise ratio of the summed
+    # fields, pooled over the shown set and BUILD_CHECK_SETS - 1 more independent sets (one field's ratio scatters
+    # by about ±0.09, the dose noise being correlated over the blur), against the closed form
+    var_p = float(np.sum((fp - expected)[plateau] ** 2))
+    var_c = float(np.sum((fc - expected)[plateau] ** 2))
+    for s in range(1, 2 if fast else BUILD_CHECK_SETS):
+        sp, sc = np.zeros_like(design), np.zeros_like(design)
+        for i in range(k):
+            rr = huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=d_pass,
+                                               seed=BUILD_SEED + 1000 * s + i, **gates, **common)
+            sp += np.asarray(rr.poisson_dose, dtype=float)
+            sc += np.asarray(rr.writer_dose, dtype=float)
+        var_p += float(np.sum((sp / k - expected)[plateau] ** 2))
+        var_c += float(np.sum((sc / k - expected)[plateau] ** 2))
+    # (2) the quota mechanism: lossless passes of one gate deliver exactly one electron per open pixel each
+    lossless = 0.0
+    d1 = 1.0 / (per_uc * grid.pixel_nm ** 2)
+    for i in range(3):
+        q = huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=d1, seed=BUILD_SEED + 100 + i,
+                                          delivery_probability=1.0, **common)
+        lossless += float(np.asarray(q.writer_dose).sum()) * q.electrons_per_pixel
+    # --- physical asserts ---
+    assert abs(lossless - 3 * design.sum()) < 1e-6 * design.sum(), (lossless, design.sum())   # no pixel over quota
+    assert abs(ratio_pred - 0.7226) < 2e-4, ratio_pred
+    assert abs(d_pass - 5.560) < 0.005, d_pass
+    if not fast:
+        assert abs(doses[-1] - 100.0) < 0.2, doses[-1]
+        mean_clear = expected[plateau].mean()
+        for f in (fp, fc):   # the summed dose matches the accumulated dose within sampling
+            assert abs(f[plateau].mean() / mean_clear - 1.0) < 0.01, f[plateau].mean() / mean_clear
+        # against one exposure at the accumulated dose, sampled by the same engine (its own pooled ratio lies a few
+        # per cent above the continuum closed form at an address blur of 1.44 pixels), and against the closed form
+        single = huv.simulate_counted_exposure(design, grid.pixel_nm, blur, dose_uc_cm2=float(doses[-1]),
+                                               seed=BUILD_SEED + 99, **gates,
+                                               **{**common, "realizations": BUILD_CHECK_SETS})
+        ratio_single = float(single.measured_noise_ratio)
+        assert abs((var_c / var_p) / ratio_single - 1.0) < 0.15, (var_c / var_p, ratio_single)
+        assert abs((var_c / var_p) / ratio_pred - 1.0) < 0.25, (var_c / var_p, ratio_pred)
+        assert abs(ler_p[-1] / cf_end["ler_poisson_3sigma"] - 1.0) < 0.25, (ler_p[-1], cf_end)
+        assert abs(ler_c[-1] / cf_end["ler_writer_3sigma"] - 1.0) < 0.25, (ler_c[-1], cf_end)
+        assert ler_c[-1] < ler_p[-1], "counting did not reduce the sampled roughness"
+    return {"frames": frames, "expected": expected, "extent": (xmin, xmax, ymin, ymax), "doses": doses,
+            "d_pass": d_pass, "k": k, "ler_p": ler_p, "ler_c": ler_c, "cf_d": cf_d, "cf": cf,
+            "threshold": threshold, "ratio_pred": ratio_pred, "ratio_meas": var_c / var_p, "blur": blur,
+            "fano": float(w.budget(a)["fano_factor"]), "gates_total": BUILD_GATES_PER_PASS * k}
+
+
+def buildup_draw(d, th: S.Theme):
+    cmap = S.field_cmap()
+    ext = d["extent"]
+    k = d["k"]
+    figs = []
+    plt.rcParams["figure.max_open_warning"] = 0
+    d_max = float(d["doses"][-1])
+    for n in range(1, k + 1):
+        fp, fc = d["frames"][n - 1]
+        fig = plt.figure(figsize=(S.ANIM_WIDTH_PX / S.LOGICAL_DPI, 4.5))
+        gs = fig.add_gridspec(1, 3, left=0.06, right=0.99, top=0.80, bottom=0.15, wspace=0.2,
+                              width_ratios=[1.0, 1.0, 1.0])
+        fig.text(0.06, 0.975, "16 nm lines, 32 nm pitch · assumed addressed membrane writer · one seeded field per pass",
+                 ha="left", va="top", color=th.ink, fontsize=S.BASE_PT)
+        fig.text(0.06, 0.915, "brightness: dose so far ÷ clear-field dose so far (0 to 1.4) · printed edge at ½",
+                 ha="left", va="top", color=th.ink2, fontsize=S.SMALL_PT)
+        for j, (field, title, ler, bar) in enumerate((
+                (fp, "Poisson", d["ler_p"][n - 1], f"dose so far {d['doses'][n - 1]:.1f} µC/cm²"),
+                (fc, "Counted", d["ler_c"][n - 1], f"quota so far {n} of {d['gates_total']} gates/pixel"))):
+            ax = fig.add_subplot(gs[0, j])
+            ax.imshow(field, origin="lower", extent=ext, cmap=cmap, vmin=0.0, vmax=1.4, interpolation="nearest")
+            ax.contour(field, levels=[d["threshold"]], extent=ext, origin="lower", colors=[th.s(4)],
+                       linewidths=S.HAIR_PT * 1.1)
+            S.image_axes(ax, th)
+            ax.set_xticks([-50, 0, 50])
+            ax.set_yticks([-50, 0, 50] if j == 0 else [])
+            ax.tick_params(labelsize=S.SMALL_PT)
+            ax.set_title(f"{title}: 3σ edge {ler:.2f} nm", fontsize=S.BASE_PT, pad=13, color=th.ink)
+            # the progress bar, just above the panel, in the series colour of the right-hand plot
+            pb = ax.inset_axes([0.0, 1.012, 1.0, 0.03])
+            pb.set_xlim(0, 1)
+            pb.set_ylim(0, 1)
+            pb.axis("off")
+            pb.add_patch(Rectangle((0, 0), 1, 1, facecolor=th.band, edgecolor="none"))
+            pb.add_patch(Rectangle((0, 0), n / k, 1, facecolor=th.s(1 + j), edgecolor="none"))
+            ax.text(0.0, -0.13, bar, transform=ax.transAxes, ha="left", va="top", color=th.ink2,
+                    fontsize=S.SMALL_PT)
+        # the running roughness against the accumulated dose, closed forms behind
+        bx = fig.add_subplot(gs[0, 2])
+        S.style_axes(bx, th, grid="y")
+        bx.plot(d["cf_d"], d["cf"][:, 0], color=S.mix(th.s(1), th.surface, 0.5), linewidth=S.HAIR_PT * 1.5, zorder=2)
+        bx.plot(d["cf_d"], d["cf"][:, 1], color=S.mix(th.s(2), th.surface, 0.5), linewidth=S.HAIR_PT * 1.5, zorder=2)
+        for key, col in (("ler_p", th.s(1)), ("ler_c", th.s(2))):
+            bx.plot(d["doses"][:n], d[key][:n], color=col, linewidth=S.LINE_PT * 0.6, zorder=3)
+            bx.plot(d["doses"][n - 1:n], d[key][n - 1:n], color=col, marker="o", markersize=4.5,
+                    markeredgecolor=th.surface, markeredgewidth=1.0, zorder=4, linestyle="none")
+        bx.set_xlim(0, d_max * 1.04)
+        bx.set_ylim(0, 3.4)
+        bx.set_xticks([0, 25, 50, 75, 100])
+        bx.set_yticks([0, 1, 2, 3])
+        bx.tick_params(labelsize=S.SMALL_PT)
+        bx.set_xlabel("dose so far (µC/cm²)", fontsize=S.SMALL_PT, labelpad=2)
+        bx.set_title("3σ edge roughness (nm)", fontsize=S.BASE_PT, pad=13, color=th.ink)
+        bx.legend([Line2D([], [], color=th.s(1)), Line2D([], [], color=th.s(2)),
+                   Line2D([], [], color=th.muted, linewidth=S.HAIR_PT * 1.5)],
+                  ["Poisson, sampled", "counted, sampled", "closed forms"], loc="upper right", fontsize=S.SMALL_PT)
+        bx.text(0.97, 0.60, f"pass {n} of {k}", transform=bx.transAxes, ha="right", va="top", color=th.ink2,
+                fontsize=S.SMALL_PT)
+        figs.append(fig)
+    return figs
+
+
+register(FigureSpec(
+    name="ghost-counted-buildup",
+    group=GROUP,
+    compute=buildup_compute,
+    draw=buildup_draw,
+    alt="Animation: the dose of 16 nm lines builds up over 18 passes to 100 microcoulombs per square centimetre, "
+        "Poisson left, counted right, the printed edges settling as the noise falls; beside them the 3-sigma edge "
+        "roughness falls with dose, the counted curve below the Poisson one.",
+    caption="<strong>Watch the noise settle: in closed form, the counted roughness is below the Poisson one at every dose."
+            "</strong> 16 nm lines from the assumed addressed membrane writer (no such writer exists), delivered in "
+            "18 counted passes of one gate per address pixel, each seeded independently, so every frame has the "
+            "statistics of one exposure at the dose so far, up to 100 µC/cm² (the static figure uses 20). The "
+            "closed-form variance ratio 0.72 is a best case: the count fixes the number of primary electrons, not "
+            "the energy each deposits. "
+            + _model("assumed design point; one seeded realization per pass"),
+    pages=("processes/ghost-lithography.md",),
+    subdir="anim",
+    fmt="apng",
+    still_frame=BUILD_PASSES - 1,
+    extra={"duration_ms": [BUILD_FRAME_MS] * (BUILD_PASSES - 1) + [BUILD_HOLD_MS]},
 ))
 
 
@@ -562,7 +902,8 @@ def noise_compute(fast: bool):
 
 
 def noise_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 5.3), gridspec_kw={"wspace": 0.24})
+    # two rows at the page column (D3); (a)'s legend sits between them
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(7.2, 10.2), gridspec_kw={"hspace": 0.62})
     for a in (ax, bx):
         S.style_axes(a, th, grid="both")
     colours = {"lossless": th.s(3), "chip": th.s(2), "membrane": th.s(1)}
@@ -658,16 +999,11 @@ register(FigureSpec(
         "and 0.66, rising to 1 once the address blur exceeds the resist blur, Monte Carlo markers on the lines, a "
         "dotted diluted curve near 1. Right: 3-sigma edge roughness against dose, Poisson and counted.",
     caption="<strong>A count is worth something only on scales longer than the address blur, and only at best."
-            "</strong> (a) The closed-form dose-noise variance of a counted exposure relative to Poisson (3 nm "
-            "resist blur, 1 nm address pixels) for the lossless limit and the pixel Fano factors of the two assumed "
-            "design points (filled: their operating points), with hollow Monte Carlo markers (one seeded run each, "
-            "16 fields of 256 × 256 pixels) within 25 % of the lines where the sampler is valid, from an address "
-            "blur of one pixel up (shaded: closed form only); (b) the closed-form 3σ edge roughness against dose, "
-            "Poisson (pale) and counted, with sampled 16 nm line exposures of the membrane writer (hollow). All of "
-            "this counts primary electrons and is a best case: if the energy one primary deposits has a squared "
-            "coefficient of variation CV² = 5, the "
-            "membrane's ratio 0.72 becomes 0.95 (dotted), and its gain, worth 1.4 times the dose (1.6 for the "
-            "probe), shrinks to 1.05 times (1.07). "
+            "</strong> (a) Closed-form dose-noise variance of a counted exposure over Poisson for a lossless channel "
+            "and the two assumed design points, with seeded Monte Carlo markers where the sampler is valid; (b) 3σ "
+            "edge roughness against dose, Poisson (pale) and counted. Counting fixes primaries, not deposited energy: "
+            "with a deposit CV² = 5 the membrane's ratio 0.72 becomes 0.95 (dotted), and its gain of 1.4 times the "
+            "dose (1.6 for the probe) shrinks to 1.05. "
             + _model("closed forms with seeded Monte Carlo markers; primary-counting noise only"),
     pages=("processes/ghost-lithography.md",),
 ))
@@ -824,12 +1160,10 @@ register(FigureSpec(
         "for the assumed chip-fed probe, with hollow dashed references at 1 nA and 1 µA and the time a 300 mm "
         "wafer's charge takes at 100 µC/cm²: 260,000 years, 347 years, 2.2 years, 20 hours.",
     caption="<strong>Heralding spends the beam current: 1 nA becomes femtoamperes or picoamperes.</strong> Each bar "
-            "is a rate of the counting budget, as a current, for the two assumed design points (no such writer "
-            "exists): beam, pairs into the collection optics, accepted heralds and delivered electrons, with the "
-            "time the charge of a full 300 mm wafer takes at 100 µC/cm² (charge over the current delivered when "
-            "every herald is accepted, and for the addressed writer × 2.58 for the wait for a field's slowest "
-            "pixel). The hollow dashed bars are references, not model output: an ungated 1 nA probe and the "
-            "published total of up to 1 µA of a multi-beam mask writer, both D·A/I. "
+            "is a rate of the counting budget, as a current, for two assumed design points (no such writer exists), "
+            "with the time a 300 mm wafer's charge takes at 100 µC/cm² (× 2.58 for the addressed writer's "
+            "slowest-pixel wait). Hollow dashed bars are references, not model output: an ungated 1 nA probe and a "
+            "multi-beam mask writer's published total of up to 1 µA, both D·A/I. "
             + _model("assumed design points; charge over current, no other overheads"),
-    pages=("future/quantum-and-exotic.md",),
+    pages=("processes/ghost-lithography.md",),
 ))

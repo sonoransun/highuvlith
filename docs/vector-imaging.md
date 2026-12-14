@@ -4,9 +4,9 @@ description: "Vector (polarized) high-NA imaging: TE/TM decomposition per diffra
 
 # Vector imaging
 
-**Status:** ✅ Implemented — the TE/TM vector pupil per diffraction order with the radiometric obliquity factor, the immersion index and film-entrance Fresnel transmission, validated against two-beam, Fresnel and energy-conservation closed forms; thin mask, ideal lens, no multiple film reflections · [matrix](capability-matrix.md#core-imaging)
+**Status:** ✅ Implemented — TE/TM fields per diffraction order with the obliquity factor, the immersion index and film-entrance transmission, validated against closed forms; thin mask, ideal lens, no multiple film reflections · [matrix](capability-matrix.md#core-imaging)
 
-<p class="huv-lead">A scalar imaging model lets every pair of diffraction orders interfere fully; real light is a transverse vector wave, and two orders interfere only through the field components they share. This page is for anyone imaging at NA ≳ 0.8, with polarized illumination, or just inside a resist: it derives the field of one order, shows why TM light loses contrast, and states the approximations. The pupils themselves live on the optics page; the film's standing waves live on the thin-film page.</p>
+<p class="huv-lead">A scalar model lets every pair of diffraction orders interfere fully; real light is a transverse vector wave, so two orders interfere only through the field components they share. This page derives one order's field, shows why TM light loses contrast and states the approximations. Use it at NA ≳ 0.7, for polarized illumination and just inside a resist.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,7 +15,7 @@ description: "Vector (polarized) high-NA imaging: TE/TM decomposition per diffra
 ![Three panels: two TE plane waves at plus and minus 35 degrees with dot-marked fields and a full-contrast fringe; the same TM waves with in-plane field arrows and a fringe of contrast 0.34; and TM contrast cos 2 theta against the angle, zero at 45 degrees in air and higher in a resist of index 1.7.](assets/images/diagrams/vector-two-beam-light.svg#gh-light-mode-only)
 ![Three panels: two TE plane waves at plus and minus 35 degrees with dot-marked fields and a full-contrast fringe; the same TM waves with in-plane field arrows and a fringe of contrast 0.34; and TM contrast cos 2 theta against the angle, zero at 45 degrees in air and higher in a resist of index 1.7.](assets/images/diagrams/vector-two-beam-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Two plane waves at ±θ interfere with the product of their field vectors: TE fields (along the lines) stay parallel and give full fringe contrast; TM fields tilt with the rays and overlap only as cos 2θ — zero at θ = 45° (NA = 1/√2 in air), reversed beyond. Inside a resist (n = 1.7) the rays refract to a smaller angle and TM recovers. <em>Closed form; not the engine.</em></figcaption>
+<figcaption><strong>TM fringes fade as the beams open up; TE fringes never do.</strong> Two plane waves at ±θ interfere with the product of their field vectors: TE fields (along the lines) stay parallel and give full fringe contrast; TM fields tilt with the rays and overlap only as cos 2θ — zero at θ = 45° (NA = 1/√2 in air), reversed beyond. Inside a resist (n = 1.7) the rays refract to a smaller angle and TM recovers. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 <figure markdown="span">
@@ -23,7 +23,7 @@ description: "Vector (polarized) high-NA imaging: TE/TM decomposition per diffra
 ![Two charts versus numerical aperture: TE contrast stays at one while TM contrast falls to zero at NA 0.71 and reverses; unpolarized sits in between; the same ordering appears in simulated dense line images.](assets/images/sim/imaging-vector-te-tm-light.png#gh-light-mode-only)
 ![Two charts versus numerical aperture: TE contrast stays at one while TM contrast falls to zero at NA 0.71 and reverses; unpolarized sits in between; the same ordering appears in simulated dense line images.](assets/images/sim/imaging-vector-te-tm-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Polarization at high NA.</strong> (a) Fringe contrast of two diffraction orders at the pupil edge from the vector pupil model: TE stays at 1, TM follows |cos 2θ| and vanishes at NA = 1/√2, unpolarized light gives cos²θ; inside a resist film (n = 1.7) the refracted angle is smaller and TM recovers. (b) Full vector imaging of dense 1:1 lines (193.368 nm, pitch 1.1 λ/NA, conventional σ 0.3) shows the same ordering. <em>Model: vector (polarized) high-NA imaging ✅; thin mask, no mask-3D or lens polarization aberrations.</em></figcaption>
+<figcaption><strong>TE keeps its contrast at high NA; TM loses it.</strong> (a) Fringe contrast of two orders at the pupil edge (vector pupil model): TE stays at 1, TM follows |cos 2θ| and vanishes at NA = 1/√2, unpolarized gives cos²θ; in a resist film (n = 1.7) the refracted angle is smaller and TM recovers. (b) Vector imaging of dense 1:1 lines (193.368 nm, pitch 1.1 λ/NA, conventional σ 0.3) shows the same ordering. <em>Model: vector (polarized) high-NA imaging ✅; thin mask, no mask-3D or lens polarization aberrations.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -44,12 +44,14 @@ description: "Vector (polarized) high-NA imaging: TE/TM decomposition per diffra
 
 !!! note "When to use the vector model"
 
-    - NA ≳ 0.7, or any study of illumination polarization — scalar theory overstates the contrast of orders travelling at large angles (the capability matrix grades scalar imaging 🔶 above NA 0.8).
+    - NA ≳ 0.7, or any study of illumination polarization — scalar theory overstates the contrast of orders travelling at large angles. Two separate facts stand behind the numbers: in this page's NA sweep (dense 1:1 lines under an ArF x-dipole, orders at sin θ = 0.8·NA) the engine's unpolarized contrast is 0.70 against the scalar 0.90 at NA 0.6, 0.62 at NA 0.7 and 0.53 at NA 0.8, so polarization shows well before 0.8; and the capability matrix grades the scalar model 🔶 from NA ≈ 0.8, the point past which a scalar result should not be quoted.
     - Images just inside a resist (`film`): refraction into the higher index restores part of the TM contrast.
     - Keep `obliquity = true` for physics; switch it off only to isolate pure polarization effects.
     - For immersion, set the medium on the optics and leave `image_index` at its default; direct `field_columns` callers set `image_index` themselves and should call `validate(na)`.
 
-## Physics and math
+<a id="physics-and-math"></a>
+
+## Why scalar imaging overstates contrast at high NA
 
 Each plane-wave order reaching the wafer at angle θ carries an electric field perpendicular to its own direction of travel, and two orders interfere only through the field components they share:
 
@@ -93,7 +95,7 @@ The columns are orthonormal, so the transfer preserves the norm: $|MJ| = |J|$. T
 ![Two pupil maps at NA 0.9: arrows of the transverse field for x-polarized light over a map of the longitudinal field share, which grows towards the pupil edge along x; and the total field intensity for unpolarized light, which rises towards the edge.](assets/images/sim/imaging-vector-pupil-light.png#gh-light-mode-only)
 ![Two pupil maps at NA 0.9: arrows of the transverse field for x-polarized light over a map of the longitudinal field share, which grows towards the pupil edge along x; and the total field intensity for unpolarized light, which rises towards the edge.](assets/images/sim/imaging-vector-pupil-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The vector pupil at NA 0.9 (image in air).</strong> (a) For x-polarized illumination the field of each order tilts with its propagation direction: near the pupil edge along x most of the energy is in E<sub>z</sub>, which cannot interfere with the opposite order. (b) The radiometric (obliquity) factor brightens the pupil edge. <em>Model: vector (polarized) high-NA imaging ✅ (the vector pupil model, <code>vector_pupil_map</code>).</em></figcaption>
+<figcaption><strong>At NA 0.9 the field tilts out of the pupil plane towards the edge.</strong> (a) For x-polarized illumination (image in air) the field of each order tilts with its propagation direction: near the pupil edge along x most of the energy is in E<sub>z</sub>, which cannot interfere with the opposite order. (b) The radiometric (obliquity) factor brightens the pupil edge. <em>Model: vector (polarized) high-NA imaging ✅ (the vector pupil model, <code>vector_pupil_map</code>).</em></figcaption>
 </figure>
 
 ### Why TM loses contrast
@@ -113,7 +115,7 @@ Beyond θ = 45° the TM interference term $\cos 2\theta$ changes sign: the TM fr
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/te-tm-still-light.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/te-tm-anim-light.png#gh-light-mode-only" alt="Animated NA sweep from 0.5 to 0.95 for dense 1:1 lines under an ArF x-dipole: the TE cut keeps contrast 0.90, the TM cut falls to zero near NA 0.88 and recovers reversed, unpolarized sits between; a second panel traces contrast against NA with the two-beam closed forms dotted." data-huv-still="assets/images/sim/anim/te-tm-still-light.png"></picture>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/te-tm-still-dark.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/te-tm-anim-dark.png#gh-dark-mode-only" alt="Animated NA sweep from 0.5 to 0.95 for dense 1:1 lines under an ArF x-dipole: the TE cut keeps contrast 0.90, the TM cut falls to zero near NA 0.88 and recovers reversed, unpolarized sits between; a second panel traces contrast against NA with the two-beam closed forms dotted." data-huv-still="assets/images/sim/anim/te-tm-still-dark.png"></picture>
 
-<figcaption><strong>TE against TM as the NA grows.</strong> Dense 1:1 lines under an ArF x-dipole (σ 0.8): TE keeps its contrast, TM follows |cos 2θ| and vanishes near NA 0.88, unpolarized light sits between; dotted lines are the two-beam closed forms. <em>Model: vector (polarized) high-NA imaging ✅ — thin mask, image in air, no film.</em></figcaption>
+<figcaption><strong>As the NA grows, TE keeps its contrast and TM collapses.</strong> Dense 1:1 lines under an ArF x-dipole (σ 0.8): TE keeps its contrast, TM follows |cos 2θ| and vanishes near NA 0.88, unpolarized light sits between; dotted lines are the two-beam closed forms. <em>Model: vector (polarized) high-NA imaging ✅ — thin mask, image in air, no film.</em></figcaption>
 </figure>
 
 In the sweep above the pitch is λ/(1.6·NA) at every step, so the two orders always cross the pupil at sin θ = 0.8·NA; at NA 0.95 the frames print TE 0.90, TM 0.14 and unpolarized 0.38, and the dotted curves are TE × |cos 2θ| and TE × |1 + cos 2θ|/2.
@@ -202,7 +204,9 @@ Each state is a real Jones vector with its incoherent weight folded in as an amp
 
 [`crates/highuvlith-core/src/optics/vector.rs`](../crates/highuvlith-core/src/optics/vector.rs) computes the image-side field `(E_x, E_y, E_z)` of one order at a time. The aerial-image engine selects it with `ImagingModel::Vector(VectorSettings { … })` and builds the transmission cross-coefficient as `TCC = A·Aᴴ` exactly as in scalar mode ([pipeline, Stage 4](pipeline.md#stage-4--aerial-image)). Each source point contributes `columns_per_source_point(&settings)` columns: 3 field components × the number of mutually incoherent polarization states. Column entries are `field_columns(...)` at the shifted pupil coordinate `p = (f + s)/(NA/λ)`, times `√w_s`. The product `A·Aᴴ` then sums `|E_x|² + |E_y|² + |E_z|²` over states automatically, which is the vector Hopkins/Abbe image. Nothing optic-specific is needed: for every non-zero scalar pupil value the engine calls `field_columns` with `na_eff = cutoff_frequency(λ)·λ`.
 
-## Worked example: what the vector model changes
+<a id="worked-example-what-the-vector-model-changes"></a>
+
+## Worked example: polarization decides dense-line contrast
 
 Setup: dense 64/128 nm lines/spaces at the F2 line (157.63 nm), NA 0.9, x-dipole illumination (σ_c 0.7, radius 0.15), zero flare. The first diffraction order sits at |f|/f_c ≈ 1.37, so each pole images with two beams at sin θ ≈ 0.6 on opposite sides of the axis. Contrasts are from the aerial engine with `ImagingModel::Vector` at its default adaptive source sampling (264 points, 132 per pole). An independent numpy vector-Abbe reference reproduces each within 0.003. A coarse fixed grid, `source_points_per_axis = Some(31)` (about 22 points per pole), lowers the polarized contrasts by up to 0.006; that is a sampling effect, not physics.
 

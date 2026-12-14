@@ -4,14 +4,14 @@ description: "The single source of truth for what highuvlith computes: every cap
 
 # Capability matrix
 
-<p class="huv-lead">The single source of truth for what highuvlith actually computes versus what it parameterizes, projects or merely plans. Every capability-changing pull request updates the row here, the module header's <code># Model status</code> section and the page's Status line together; the row text is authoritative, and the tile map, the legend, the pipeline strip and every figure caption are generated from these tables by the build.</p>
+<p class="huv-lead">The single source of truth for what highuvlith actually computes versus what it parameterizes, projects or merely plans. The tile map, the legend, the pipeline strip and every figure caption are generated from these tables; every other grade on the site is copied from them and checked by the build. Read the row before you quote a number: it says how far that number can be trusted.</p>
 
-**Last audited: 2026-10-01** — every row was re-checked against the code (module headers, tests, the recorded validation numbers) after the v2 physics overhaul and its follow-up; the [audit log](#audit-log) lists what that audit corrected. The 2026-10-10 sweep changed this page's layout; the one code change logged that day is the Gaussian line sampler width (no grade changed), and the same sweep added the 🗺️ Planned row for etch and pattern transfer, which no code implements. The 🧪 row for heralded ghost lithography was added with its code on 2026-12-13. The same change extended two rows: the ✅ machine-parameter physics layer (the electron de Broglie wavelength and single-interface transition radiation, fixture-tested) and the CLI (the `ghost` mode). No other row was re-audited then.
+**Last full audit: 2026-10-01.** Rows added or changed since then are listed, with dates, in the [audit log](#audit-log).
 
 <figure markdown="span">
 
-![Tile map of the capability matrix: one tile per row in eleven domain columns, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](assets/images/reference/matrix-map-light.svg#gh-light-mode-only)
-![Tile map of the capability matrix: one tile per row in eleven domain columns, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](assets/images/reference/matrix-map-dark.svg#gh-dark-mode-only)
+![Tile map of the capability matrix: one tile per row in eleven domain bands, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](assets/images/reference/matrix-map-light.svg#gh-light-mode-only)
+![Tile map of the capability matrix: one tile per row in eleven domain bands, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](assets/images/reference/matrix-map-dark.svg#gh-dark-mode-only)
 
 <figcaption><strong>One tile per matrix row; the row text is authoritative.</strong> Two-tone tiles are split grades (first colour = headline grade). <em>Drawn from the matrix itself.</em></figcaption>
 </figure>
@@ -38,7 +38,13 @@ The counts below are generated from the tables on this page (`docs/figures/refer
 | Computed by code, covered by tests, physics validated against analytical results | Runs end-to-end but with documented approximations or reduced dimensionality; the assumption is stated inline wherever the capability is described | Parameterized and runnable, but models speculative physics; outputs are research projections, not validated engineering | Not in code; roadmap only. Never described in prose as if it runs |
 <!-- huv-legend:end -->
 
-Each Assumptions cell opens with a bold verdict and keeps every stated approximation after it; the Capability cell links the page that documents the model and the Code cell links the file that implements it. On the site the rows are tinted by grade and the chips above the first table filter them.
+### How to read a row
+
+1. **The Status cell is the headline grade.** It is the colour of the row, of its tile and of every chip that copies it.
+2. **The bold opening of Assumptions / limits is the verdict; the rest are stated approximations,** none removed. The Capability cell links the page that documents the model, the Code cell the file that implements it.
+3. **Implemented means validated against analytical results (and, where no closed form exists, independent numerical references), not calibrated to wafers.** Resist parameters are illustrative, the mask is thin, and the simulation stops at the developed resist (etch and pattern transfer is a Planned row).
+
+The row text is authoritative. A grade changes only when the code, its tests, the module header's `# Model status` section, the row and the page's Status line change in one pull request, the loop drawn under [How a capability changes grade](reference/index.md#how-a-capability-changes-grade). On the site the rows are tinted by grade and the chips above the first table filter them.
 
 ## Core imaging
 
@@ -191,6 +197,12 @@ sources report `average_power_w()` as in-band power at intermediate focus.
 
 The 2026-09-30 audit, its 2026-10-01 follow-up and the 2026-10-10 sampler fix corrected the defects below; "Before" describes what the code did, not what the documentation claimed. Corrected numbers are recorded here and never silently deleted: the withdrawn SRAF dipole DOF gains, the MNSL regrade and the DSA defect-index wording stay traceable through this table. The layout sweep of 2026-10-10 is logged last.
 
+The last full audit re-checked every row against the code — module headers, tests, the recorded validation numbers — after the v2 physics overhaul and its follow-up. Rows added or changed since then:
+
+- **2026-10-10.** The documentation sweep changed this page's layout. The one code change logged that day is the Gaussian line sampler width (no grade changed). The same sweep added the 🗺️ Planned row for etch and pattern transfer, which no code implements.
+
+- **2026-12-13.** The 🧪 row for heralded ghost lithography was added with its code. The same change extended two rows: the ✅ machine-parameter physics layer (the electron de Broglie wavelength and single-interface transition radiation, fixture-tested) and the CLI (the `ghost` mode). No other row was re-audited then.
+
 <details markdown="1">
 <summary>Audit log — 23 defects corrected on 2026-09-30, 2026-10-01 and 2026-10-10, and the 2026-10-10 documentation sweep</summary>
 
@@ -237,4 +249,4 @@ the corresponding roadmap items were deleted from the [roadmap](./roadmap.md).
 
 </details>
 
-**Where next:** [Reference](reference/index.md) · [Roadmap](roadmap.md) · [Research modules](research-modules.md) · [Contributing](../CONTRIBUTING.md)
+**Where next:** [Reference](reference/index.md) · [Roadmap](roadmap.md) · [Optimization & research](research-modules.md) · [Contributing](../CONTRIBUTING.md)

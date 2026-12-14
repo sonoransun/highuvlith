@@ -75,8 +75,8 @@ def generations_draw(d, th: S.Theme):
     import tokens  # noqa: PLC0415
 
     tiles = d["tiles"]
-    fig = plt.figure(figsize=(S.WIDE_WIDTH, 3.3))
-    gs = GridSpec(1, len(tiles), figure=fig, wspace=0.12, left=0.012, right=0.988, top=0.76, bottom=0.17)
+    fig = plt.figure(figsize=(8.9, 2.9))  # ≤ 9 in: the label floor holds even in a 688 px column (home is 940)
+    gs = GridSpec(1, len(tiles), figure=fig, wspace=0.12, left=0.012, right=0.988, top=0.76, bottom=0.1)
     cmap = S.field_cmap()
     vmax = max(float(t["intensity"].max()) for t in tiles)
     for k, t in enumerate(tiles):
@@ -110,10 +110,7 @@ def generations_draw(d, th: S.Theme):
                 path_effects=[patheffects.withStroke(linewidth=2.0, foreground="#0b0b0b")])
         ax.text(0.0, -0.045, f"{_fmt_nm(t['half_pitch_nm'])} nm lines · contrast {t['contrast']:.2f}", transform=ax.transAxes,
                 ha="left", va="top", color=th.ink2, fontsize=S.SMALL_PT)
-    fig.text(0.012, 0.012, f"1:1 lines at $k_1$ = {d['k1']:.2f} under an x-dipole (σ$_c$ = {d['sigma_c']:.2f}, pole radius {DIPOLE_RADIUS}); "
-             f"two periods per tile; the pitch shrinks {d['ratio']:.1f}× from the first tile to the last. Thin mask, no flare, no resist.",
-             ha="left", va="bottom", color=th.muted, fontsize=S.SMALL_PT)
-    return fig
+    return fig  # the scene (k₁, dipole, two periods per tile, the 12.6× shrink) is stated in the caption, not drawn
 
 
 register(FigureSpec(
@@ -124,12 +121,12 @@ register(FigureSpec(
     alt="Five computed aerial images of equal lines and spaces that look alike: KrF 248 nm at NA 0.80 printing a 217 nm "
         "pitch, ArF 193 nm at NA 0.93 (145 nm), ArF immersion NA 1.35 (100 nm), EUV 13.5 nm at NA 0.33 (28.6 nm) and "
         "High-NA EUV at NA 0.55 (17.2 nm), all at k1 = 0.35 with contrast about 0.9.",
-    caption="<strong>Five generations printing the same pattern at k<sub>1</sub> = 0.35.</strong> Each tile is a computed "
-            "aerial image of equal lines and spaces under an x-dipole (σ<sub>c</sub> ≈ 0.71) at the half-pitch the published "
-            "λ and NA allow — published wavelengths and numerical apertures, not models of the tools; the pitch bar shrinks "
-            "12.6× while the image barely changes. Thin mask, no flare, no resist. "
-            "<em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ · refractive and immersion optics ✅ · "
-            "EUV projection optics 🔶 (isotropic pupil, assumed 0.2·NA obscuration at NA 0.55, no mask 3-D).</em>",
+    caption="<strong>Five generations, one pattern at k<sub>1</sub> = 0.35: the pitch bar shrinks 12.6×, the image "
+            "barely changes.</strong> Each tile is a computed aerial image of equal lines and spaces (two periods) "
+            "under an x-dipole (σ<sub>c</sub> ≈ 0.71, pole radius 0.15) at the half-pitch the published λ and NA "
+            "allow; no tool is modelled. Thin mask, no flare, no resist. <em>Model: Hopkins imaging ✅ · illumination "
+            "pupil fills ✅ · refractive and immersion optics ✅ · EUV projection optics 🔶 (isotropic pupil, assumed "
+            "0.2·NA obscuration at NA 0.55, no mask 3-D).</em>",
     pages=("index.md", "README.md"),
     requires=("illumination",),
     extra={

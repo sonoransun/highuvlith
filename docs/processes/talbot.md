@@ -4,21 +4,9 @@ description: "Talbot and EUV interference lithography in highuvlith: the scalar 
 
 # Talbot lithography
 
-**Status:** 🔶 Simplified — scalar Talbot carpets, DTL/ATL stationary images and two-grating EUV-IL fringes; thin Kirchhoff grating, perfect coherence, λ-independent coefficients · [matrix](../capability-matrix.md#deep-layer-and-non-projection-processes)
+**Status:** 🔶 Simplified — scalar Talbot carpets, DTL/ATL stationary images and two-grating EUV-IL fringes; thin Kirchhoff grating, perfect coherence, wavelength-independent coefficients · [matrix](../capability-matrix.md#deep-layer-and-non-projection-processes)
 
-<p class="huv-lead">A periodic grating lit by a coherent plane wave re-images itself every Talbot length, with a half-period-shifted copy halfway between — a lens-less printer for periodic arrays at EUV wavelengths. A fixed gap is fragile, so displacement and achromatic Talbot lithography scan the gap or the spectrum and leave a stationary image with half the mask period. <code>talbot.rs</code> computes these and two-grating EUV interference.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | grating orders; carpets; DTL/ATL stationary images; EUV-IL fringes |
-| Does not | mask 3-D; λ-dependent coefficients; partial coherence; resist Fresnel |
-| Default scene | `examples/talbot.toml`: 100 nm grating, 13.5 nm, z_T 1481 nm |
-| Grade | 🔶 Simplified |
-| Compare with | [Interference & two-photon](interference-volumetric.md) · [Alternatives to projection](../future/alternative-patterning.md) |
-
-</div>
+<p class="huv-lead">A grating lit by a coherent plane wave re-images itself every Talbot length, a lens-less printer for periodic arrays at EUV wavelengths. <code>talbot.rs</code> computes the resulting carpets, the stationary half-period images of displacement (DTL) and achromatic (ATL) Talbot lithography, and two-grating EUV interference. Use it for periods, gaps and contrast, not mask 3-D effects: the grating is a thin screen.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "Talbot and EUV interference lithography in highuvlith: the scalar 
 ![Four schemes behind a transmission grating: a fixed gap inside the Talbot carpet, displacement Talbot with the gap scanned over one Talbot length, achromatic Talbot beyond z_A = 2p²/Δλ with a broadband source, and two gratings whose +m and −m orders cross at ±θ to print fringes of period p/2m.](../assets/images/diagrams/talbot-schemes-light.svg#gh-light-mode-only)
 ![Four schemes behind a transmission grating: a fixed gap inside the Talbot carpet, displacement Talbot with the gap scanned over one Talbot length, achromatic Talbot beyond z_A = 2p²/Δλ with a broadband source, and two gratings whose +m and −m orders cross at ±θ to print fringes of period p/2m.](../assets/images/diagrams/talbot-schemes-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A grating re-images itself every Talbot length z_T = 2p²/λ with a half-period-shifted copy in between, so a fixed gap is fragile; displacement Talbot scans the gap over z_T and achromatic Talbot uses a band Δλ beyond z_A = 2p²/Δλ, both leaving a stationary image of period p/2. Two gratings whose +m and −m orders cross at ±θ print fringes of period p/2m whatever the wavelength. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- talbot-carpet -> processes/talbot.md -->
-<figure markdown="span">
-
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Talbot self-imaging at 13.5 nm.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open (±10 orders, exact angular-spectrum propagation): the grating re-images at the Talbot length (2p²/λ ≈ 1481 nm paraxially, 1475 nm exactly for the ±1 orders) with the half-shifted and doubled images in between; a 50 % open grating is uniform at z<sub>T</sub>/4 and has no doubled image. (b) Averaging over a scanned gap (displacement Talbot lithography) gives a stationary image with half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
+<figcaption><strong>Four ways to copy a grating without a lens; three escape the fragile fixed gap.</strong> A grating re-images itself every Talbot length z_T = 2p²/λ with a half-period-shifted copy in between, so a fixed gap is fragile; displacement Talbot scans the gap over z_T and achromatic Talbot uses a band Δλ beyond z_A = 2p²/Δλ, both leaving a stationary image of period p/2. Two gratings whose +m and −m orders cross at ±θ print fringes of period p/2m whatever the wavelength. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,6 +26,7 @@ description: "Talbot and EUV interference lithography in highuvlith: the scalar 
 | Two-grating EUV interference lithography | 🔶 Simplified | ideal TE beams, no zero-order background | [EUV-IL](#two-grating-euv-interference) |
 | Multi-beam interference / two-photon | ✅ Implemented (🔶 absorption, interfaces) | the module that records the EUV-IL fringes | [Interference](interference-volumetric.md) |
 | 3D development (fast marching) | ✅ Implemented | static rate field (downstream) | [Volumetric exposure](volumetric-exposure.md#development-tier-2-fast-marching) |
+| Not modelled | — | mask 3-D; λ-dependent coefficients; partial coherence; resist Fresnel | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `api.simulate_euv_il(100.0, 13.5, order=1)` · CLI `deep --config examples/talbot.toml` · TOML `[deep] talbot_mode = "atl"` · GUI volume viewer · physics → [interference](interference-volumetric.md)
 
@@ -54,7 +34,7 @@ description: "Talbot and EUV interference lithography in highuvlith: the scalar 
 
 ## How it works
 
-The grating's Fourier orders are grouped into shells of equal $|\mathbf f|$, propagated with the exact or paraxial angular-spectrum transfer function, and summed coherently (a carpet), over a scanned gap (DTL) or over a spectrum (ATL); the volume then enters the resist with its own $k_z$ and absorption.
+A fixed gap is fragile, because a half-period-shifted copy of the grating appears halfway between revivals, so displacement and achromatic Talbot lithography scan the gap or the spectrum and leave a stationary image with half the mask period. The grating's Fourier orders are grouped into shells of equal $|\mathbf f|$, propagated with the exact or paraxial angular-spectrum transfer function, and summed coherently (a carpet), over a scanned gap (DTL) or over a spectrum (ATL); the volume then enters the resist with its own $k_z$ and absorption.
 
 <details markdown="1">
 <summary>Flowchart — from grating orders to the development tiers</summary>
@@ -76,6 +56,15 @@ flowchart LR
 ```
 
 </details>
+
+<!-- talbot-carpet -> processes/talbot.md -->
+<figure markdown="span">
+
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The grating re-images itself at the Talbot length, and averaging over the gap halves the period.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact angular-spectrum propagation): self-images at z<sub>T</sub> (1475 nm for the ±1 orders, 2p²/λ ≈ 1481 nm paraxially), shifted and period-halved images between, and a fine herringbone where the high orders beat; each drawn z step averages eight finer samples (display anti-aliasing); a 50 % open grating is uniform at z<sub>T</sub>/4. (b) The image averaged over a scanned gap (displacement Talbot lithography) has half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
+</figure>
 
 ### Grating orders
 
@@ -118,10 +107,10 @@ z_T^{\text{exact}} = \frac{\lambda}{1 - \sqrt{1 - \lambda^2/p^2}} = \frac{p^2}{\
 <!-- talbot-flythrough-anim -> processes/talbot.md -->
 <figure markdown="span">
 
-![Animation: a cursor sweeps through the Talbot carpet behind a 100 nm grating (25 percent open) at 13.5 nm, its intensity profile drawn at right; it pauses where the period halves, where the image shifts by half a period and at the Talbot length, then a gap average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-light.svg#gh-light-mode-only)
-![Animation: a cursor sweeps through the Talbot carpet behind a 100 nm grating (25 percent open) at 13.5 nm, its intensity profile drawn at right; it pauses where the period halves, where the image shifts by half a period and at the Talbot length, then a gap average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-dark.svg#gh-dark-mode-only)
+![Animation: a cursor sweeps the Talbot carpet of a 100 nm grating, 25 percent open, at 13.5 nm, its profile drawn at right, pausing where the period halves, shifts by half and re-images; then a gap scanned from the Talbot length grows and its running average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-light.svg#gh-light-mode-only)
+![Animation: a cursor sweeps the Talbot carpet of a 100 nm grating, 25 percent open, at 13.5 nm, its profile drawn at right, pausing where the period halves, shifts by half and re-images; then a gap scanned from the Talbot length grows and its running average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Flying through a Talbot carpet.</strong> Intensity behind a 100 nm binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact angular-spectrum propagation; 128 × 240 engine samples); the cursor's row is drawn at right and pauses at z<sub>T</sub>/4, z<sub>T</sub>/2 and z<sub>T</sub>, where the paraxial carpet halves its period (a 50 % open grating would be uniform there), shifts by p/2 and re-images the grating (z<sub>T</sub> = 1475 nm exact for the ±1 orders, 1481 nm paraxial) — at λ/p = 0.135 the higher orders are non-paraxial, so the exact revivals are approximate; past 3z<sub>T</sub>/2 the running average over the scanned gap converges to the displacement-Talbot image with half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients); computed, not measured.</em></figcaption>
+<figcaption><strong>Fly through the carpet, then scan the gap: the running average converges to the half-period DTL image.</strong> Intensity behind a 100 nm binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact propagation; each drawn z step averages eight finer samples, display anti-aliasing); the cursor's row, drawn at right, pauses at z<sub>T</sub>/4, z<sub>T</sub>/2 and z<sub>T</sub>, where the paraxial carpet halves its period, shifts by p/2 and re-images (approximately, since at λ/p = 0.135 the high orders are non-paraxial); a 50 % open grating is uniform at z<sub>T</sub>/4. A gap scanned from z<sub>T</sub> then grows to one Talbot length while its average converges to the engine's displacement-Talbot image. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients); computed, not measured.</em></figcaption>
 </figure>
 
 How much the higher orders matter is the difference between the exact and the paraxial carpet:
@@ -132,7 +121,7 @@ How much the higher orders matter is the difference between the exact and the pa
 ![The Talbot carpet behind a 100 nm grating at 13.5 nm from exact propagation and its difference from the paraxial carpet, which is large in the fine structure carried by the higher orders; beside them the DTL image with half the period and the coherent row.](../assets/images/sim/site/site-talbot-exact-vs-paraxial-light.png#gh-light-mode-only)
 ![The Talbot carpet behind a 100 nm grating at 13.5 nm from exact propagation and its difference from the paraxial carpet, which is large in the fine structure carried by the higher orders; beside them the DTL image with half the period and the coherent row.](../assets/images/sim/site/site-talbot-exact-vs-paraxial-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at 13.5 nm, ±10 orders — the alternative-patterning page's example: (a) exact angular-spectrum propagation, (b) its difference from the paraxial (Fresnel) carpet, both in units of the paraxial Talbot length 2p²/λ ≈ 1481 nm (dashed); with p/λ ≈ 7 the higher orders dephase in the exact propagation, so the fine structure differs strongly even though the 0/±1 self-image only moves to ≈ 1475 nm; (c) the stationary DTL image at half the period. <em>Model: Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
+<figcaption><strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at 13.5 nm, ±10 orders: (a) exact angular-spectrum propagation and (b) its difference from the paraxial carpet, in units of 2p²/λ ≈ 1481 nm (dashed); at p/λ ≈ 7 the higher orders dephase, so the fine structure differs although the self-image moves only to ≈ 1475 nm; (c) the stationary DTL image at half the period. <em>Model: Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
 </figure>
 
 ### Shell formulation of incoherent averages
@@ -181,7 +170,7 @@ The fringe period is set by the grating alone — wavelength and resist index dr
 ![Left: image contrast against the mask–wafer gap for a 0.3 nm band, settling on the stationary DTL value beyond the achromatic distance; right: two-grating EUV-IL fringes of period 50 and 25 nm from the first and second orders at 13.5 nm, the 6.7 nm first-order fringes coinciding with the 50 nm ones.](../assets/images/sim/talbot-atl-euvil-light.png#gh-light-mode-only)
 ![Left: image contrast against the mask–wafer gap for a 0.3 nm band, settling on the stationary DTL value beyond the achromatic distance; right: two-grating EUV-IL fringes of period 50 and 25 nm from the first and second orders at 13.5 nm, the 6.7 nm first-order fringes coinciding with the 50 nm ones.](../assets/images/sim/talbot-atl-euvil-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Washing out the revivals, and fringes that ignore the wavelength.</strong> (a) Contrast of the spectrally averaged image behind a 100 nm grating for a 0.3 nm FWHM Gaussian band: beyond the achromatic distance z<sub>A</sub> = 2p²/Δλ it settles on the stationary DTL image, which the scanned gap reaches by averaging instead; (b) two-grating EUV-IL fringes from the ±1 and ±2 orders have periods p/2 and p/4 at 13.5 nm, and the ±1 fringes at 6.7 nm have the same 50 nm period. <em>Model: Talbot / DTL / ATL 🔶 · two-grating EUV-IL 🔶 (ideal gratings, no zero-order background); computed, not measured.</em></figcaption>
+<figcaption><strong>A bandwidth washes out the revivals; two gratings give fringes that ignore the wavelength.</strong> (a) Contrast behind a 100 nm grating, 25 % open, for a 0.3 nm FWHM Gaussian band: beyond z<sub>A</sub> = 2p²/Δλ it settles on the stationary DTL image, which a scanned gap reaches by averaging instead; (b) two-grating EUV-IL fringes of periods p/2 and p/4 from the ±1 and ±2 orders at 13.5 nm, and the same 50 nm period from the ±1 orders at 6.7 nm. <em>Model: Talbot / DTL / ATL 🔶 · two-grating EUV-IL 🔶 (ideal gratings, no zero-order background); computed, not measured.</em></figcaption>
 </figure>
 
 ## Process regime
@@ -191,11 +180,11 @@ Illustrative numbers computed with the formulas above (they are what `examples/t
 | Quantity | Example | Notes |
 |---|---|---|
 | Wavelength | 13.5 nm (EUV undulator / HHG / SXRL); UV lasers for DTL | ATL and EUV-IL need spatially coherent sources |
-| Mask period $p$ | 100 nm (EUV); µm-scale for UV DTL | printed period $p/2$ (DTL/ATL, 1D) or $p/(2m)$ (EUV-IL) |
-| Talbot length | $2p^2/\lambda$ = 1.48 µm (p = 100 nm, 13.5 nm) | exact 0/±1 value 1.474 µm |
-| Achromatic distance | $2p^2/\Delta\lambda$ = 66.7 µm (Δλ = 0.3 nm) | proximity gaps of 10²-µm scale |
-| First-order efficiency | $1/\pi^2 \approx 10$ % (50 % slits), $4/\pi^2 \approx 41$ % (π-phase) | sets the EUV-IL dose |
-| EUV-IL angle | θ = 7.76° for m = 1, p = 100 nm, 13.5 nm | $\sin\theta = m\lambda/p$ |
+| Mask period p | 100 nm (EUV); µm-scale for UV DTL | printed period p/2 (DTL/ATL, 1D) or p/(2m) (EUV-IL) |
+| Talbot length | 2p²/λ = 1.48 µm (p = 100 nm, 13.5 nm) | exact 0/±1 value 1.474 µm |
+| Achromatic distance | 2p²/Δλ = 66.7 µm (Δλ = 0.3 nm) | proximity gaps of 10²-µm scale |
+| First-order efficiency | 1/π² ≈ 10 % (50 % slits), 4/π² ≈ 41 % (π-phase) | sets the EUV-IL dose |
+| EUV-IL angle | θ = 7.76° for m = 1, p = 100 nm, 13.5 nm | sin θ = mλ/p |
 
 **Nothing on this page is simulated or calibrated against an experiment**; the reported context below is for orientation only.
 
@@ -232,12 +221,12 @@ Intensities are normalized to the incident plane wave (a clear mask gives 1 ever
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
 | `Grating.period_x_nm` / `.period_y_nm` | nm | order frequencies, Talbot lengths | live |
-| `Grating.orders[].amplitude` | — | shell fields $U_s$ | live |
+| `Grating.orders[].amplitude` | — | shell fields U_s | live |
 | `TalbotSetup.wavelength_nm` | nm | transfer function, centre of the spectra | live |
-| `TalbotSetup.gap_index` | — | $k_z$ in the gap, $z_T$ at $\lambda/n_g$ | live |
+| `TalbotSetup.gap_index` | — | k_z in the gap, z_T at λ/n_g | live |
 | `TalbotSetup.propagation` | enum | exact vs Fresnel transfer | live |
 | `Spectrum::{FlatTop, Gaussian}.bins` | — | exact-propagation ATL quadrature (ignored by the paraxial closed forms) | live |
-| `ResistMedium.index` / `.absorption_per_nm` | — / 1/nm | in-resist $k_z$, slanted-path decay | live |
+| `ResistMedium.index` / `.absorption_per_nm` | — / 1/nm | in-resist k_z, slanted-path decay | live |
 | `TwoGratingInterference.beam_intensity_{1,2}`, `.relative_phase_rad` | — / rad | fringe visibility and position | live |
 | Source spatial coherence / angular spread | — | — | planned |
 | Wavelength-dependent grating coefficients (phase step ∝ 1/λ, EUV absorber n,k) | — | — | planned |
@@ -246,6 +235,8 @@ Intensities are normalized to the incident plane wave (a clear mask gives 1 ever
 | Finite illuminated field (walk-off of high orders at large gaps) | — | — | planned |
 
 ## Usage
+
+**Default scene:** [`examples/talbot.toml`](../../examples/talbot.toml): 100 nm grating, 13.5 nm, z_T 1481 nm.
 
 ### Python
 
@@ -355,22 +346,22 @@ let beams = il.to_interference_setup(0.97, 0.004)?; // an InterferenceSetup
 | Test | What it pins | Tolerance |
 |---|---|---|
 | `test_sinc_and_bessel_fixtures` | `J₁(1, 5, 10, 30)` against a 60-digit power series, first zero at 3.8317 | ≤ 1e-13 |
-| `test_binary_amplitude_coefficients_fixture`, `test_binary_phase_coefficients_fixture` | $c_n$ for f = 0.5, 0.3 and φ = π, π/2, π/3; π-phase 50 % kills the zeroth order, $\lvert c_{\pm1}\rvert^2 = 4/\pi^2$ | 1e-15 |
-| `test_parseval_total_efficiency` | $\sum \lvert c_n\rvert^2 \to \langle\lvert t\rvert^2\rangle$ | — |
-| `test_from_profile_is_exact_for_pixelated_profile`, `test_unit_cell_sampler_converges_to_analytic_holes`, `test_hole_array_coefficients_fixture` | pixelated cells exact; 8×8-supersampled 128² cell within 2e-4 of the Airy coefficients; square and hexagonal lattices (odd $n+m$ vanish) | 2e-4 |
-| `test_talbot_length_fixtures_and_limits` | 1481.48 / 1474.70 nm (p = 100, λ = 13.5), 2+√3 vs 4 at λ/p = ½, ratio $1 - \epsilon^2/4$ as λ/p → 0, $p^2$ scaling, $z_A$, $p/(2m)$ | — |
-| `test_paraxial_self_image_and_half_talbot_shift` | revival at $z_T$ and $p/2$ shift at $z_T/2$ | 1e-10 |
-| `test_exact_first_order_pair_rephases_at_exact_length` | at λ/p = 0.6 the exact field revives at the exact $z_T$ and not at $2p^2/\lambda$ | 1e-10 |
-| `test_energy_conservation_with_evanescent_orders` | period-mean intensity = $\sum_{\lvert n\rvert \le 7}\lvert c_n\rvert^2$ at 5 µm, = $\sum_{\text{all}}\lvert c_n\rvert^2$ at z = 0 | — |
+| `test_binary_amplitude_coefficients_fixture`, `test_binary_phase_coefficients_fixture` | c_n for f = 0.5, 0.3 and φ = π, π/2, π/3; π-phase 50 % kills the zeroth order, \|c_±1\|² = 4/π² | 1e-15 |
+| `test_parseval_total_efficiency` | Σ\|c_n\|² → ⟨\|t\|²⟩ | — |
+| `test_from_profile_is_exact_for_pixelated_profile`, `test_unit_cell_sampler_converges_to_analytic_holes`, `test_hole_array_coefficients_fixture` | pixelated cells exact; 8×8-supersampled 128² cell within 2e-4 of the Airy coefficients; square and hexagonal lattices (odd n + m vanish) | 2e-4 |
+| `test_talbot_length_fixtures_and_limits` | 1481.48 / 1474.70 nm (p = 100, λ = 13.5), 2+√3 vs 4 at λ/p = ½, ratio 1 − ε²/4 as λ/p → 0, p² scaling, z_A, p/(2m) | — |
+| `test_paraxial_self_image_and_half_talbot_shift` | revival at z_T and p/2 shift at z_T/2 | 1e-10 |
+| `test_exact_first_order_pair_rephases_at_exact_length` | at λ/p = 0.6 the exact field revives at the exact z_T and not at 2p²/λ | 1e-10 |
+| `test_energy_conservation_with_evanescent_orders` | period-mean intensity = Σ\|c_n\|² over \|n\| ≤ 7 at 5 µm, = Σ\|c_n\|² over all orders at z = 0 | — |
 | `test_clear_mask_is_unity_everywhere`, `test_carpet_rows_and_revival`, `test_dominant_period_helper` | normalization; carpet rows; the period helper | — |
-| `test_dtl_stationary_equals_brute_force_gap_average` | closed-form finite scan over $z_T$, the stationary image, and a brute-force 128-gap average agree (paraxial) | 1e-12 |
-| `test_dtl_image_has_half_period_and_closed_form` | period $p/2$ and the 1D closed form; gap independent | 1e-12 |
-| `test_pi_phase_grating_dtl_and_zero_order`, `test_exact_finite_scan_converges_to_stationary` | π-phase DTL; residual 1.5e-2 → 9.6e-6 as the exact-propagation scan grows from 1 to 100 $z_T$ | — |
-| `test_atl_flat_top_is_stationary_exactly_at_z_a` | flat-top ATL = stationary at $z = z_A$ and matches the closed form at $z_A/2$ | 1e-12 |
-| `test_atl_gaussian_converges_beyond_z_a_only` | exact propagation, Gaussian 0.5 nm FWHM: within 2e-3 of the stationary image at 2 and 2.5 $z_A$ (typically ~1e-4), but > 0.05 away at 0.05 $z_A$ | 2e-3 |
+| `test_dtl_stationary_equals_brute_force_gap_average` | closed-form finite scan over z_T, the stationary image, and a brute-force 128-gap average agree (paraxial) | 1e-12 |
+| `test_dtl_image_has_half_period_and_closed_form` | period p/2 and the 1D closed form; gap independent | 1e-12 |
+| `test_pi_phase_grating_dtl_and_zero_order`, `test_exact_finite_scan_converges_to_stationary` | π-phase DTL; residual 1.5e-2 → 9.6e-6 as the exact-propagation scan grows from 1 to 100 z_T | — |
+| `test_atl_flat_top_is_stationary_exactly_at_z_a` | flat-top ATL = stationary at z = z_A and matches the closed form at z_A/2 | 1e-12 |
+| `test_atl_gaussian_converges_beyond_z_a_only` | exact propagation, Gaussian 0.5 nm FWHM: within 2e-3 of the stationary image at 2 and 2.5 z_A (typically ~1e-4), but > 0.05 away at 0.05 z_A | 2e-3 |
 | `test_atl_carpet_washes_out`, `test_hex_lattice_images_are_six_fold_symmetric` | ATL carpet; six-fold symmetry | — |
 | `test_index_matched_volume_equals_free_space_propagation`, `test_dtl_volume_is_depth_invariant_up_to_absorption`, `test_volume_feeds_pac_and_development` | resist volumes and the hand-off to development | — |
-| `test_euv_il_fringe_period_is_wavelength_independent`, `test_euv_il_visibility_formula`, `test_euv_il_beam_intensities_from_grating`, `test_invalid_inputs_rejected` | 50 nm at 13.5 and 6.7 nm, 25 nm for m = 2 (measured from `InterferenceSetup` intensities); V = 0.8 for 4:1 beams; $1/\pi^2$, $4/\pi^2$; guards | — |
+| `test_euv_il_fringe_period_is_wavelength_independent`, `test_euv_il_visibility_formula`, `test_euv_il_beam_intensities_from_grating`, `test_invalid_inputs_rejected` | 50 nm at 13.5 and 6.7 nm, 25 nm for m = 2 (measured from `InterferenceSetup` intensities); V = 0.8 for 4:1 beams; 1/π², 4/π²; guards | — |
 | Python `test_talbot_lengths_and_paraxial_revival`, `test_talbot_dtl_prints_half_period`, `test_talbot_atl_converges_beyond_achromatic_distance`, `test_talbot_resist_volume_feeds_development`, `test_talbot_hex_hole_array_is_2d`, `test_euv_il_fringe_period_independent_of_wavelength`, `test_euv_il_visibility_and_beam_intensities`; CLI `test_parse_talbot_config`, `test_talbot_end_to_end_modes` | the Python and CLI surfaces | — |
 
 </details>

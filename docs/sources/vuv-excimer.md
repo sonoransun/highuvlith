@@ -4,9 +4,9 @@ description: "The F₂ 157.63 nm excimer laser the framework was built around, a
 
 # VUV excimer
 
-**Status:** ✅ Implemented (🧪 Ar₂) — the F₂ line shape, pupil fill, pulse-metadata power arithmetic and photon budget are live and test-pinned; the Ar₂ 126 nm preset is a hypothetical line-narrowed laser and says so; 40 W is laser output · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🧪 Ar₂) — the F₂ line shape, pupil fill, power arithmetic and photon budget are live and test-pinned; the Ar₂ 126 nm preset is a hypothetical line-narrowed laser and says so; F₂ gives 40 W of laser output · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">VUV lithography (120–160 nm) is the deepest optical regime reachable with refractive projection optics, and it is the framework's founding use case. The F₂ molecular-fluorine laser at 157.63 nm was the industry's post-193 nm candidate until 2003, when water-immersion ArF displaced it; the Ar₂ excimer at 126 nm marks the practical short end of transmissive optics — as a what-if only, because 126 nm lithography never left laboratory discussion.</p>
+<p class="huv-lead">The F₂ laser at 157.63 nm was the industry's post-193 nm candidate until 2003, when water-immersion ArF displaced it; it is this framework's founding use case. At 157 nm every lens element is CaF₂, so laser bandwidth turns directly into axial chromatic blur. The F₂ preset gives 40 W of laser output; the Ar₂ 126 nm preset is a what-if. Use it for chromatic-blur and photon-budget studies, not for excimer coherence or dose jitter, which the model leaves at zero.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The F₂ 157.63 nm excimer laser the framework was built around, a
 ![Two lanes to a top-hat pupil of sigma 0.7: a pulsed Kr/Ar/F2 discharge forms the excimer, a prism-and-grating module narrows the line to the E95 bandwidth and a silica or CaF2 lens follows; an Hg arc lamp and an interference filter isolate the g, h or i line.](../assets/images/diagrams/sources-cluster-excimer-light.svg#gh-light-mode-only)
 ![Two lanes to a top-hat pupil of sigma 0.7: a pulsed Kr/Ar/F2 discharge forms the excimer, a prism-and-grating module narrows the line to the E95 bandwidth and a silica or CaF2 lens follows; an Hg arc lamp and an interference filter isolate the g, h or i line.](../assets/images/diagrams/sources-cluster-excimer-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> The excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas forms the excimer, whose free-running band a prism-and-grating module narrows to the picometre-class E95 bandwidth the model parameterises before a silica or CaF₂ lens column. The mercury-lamp lane: a high-pressure arc and an interference filter isolate the g, h or i line as one 3 nm Gaussian sample. Both lanes end in the engine's default top-hat pupil (σ 0.7). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Contrast of 100 nm lines at 157 nm versus laser bandwidth from 0.1 to 5 picometres: it falls as the bandwidth grows because the single-material lens focuses each wavelength at a different depth; the exact per-wavelength and the narrow-band calculations lie on top of each other.](../assets/images/sim/site/site-f2-bandwidth-light.png#gh-light-mode-only)
-![Contrast of 100 nm lines at 157 nm versus laser bandwidth from 0.1 to 5 picometres: it falls as the bandwidth grows because the single-material lens focuses each wavelength at a different depth; the exact per-wavelength and the narrow-band calculations lie on top of each other.](../assets/images/sim/site/site-f2-bandwidth-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Why a single lens material makes bandwidth matter.</strong> The page's bandwidth example, swept: each of the 7 spectral samples per line is focused at a different depth by the default chromatic coefficient of a CaF<sub>2</sub> lens at 157 nm, so contrast falls with FWHM; the exact path (<code>compute_multiwavelength</code>) and the narrow-band approximation (<code>compute_polychromatic</code>) agree at Δλ/λ ~ 10<sup>−5</sup>. Default 2 % flare. <em>Model: broadband imaging ✅ · narrow-band approximation 🔶 · refractive optics ✅ (linear axial chromatic coefficient).</em></figcaption>
+<figcaption><strong>Two UV lanes, one top-hat pupil.</strong> The excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas forms the excimer, whose free-running band a prism-and-grating module narrows to the picometre-class E95 bandwidth the model parameterises before a silica or CaF₂ lens column; the mercury-lamp lane: a high-pressure arc and an interference filter isolate the g, h or i line as one 3 nm Gaussian sample. Both lanes end in the engine's default top-hat pupil (σ 0.7). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -35,11 +27,7 @@ description: "The F₂ 157.63 nm excimer laser the framework was built around, a
 | Wafers per hour from laser output | 🔶 Simplified | one refractive-column transmission, lumped overheads | [throughput](index.md#dose-limited-throughput) |
 | Excimer coherence, dose jitter, the Ar₂* continuum | not modelled | trait defaults 0; no line-narrowing physics | [What the model does](#what-the-model-does) |
 
-**Same thing elsewhere:** Python `SourceConfig.f2_laser(sigma=0.7)` · TOML `[source] type = "vuv"` + `preset = "f2"` · CLI `highuvlith sources --family vuv` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead">Why the regime is hard is why the simulator treats it specially: at 157 nm every lens element is CaF₂, no second material exists for achromatisation, so laser bandwidth turns directly into axial chromatic blur and polychromatic simulation is the point rather than an option. CaF₂ is also intrinsically birefringent at 157 nm, O₂ and water absorb below ~185 nm (vacuum or N₂ purge everywhere, no workable organic pellicle), conventional resists are opaque (fluoropolymers were needed) and the 7.9 eV photon opens new photochemistry. The model gets the F₂ line, its sampling and its photon budget right and leaves excimer coherence and dose jitter at the trait defaults.</p>
 
 <div class="huv-glance" markdown>
 
@@ -50,8 +38,9 @@ description: "The F₂ 157.63 nm excimer laser the framework was built around, a
 | Coherence → pupil | multimode, trait default 0 → top-hat σ (your choice; 0.5–0.8 typical) |
 | Power | F₂ 10 mJ × 4 kHz = 40 W **laser output**; Ar₂ 5 mJ × 1 kHz = 5 W (what-if) |
 | Presets | `f2_laser(sigma)`, `ar2_laser(sigma)`, `SourceConfig(wavelength_nm=…, sigma_outer=…, bandwidth_pm=…)` for a custom VUV line |
-| Grade | ✅ Implemented (🧪 Ar₂) |
 | Compare with | [DUV/UV heritage](duv-heritage.md) · [LPP](lpp.md) · [history: the 157 nm detour](../history/157nm-detour.md) |
+
+**Same thing elsewhere:** Python `SourceConfig.f2_laser(sigma=0.7)` · TOML `[source] type = "vuv"` + `preset = "f2"` · CLI `highuvlith sources --family vuv` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -84,6 +73,8 @@ flowchart LR
 
 ## Key equations
 
+VUV lithography (120–160 nm) is the deepest optical regime reachable with refractive projection optics; the Ar₂ excimer at 126 nm marks the practical short end of transmissive optics — as a what-if only, because 126 nm lithography never left laboratory discussion. Why the regime is hard is why the simulator treats it specially: no second lens material exists for achromatisation, so polychromatic simulation is the point rather than an option. CaF₂ is also intrinsically birefringent at 157 nm, O₂ and water absorb below ~185 nm (vacuum or N₂ purge everywhere, no workable organic pellicle), conventional resists are opaque (fluoropolymers were needed) and the 7.9 eV photon opens new photochemistry.
+
 Both lasers are pulsed gas-discharge devices, but the emitting species differ: F₂ lases on a **bound–bound** molecular transition (a narrow doublet), while Ar₂* is a true excimer whose ground state is repulsive — population inversion is automatic because the lower state dissociates in picoseconds, but the emission is a broad continuum (~5–10 nm FWHM). Photon energy follows from the wavelength:
 
 ```math
@@ -104,7 +95,7 @@ w(\lambda) \;\propto\; \frac{\gamma^2}{(\lambda-\lambda_0)^2 + \gamma^2},
 ![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-light.png#gh-light-mode-only)
 ![Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.](../assets/images/sim/sources-line-shapes-e95-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval is 1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian — the ratios the derived quantity <code>e95_bandwidth</code> reports. (b, c) The spectral weights <code>spectrum()</code> hands the imaging engine: five samples over ±2.5 FWHM, each line sampled at its stated FWHM — the ArF preset's 0.2 pm Gaussian (σ = FWHM/2√(2 ln 2)) and the F₂ preset's 1.1 pm Lorentzian. Line shapes as parameterized in the model, not measured laser spectra. <em>Model: excimer sources ✅.</em></figcaption>
+<figcaption><strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval is 1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian, as <code>e95_bandwidth</code> reports. (b, c) <code>spectrum()</code> samples five points over ±2.5 FWHM of the ArF preset's 0.2 pm Gaussian and the F₂ preset's 1.1 pm Lorentzian, as parameterized, not measured. <em>Model: excimer sources ✅.</em></figcaption>
 </figure>
 
 **Why the Ar₂ preset is hypothetical.** Laser action on the Ar₂* second continuum has only been demonstrated with intense relativistic electron-beam pumping of high-pressure argon, as a broad, low-repetition-rate emitter; discharge- and barrier-pumped Ar₂* sources are incoherent excimer *lamps*. A kHz, mJ-class Ar₂ laser line-narrowed from a ~5–10 nm continuum to 5 pm — a factor of order 10³ — has never been built. The preset is a what-if for imaging studies at 126 nm, and the model says so: its `relative_bandwidth` carries that caveat and it reports `demonstrated = 0`.
@@ -132,6 +123,14 @@ The programme that followed the 1997 demonstration reached step-and-scan hardwar
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Contrast of 100 nm lines at 157 nm versus laser bandwidth from 0.1 to 5 picometres: it falls as the bandwidth grows because the single-material lens focuses each wavelength at a different depth; the exact per-wavelength and the narrow-band calculations lie on top of each other.](../assets/images/sim/site/site-f2-bandwidth-light.png#gh-light-mode-only)
+![Contrast of 100 nm lines at 157 nm versus laser bandwidth from 0.1 to 5 picometres: it falls as the bandwidth grows because the single-material lens focuses each wavelength at a different depth; the exact per-wavelength and the narrow-band calculations lie on top of each other.](../assets/images/sim/site/site-f2-bandwidth-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Why a single lens material makes bandwidth matter.</strong> The page's bandwidth example, swept: each of the 7 spectral samples per line is focused at a different depth by the default chromatic coefficient of a CaF<sub>2</sub> lens at 157 nm, so contrast falls with FWHM; the exact path (<code>compute_multiwavelength</code>) and the narrow-band approximation (<code>compute_polychromatic</code>) agree at Δλ/λ ~ 10<sup>−5</sup>. Default 2 % flare. <em>Model: broadband imaging ✅ · narrow-band approximation 🔶 · refractive optics ✅ (linear axial chromatic coefficient).</em></figcaption>
+</figure>
 
 `VuvSource` in [`source.rs`](../../crates/highuvlith-core/src/source.rs) deliberately gained **no new fields** in the source-physics overhaul (struct literals in the CLI, GUI, bindings and imaging tests construct it directly), so everything new is derived from `wavelength_nm`, `bandwidth_pm`, `spectral_samples`, `spectral_shape`, `pulse_energy_mj`, `rep_rate_hz` and `illumination`. Factories `f2_laser(sigma)` and `ar2_laser(sigma)` validate σ ∈ (0, 1]; the same struct carries the [heritage presets](duv-heritage.md).
 

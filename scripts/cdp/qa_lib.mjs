@@ -36,7 +36,13 @@ export const MODES = {
   dark: { width: 1280, height: 900, dark: true, mobile: false, media: "" },
   print: { width: 1280, height: 900, dark: false, mobile: false, media: "print" },
   phone: { width: 390, height: 844, dark: false, mobile: true, media: "" },
+  // the dark scheme printed: Material's slate is screen-only and layout.js swaps to light on beforeprint;
+  // emulation fires no beforeprint, so this mode proves the CSS fallback alone (extra.css, tokens.py).
+  "print-dark": { width: 1280, height: 900, dark: true, mobile: false, media: "print" },
 };
+
+/** What --huv-implemented must compute to on paper (the light grade colour, 5.07:1 on white). */
+export const PRINT_IMPLEMENTED = "#1b7f3b";
 
 /** Paths from a sitemap.xml, relative to the site root ("/" first). The root is the
  *  shortest <loc>; every other loc must start with it. */
@@ -83,7 +89,7 @@ export function pairKey(src) {
  * The probe that runs inside a page (serialised with toString(), so it must be self-contained).
  * Returns plain JSON: every measurement the finding rules need.
  */
-export function probeInPage(ctx) {
+export function probeInPage(ctx, checkUrls) {
   const d = document, de = d.documentElement;
   const q = (s, r) => Array.prototype.slice.call((r || d).querySelectorAll(s));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -227,13 +233,14 @@ export function probeInPage(ctx) {
     if (op < 0.05) faded.push({ text: ((fig.querySelector("figcaption") || fig).textContent || "").trim().slice(0, 40), opacity: op });
   }
   const broken = [];
-  const toCheck = q("img").filter((i) => (i.complete && i.naturalWidth === 0) || (!i.complete && i.getAttribute("loading") === "lazy")).slice(0, 60);
-  const heads = toCheck.map((i) => {
-    const url = (i.currentSrc || i.src || "").split("#")[0];
-    if (!url || url.startsWith("data:")) return Promise.resolve();
-    return fetch(url, { method: "HEAD" }).then((r) => { if (!r.ok) broken.push(short(url) + " (" + r.status + ")"); }, () => broken.push(short(url) + " (fetch failed)"));
+  // HEADs go through checkUrls (a pool of 6 with one retry on a network failure; see below).
+  const toCheck = q("img").filter((i) => (i.complete && i.naturalWidth === 0) || (!i.complete && i.getAttribute("loading") === "lazy")).slice(0, 60)
+    .map((i) => (i.currentSrc || i.src || "").split("#")[0]).filter((u) => u && !u.startsWith("data:"));
+  const stillAnim = anim.filter((a) => a.still);
+  const checked = checkUrls(toCheck.concat(stillAnim.map((a) => a.still))).then((res) => {
+    res.slice(0, toCheck.length).forEach((r) => { if (!r.ok) broken.push(short(r.url) + (r.status ? " (" + r.status + ")" : " (fetch failed)")); });
+    res.slice(toCheck.length).forEach((r, k) => { stillAnim[k].stillOk = r.ok; });
   });
-  const stillChecks = anim.filter((a) => a.still).map((a) => fetch(a.still, { method: "HEAD" }).then((r) => { a.stillOk = r.ok; }, () => { a.stillOk = false; }));
 
   // --- hero, status, section, calc, math, mermaid ---------------------------------------
   const lead = d.querySelector(".md-typeset .huv-lead");
@@ -243,7 +250,7 @@ export function probeInPage(ctx) {
   const status = d.querySelector("p.huv-status");
   const section = d.querySelector(".huv-section[data-huv-section]");
 
-  return Promise.all(heads.concat(stillChecks)).then(() => ({
+  return checked.then(() => ({
     path: location.pathname, title: d.title,
     ox: de.scrollWidth - de.clientWidth, viewport: { w: window.innerWidth, h: window.innerHeight },
     scheme: d.body.getAttribute("data-md-color-scheme"),
@@ -262,9 +269,34 @@ export function probeInPage(ctx) {
   }));
 }
 
+/**
+ * HEAD every url with at most `limit` requests in flight; a network failure (refused or reset
+ * connection: a burst against a small local server with a listen backlog of 5) is retried
+ * `retries` times after `delay` ms; an HTTP status is final and never retried. Resolves to
+ * [{ url, ok, status }] in input order (status 0 = the network failed every try). Self-contained:
+ * probeExpression() serialises it into the page next to probeInPage.
+ */
+export function checkUrls(urls, opts) {
+  const o = Object.assign({ limit: 6, retries: 1, delay: 250, fetch: typeof fetch === "function" ? fetch : null }, opts || {});
+  const out = new Array(urls.length);
+  const get = o.fetch;  // called unbound: window.fetch throws "Illegal invocation" as a method of o
+  let next = 0;
+  const one = (url, left) => get(url, { method: "HEAD", cache: "no-store" }).then(
+    (r) => ({ url, ok: r.ok, status: r.status }),
+    () => (left > 0 ? new Promise((r) => setTimeout(r, o.delay)).then(() => one(url, left - 1)) : { url, ok: false, status: 0 }));
+  const worker = () => {
+    if (next >= urls.length) return Promise.resolve();
+    const i = next++;
+    return one(urls[i], o.retries).then((r) => { out[i] = r; return worker(); });
+  };
+  const workers = [];
+  for (let w = 0; w < Math.min(o.limit, urls.length); w++) workers.push(worker());
+  return Promise.all(workers).then(() => out);
+}
+
 /** The expression to pass to Runtime.evaluate for probeInPage. */
 export function probeExpression(ctx = {}) {
-  return `(${probeInPage.toString()})(${JSON.stringify(ctx)})`;
+  return `(${probeInPage.toString()})(${JSON.stringify(ctx)}, ${checkUrls.toString()})`;
 }
 
 /** Only the pair + animation part of the probe (cheap; re-run after re-emulation). */
@@ -338,6 +370,48 @@ export function lightboxFindings(anchors, label) {
     errors.push({ rule: "lightbox-gallery", msg: `${label}: visible ${a.src} ${what} ${shared.length} hidden image(s) (${shared.slice(0, 2).map((h) => h.src).join(", ")}${shared.length > 2 ? ", …" : ""})` });
   }
   return errors;
+}
+
+/**
+ * Findings for printing from the dark scheme (slate + print emulation). p: { pairs, anchors, implemented }
+ * from pairsExpression() plus the computed --huv-implemented. Every open pair shows exactly one variant and
+ * it is the light one; no lightbox gallery mixes in hidden images; the grade token is the light value.
+ */
+export function printDarkFindings(p) {
+  const label = "print-dark";
+  const errors = [...pairFindings(p.pairs, label), ...lightboxFindings(p.anchors, label)];
+  for (const [key, imgs] of Object.entries(p.pairs || {})) {
+    const vis = imgs.filter((i) => !i.closed && i.visible);
+    if (vis.length === 1 && vis[0].variant !== "light") errors.push({ rule: "print-dark", msg: `${label}: pair ${key} prints its ${vis[0].variant} variant (paper needs the light one)` });
+  }
+  const got = String(p.implemented || "").trim().toLowerCase();
+  if (got !== PRINT_IMPLEMENTED) errors.push({ rule: "print-dark", msg: `${label}: --huv-implemented computes to "${got || "(unset)"}", expected ${PRINT_IMPLEMENTED} (grade colours must print light)` });
+  return errors;
+}
+
+/** Opens the first visible, non-trivial lightbox anchor; returns its href or null (no anchor on the page). */
+export function lightboxOpenExpression() {
+  return `(() => {
+    const a = Array.prototype.slice.call(document.querySelectorAll("article a.glightbox")).find((x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.height > 20 && getComputedStyle(x).display !== "none"; });
+    if (!a) return null; a.scrollIntoView({ block: "center" }); a.click(); return (a.getAttribute("href") || "").split("/").slice(-2).join("/");
+  })()`;
+}
+
+/** The open lightbox slide: the image's computed background (it must stay transparent) and the media surface. */
+export function lightboxStateExpression() {
+  return `(() => {
+    const img = document.querySelector(".gslide.current img"), media = document.querySelector(".gslide.current .gslide-media");
+    if (!img) return null;
+    return { bg: getComputedStyle(img).backgroundColor, media: media ? getComputedStyle(media).backgroundColor : null, scheme: document.body.getAttribute("data-md-color-scheme") };
+  })()`;
+}
+
+/** Findings for an open lightbox: a transparent figure shown on a white (or any opaque) box is an error. */
+export function lightboxBgFindings(state, label, href) {
+  if (!state) return [];
+  const m = String(state.bg || "").replace(/\s+/g, "").match(/^rgba\(\d+,\d+,\d+,([\d.]+)\)$/);
+  const transparent = state.bg === "transparent" || (m && Number(m[1]) === 0);
+  return transparent ? [] : [{ rule: "lightbox-bg", msg: `${label}: the lightbox image ${href || ""} has background ${state.bg} (must be transparent: the figures carry their own surface)` }];
 }
 
 /**

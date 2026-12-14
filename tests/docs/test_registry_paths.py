@@ -9,8 +9,13 @@ paths for the site's directory URLs. These tests pin that convention (verified c
 the branch; no writer change) with the round-trip invariant: resolving an emitted path
 against the page's source directory lands exactly on a file of the spec.
 
-Stdlib only (``registry.py`` imports nothing else); the last test, over the real registries,
+Stdlib only (``registry.py`` imports nothing else); the test over the real registries
 skips without matplotlib like the other figure tests.
+
+The last section pins the shared figure kit of the dark-mode pass: the dark brand lift in
+``svgkit``, the raster loop policy and README surface in ``style.write_frames``, the page
+width class (``page_figsize`` / ``panel_grid``), ``pupil_disk`` and the label-size floor of
+``check_figures.py --check`` (matplotlib / Pillow tests skip without them).
 """
 
 from __future__ import annotations
@@ -187,3 +192,139 @@ def test_real_registries_round_trip_from_every_listed_page():
                 assert resolve(page, url) in files, (spec.name, page, url)
                 seen += 1
     assert seen >= 94  # 47 baseline specs × 2 themes at least
+
+
+# ---------------------------------------------------------------------------
+# The shared figure kit (dark-mode pass): brand lift, loop policy, width class, label floor
+# ---------------------------------------------------------------------------
+
+
+def test_svgkit_lifts_the_deep_brand_hues_in_dark_only():
+    import svgkit
+    import tokens
+
+    light = svgkit.Svg(900, 100, "light", "t", "d")
+    dark = svgkit.Svg(900, 100, "dark", "t", "d")
+    assert light.c("brand:violet600") == tokens.BRAND["violet600"]
+    assert light.c("brand:cyan700") == tokens.BRAND["cyan700"]
+    assert dark.c("brand:violet600") == tokens.BRAND["violet300"]
+    assert dark.c("brand:cyan700") == tokens.BRAND["cyan300"]
+    assert dark.c("brand:violet900") == tokens.BRAND["violet900"]  # only the two deep marks lift
+    assert dark.c(tokens.BRAND["violet600"]) == tokens.BRAND["violet600"]  # a literal hex stays literal
+    # the lifted marks read on the dark surface (the unlifted ones are 2.20:1 and 3.06:1)
+    for key in ("brand:violet600", "brand:cyan700"):
+        assert tokens.contrast_ratio(dark.c(key), dark.c("surface")) >= 4.5
+    # and match the pupil stroke tokens.theme("dark") already lifts
+    assert dark.c("brand:violet600") == dark.t["pupil_stroke"]["fill"]
+    assert dark.c("brand:cyan700") == dark.t["pupil_stroke"]["coherent_core"]
+
+
+def _acTL_num_plays(path: Path) -> tuple[int, int]:
+    """(num_frames, num_plays) from an APNG's acTL chunk."""
+    import struct
+
+    data = path.read_bytes()
+    i = data.index(b"acTL")
+    return struct.unpack(">II", data[i + 4: i + 12])
+
+
+def test_raster_animations_play_three_times_and_rest_on_the_still(tmp_path):
+    pytest.importorskip("matplotlib")
+    Image = pytest.importorskip("PIL.Image")
+    import style
+
+    from PIL import ImageSequence
+
+    def frames(n):
+        out = []
+        with style.use(style.DARK):  # transparent figures, as make_all draws them
+            for k in range(n):
+                fig = style.plt.figure(figsize=(2.0, 1.0), dpi=style.LOGICAL_DPI)
+                fig.text(0.5, 0.5, str(k), ha="center", va="center", fontsize=40)
+                out.append(fig)
+        return out
+
+    def decoded(path):
+        with Image.open(path) as im:
+            return [(f.info.get("duration"), f.convert("RGB").tobytes()) for f in ImageSequence.Iterator(im)]
+
+    # still in the middle: one rest frame is appended, holding REST_HOLD_MS
+    a, s, g = tmp_path / "x-anim-dark.png", tmp_path / "x-still-dark.png", tmp_path / "x-anim-dark.gif"
+    style.write_frames(frames(4), a, s, theme_name="dark", still_frame=1, duration_ms=[100, 200, 300, 400], gif=g,
+                       gif_surface=style.README_SURFACE["dark"])
+    n, plays = _acTL_num_plays(a)
+    assert (n, plays) == (5, style.ANIM_PLAYS) == (5, 3)
+    seq = decoded(a)
+    assert [d for d, _ in seq] == [100, 200, 300, 400, style.REST_HOLD_MS]
+    assert seq[-1][1] == seq[1][1] != seq[0][1]  # the appended frame is the designed still
+    assert seq[0][1][:3] == bytes((0x20, 0x1E, 0x29))  # the APNG sits on the site's dark surface
+    with Image.open(g) as im:
+        assert im.info["loop"] == style.GIF_LOOP == 2  # NETSCAPE repeats after the first play
+        assert im.n_frames == 5
+        assert im.convert("RGB").getpixel((1, 1)) == (0x0D, 0x11, 0x17)  # github.com dark, not #201e29
+    # still last: no extra frame, its hold is raised; plays=0 restores loop-forever
+    style.write_frames(frames(3), a, s, theme_name="dark", still_frame=2, duration_ms=100)
+    assert _acTL_num_plays(a) == (3, 3)
+    assert [d for d, _ in decoded(a)] == [100, 100, style.REST_HOLD_MS]
+    style.write_frames(frames(3), a, s, theme_name="dark", still_frame=0, plays=0)
+    assert _acTL_num_plays(a) == (3, 0)
+
+
+def test_page_width_class_and_panel_grid():
+    pytest.importorskip("matplotlib")
+    import style
+
+    assert style.page_figsize(3.0) == (7.2, 3.0)
+    assert style.page_figsize(3.0, width_in=9.6) == (7.2, 3.0)  # never wider than the column class
+    assert style.page_figsize(2.4, panels=5) == (7.2, 4.8)  # five panels: two rows
+    assert [style.panel_rows(n) for n in (1, 3, 4, 5, 6, 7)] == [1, 1, 2, 2, 2, 3]
+    fig = style.plt.figure(figsize=style.page_figsize(2.4, panels=5))
+    axes = style.panel_grid(fig, 5)
+    assert len(axes) == 5
+    fig.canvas.draw()
+    top = [ax.get_position() for ax in axes[:3]]
+    bottom = [ax.get_position() for ax in axes[3:]]
+    assert all(b.y1 < t.y0 for b in bottom for t in top)
+    # the short bottom row is centred under the top row
+    assert abs((bottom[0].x0 + bottom[-1].x1) / 2 - (top[0].x0 + top[-1].x1) / 2) < 1e-6
+    style.plt.close(fig)
+
+
+def test_pupil_disk_draws_the_d5_palette():
+    pytest.importorskip("matplotlib")
+    np = pytest.importorskip("numpy")
+    import style
+    import tokens
+
+    for theme in style.THEMES:
+        fig, axes = style.plt.subplots(1, 3)
+        pal = style.pupil_disk(axes[0], theme, sigma=0.7, support=1.7)
+        style.pupil_disk(axes[1], theme, sigma=0.8, sigma_inner=0.5)
+        y, x = np.mgrid[-1:1:41j, -1:1:41j]
+        style.pupil_disk(axes[2], theme, fill=(x ** 2 + y ** 2 <= 0.36).astype(float))
+        assert pal == tokens.theme(theme.name)["pupil"]
+        faces = {style.matplotlib.colors.to_hex(p.get_facecolor()) for p in axes[0].patches}
+        assert pal["fill"] in faces
+        fig.canvas.draw()
+        style.plt.close(fig)
+
+
+def test_label_floor_measures_the_column_scale(tmp_path):
+    pytest.importorskip("matplotlib")
+    check_figures = pytest.importorskip("check_figures")
+    spec = _spec("fx-labels", fmt="svg")
+    svg = tmp_path / "a.svg"
+    svg.write_text('<svg viewBox="0 0 960 300" width="960" height="300"><text font-size="14">a</text>'
+                   '<text font-size="12.5">b</text></svg>', encoding="utf-8")
+    eff, _how = check_figures.label_px(svg, spec)
+    assert eff == pytest.approx(12.5 * 688 / 960)  # 8.96 px: under the 10 px SVG floor
+    png = tmp_path / "b.png"
+    import struct
+    import zlib
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    png.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1440, 600, 8, 2, 0, 0, 0)) + chunk(b"IEND", b""))
+    eff, _how = check_figures.label_px(png, _spec("fx-png", fmt="png"))
+    assert eff == pytest.approx(8.5 * 100 / 72 * 688 / 720)  # a 7.2 in figure keeps 8.5 pt at 11.3 px

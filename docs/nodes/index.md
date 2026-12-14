@@ -4,15 +4,17 @@ description: "What a process node is and isn't, the pitches that actually set de
 
 # Process Nodes
 
-<p class="huv-lead">This section follows leading-edge logic manufacturing from the "90 nm" generation of 2003–2004 to the Ångström-class nodes planned for the 2030s, with lithography as the thread. Every page asks the same three questions: what changed in the transistor, which layers became hard to print, and how the industry printed them anyway. Read the five eras in order, or jump to the arithmetic page every era cites. As of September 2026 the thesis is simple: a node name is a label, a pitch is a dimension, and the tool follows the pitch.</p>
+<p class="huv-lead">This section follows leading-edge logic manufacturing from the "90 nm" generation of 2003–2004 to the Ångström-class nodes planned for the 2030s, with lithography as the thread. Every page asks the same three questions: what changed in the transistor, which layers became hard to print, and how the industry printed them anyway. As of September 2026: a node name is a label, a pitch is a dimension, and the tool follows the pitch. Read the five eras in order, or start with the page every era cites, <a href="litho-math.md">lithography arithmetic</a>.</p>
 
 <figure markdown="span">
 
 ![Four lanes against the years 2003 to 2033: transistor type (planar, FinFET 2011, nanosheet 2022, CFET projected 2031), tightest metal pitch per generation from 160 nm (2007) to 23 nm (2022) and IRDS projections to 16 nm, node names 90 to A14, and the critical-layer tool from dry ArF to High-NA EUV.](../assets/images/nodes/node-ladder-light.svg#gh-light-mode-only)
 ![Four lanes against the years 2003 to 2033: transistor type (planar, FinFET 2011, nanosheet 2022, CFET projected 2031), tightest metal pitch per generation from 160 nm (2007) to 23 nm (2022) and IRDS projections to 16 nm, node names 90 to A14, and the critical-layer tool from dry ArF to High-NA EUV.](../assets/images/nodes/node-ladder-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Twenty years of nodes on one ruler.</strong> A node name is a label, the pitch is the dimension, and the tool follows the pitch; rounded reported values for the tightest layers, company-specific where sources differ; hollow and hatched marks are announced or roadmap items. Sources in make_node_figures.py. <em>Data chart; no model badge.</em></figcaption>
+<figcaption><strong>Twenty years of nodes on one ruler.</strong> A node name is a label, the pitch is the dimension, and the tool follows the pitch; rounded reported values for the tightest layers, company-specific where sources differ; hollow and hatched marks are announced or roadmap items. <em>Data chart from make_node_figures.py; no model badge.</em></figcaption>
 </figure>
+
+The ladder is the whole section in one picture; the pages below take it one era at a time, and the last one holds the arithmetic they share.
 
 <div class="grid cards huv-cards" markdown>
 
@@ -171,7 +173,7 @@ leaks. Each architectural step wraps the gate around more of the channel:
 ![Four schematic transistor cross-sections cut across the channel: planar MOSFET with the gate on top; FinFET with the gate over three sides of two fins; gate-all-around nanosheet with three stacked sheets fully surrounded by gate; CFET with nFET sheets stacked under pFET sheets inside one gate.](../assets/images/nodes/transistor-evolution-light.svg#gh-light-mode-only)
 ![Four schematic transistor cross-sections cut across the channel: planar MOSFET with the gate on top; FinFET with the gate over three sides of two fins; gate-all-around nanosheet with three stacked sheets fully surrounded by gate; CFET with nFET sheets stacked under pFET sheets inside one gate.](../assets/images/nodes/transistor-evolution-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Each architecture gives the gate more control over the channel.</strong> Planar → FinFET → nanosheet, then CFET stacks the two transistor types to save area. <em>highuvlith does not model transistors. Schematic, not to scale.</em></figcaption>
+<figcaption><strong>Each architecture gives the gate more control over the channel.</strong> Planar → FinFET → nanosheet, then CFET stacks the two transistor types to save area. highuvlith does not model transistors. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->

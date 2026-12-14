@@ -17,13 +17,21 @@
 //!   --cd NM, --pitch NM  mask line CD and pitch
 //!   --size WxH           window size in points (default 1500x950)
 //!   --screenshot FILE    save a PNG of the window once the view is computed, then exit
+//!   --theme light|dark   egui visuals (default: follow the system)
+//!   --offscreen FILE     render the UI to a PNG WITHOUT opening a window, then exit
+//!   --scale F            pixels per point for --offscreen (default 2)
 //! ```
+//!
+//! `--offscreen` never creates a window, event loop or GPU surface: it drives
+//! an `egui::Context` directly and rasterises its meshes on the CPU (see
+//! `offscreen.rs`). `--size` is the logical size in points in both modes.
 
 mod app;
 mod colormap;
 mod compute;
 mod imaging;
 mod jobs;
+mod offscreen;
 mod panels;
 mod png;
 mod sources;
@@ -37,17 +45,29 @@ use eframe::egui;
 const USAGE: &str = "usage: highuvlith-gui [--preset NAME] [--optics 193i|nxe|high-na] \
 [--tab aerial|cross-section|process-window|volume|liga|source] \
 [--dataset latent|developed|liga|talbot] [--cd NM] [--pitch NM] [--size WxH] \
-[--screenshot FILE.png]";
+[--screenshot FILE.png] [--theme light|dark] [--offscreen FILE.png [--scale F]]";
 
 /// Parsed command line.
 struct Cli {
     start: app::StartOptions,
     size: [f32; 2],
+    /// Explicit egui theme (`None`: follow the system, eframe's default).
+    theme: Option<egui::Theme>,
+    /// Windowless render target (`--offscreen`).
+    offscreen: Option<std::path::PathBuf>,
+    /// Pixels per point for `--offscreen`.
+    scale: f32,
+    /// Whether `--size` was given (the offscreen default differs).
+    size_given: bool,
 }
 
 fn parse_args(args: &[String]) -> Result<Cli, String> {
     let mut start = app::StartOptions::default();
     let mut size = [1500.0, 950.0];
+    let mut theme = None;
+    let mut offscreen = None;
+    let mut scale = 2.0f32;
+    let mut size_given = false;
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let mut value = || {
@@ -91,13 +111,41 @@ fn parse_args(args: &[String]) -> Result<Cli, String> {
                     .split_once('x')
                     .ok_or_else(|| format!("--size expects WxH, got '{v}'"))?;
                 size = [parse_num(w)? as f32, parse_num(h)? as f32];
+                size_given = true;
             }
             "--screenshot" => start.screenshot = Some(value()?.into()),
+            "--theme" => {
+                theme = Some(match value()?.as_str() {
+                    "light" => egui::Theme::Light,
+                    "dark" => egui::Theme::Dark,
+                    v => return Err(format!("--theme expects light or dark, got '{v}'")),
+                });
+            }
+            "--offscreen" => offscreen = Some(value()?.into()),
+            "--scale" => {
+                let v = parse_num(&value()?)?;
+                if v > 8.0 {
+                    return Err(format!("--scale must be at most 8, got {v}"));
+                }
+                scale = v as f32;
+            }
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument '{other}'\n{USAGE}")),
         }
     }
-    Ok(Cli { start, size })
+    if offscreen.is_some() && start.screenshot.is_some() {
+        return Err(format!(
+            "--offscreen and --screenshot are exclusive (--offscreen never opens a window)\n{USAGE}"
+        ));
+    }
+    Ok(Cli {
+        start,
+        size,
+        theme,
+        offscreen,
+        scale,
+        size_given,
+    })
 }
 
 fn parse_num(s: &str) -> Result<f64, String> {
@@ -120,6 +168,24 @@ fn main() -> eframe::Result {
             });
         }
     };
+    if let Some(path) = cli.offscreen {
+        // Windowless: returns before anything below (eframe / winit) is reached.
+        let opts = offscreen::OffscreenOptions {
+            size: if cli.size_given {
+                cli.size
+            } else {
+                offscreen::OffscreenOptions::default().size
+            },
+            pixels_per_point: cli.scale,
+            theme: cli.theme.unwrap_or(egui::Theme::Dark),
+            ..Default::default()
+        };
+        if let Err(e) = offscreen::render_to_png(cli.start, &opts, &path) {
+            eprintln!("offscreen render failed: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(cli.size)
@@ -127,10 +193,16 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     let start = cli.start;
+    let theme = cli.theme;
     eframe::run_native(
         "highuvlith",
         options,
-        Box::new(move |_cc| Ok(Box::new(app::LithApp::new(start)))),
+        Box::new(move |cc| {
+            if let Some(theme) = theme {
+                cc.egui_ctx.set_theme(theme);
+            }
+            Ok(Box::new(app::LithApp::new(start)))
+        }),
     )
 }
 
@@ -169,5 +241,22 @@ mod tests {
         assert!(parse_args(&args("--cd -3")).is_err());
         assert!(parse_args(&args("--size 12")).is_err());
         assert!(parse_args(&args("--frobnicate")).is_err());
+        assert!(parse_args(&args("--theme sepia")).is_err());
+        assert!(parse_args(&args("--scale 0")).is_err());
+        assert!(parse_args(&args("--offscreen a.png --screenshot b.png")).is_err());
+    }
+
+    #[test]
+    fn parses_theme_and_offscreen() {
+        let cli = parse_args(&args("--theme light --offscreen out.png --scale 1.5")).unwrap();
+        assert_eq!(cli.theme, Some(egui::Theme::Light));
+        assert_eq!(cli.offscreen, Some("out.png".into()));
+        assert_eq!(cli.scale, 1.5);
+        assert!(!cli.size_given);
+        assert!(cli.start.screenshot.is_none());
+        let cli = parse_args(&args("--theme dark")).unwrap();
+        assert_eq!(cli.theme, Some(egui::Theme::Dark));
+        assert!(cli.offscreen.is_none());
+        assert!(parse_args(&args("")).unwrap().theme.is_none());
     }
 }

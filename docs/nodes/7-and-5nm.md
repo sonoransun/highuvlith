@@ -11,7 +11,7 @@ description: "2018–2020: immersion multipatterning versus EUV insertion, EUV s
 ![The node ruler of the section index with the years 2018–2020 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-7-and-5nm-light.svg#gh-light-mode-only)
 ![The node ruler of the section index with the years 2018–2020 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-7-and-5nm-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>You are here: 2018–2020.</strong> This chapter's years on the node ruler of the section index. <em>Data chart; no model badge.</em></figcaption>
+<figcaption><strong>You are here: 2018–2020.</strong> This chapter's years on the node ruler of the section index. <em>Data chart from make_node_figures.py; no model badge.</em></figcaption>
 </figure>
 
 ## At a glance
@@ -130,7 +130,7 @@ resist, and every one of those steps is random too.
 ![Illustrative sketch of stochastic printing failures: a contact-hole array with varying hole sizes, a missing contact and two merged contacts; dense lines with rough edges, a microbridge between two lines and a break in one line.](../assets/images/nodes/stochastic-defects-light.svg#gh-light-mode-only)
 ![Illustrative sketch of stochastic printing failures: a contact-hole array with varying hole sizes, a missing contact and two merged contacts; dense lines with rough edges, a microbridge between two lines and a break in one line.](../assets/images/nodes/stochastic-defects-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Stochastic failure modes.</strong> Size variation, missing and merged contacts, rough edges, microbridges and breaks. <em>Schematic, not simulated; sizes and positions are illustrative.</em></figcaption>
+<figcaption><strong>Stochastic failure modes.</strong> Size variation, missing and merged contacts, rough edges, microbridges and breaks. Sizes and positions are illustrative, not simulated. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 Besides roughness, "stochastic effects can also give rise to local, random printing failures,
@@ -226,7 +226,7 @@ for dose in (30.0, 60.0):
 ![Four panels for 20 nm contacts on a 40 nm grid at 13.5 nm, NA 0.33: the noiseless aerial image of 16 contacts, grainy Poisson photon maps at 30 and 60 mJ/cm², and histograms of photons per contact for both doses, whose 3-sigma spread doubling the dose narrows only by root two.](../assets/images/sim/site/site-contact-shot-noise-light.png#gh-light-mode-only)
 ![Four panels for 20 nm contacts on a 40 nm grid at 13.5 nm, NA 0.33: the noiseless aerial image of 16 contacts, grainy Poisson photon maps at 30 and 60 mJ/cm², and histograms of photons per contact for both doses, whose 3-sigma spread doubling the dose narrows only by root two.](../assets/images/sim/site/site-contact-shot-noise-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Why EUV counts photons.</strong> 20 nm contacts on a 40 nm grid through the NA 0.33 preset (Sn LPP σ 0.9): the noiseless aerial image, Poisson-sampled incident-photon maps at 30 and 60 mJ/cm² from the source's <code>photon_density_per_mj_cm2</code>, and the per-contact count histograms with their 3σ spread — the page's shot-noise example, drawn. Incident photons only: thin mask, no resist absorption, no secondary electrons or acid diffusion; the noisy maps are photon counts, not printed contacts or defects. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 · photon shot noise ✅ (Poisson) · LER/LWR 🔶 (not shown).</em></figcaption>
+<figcaption><strong>Why EUV counts photons: doubling the dose narrows the spread by only √2.</strong> 20 nm contacts on a 40 nm grid at NA 0.33 (Sn LPP σ 0.9): Poisson incident-photon maps at 30 and 60 mJ/cm² from the source's <code>photon_density_per_mj_cm2</code>, and the 3σ spread of photons per contact. Incident photons only (thin mask, no resist absorption, secondary electrons or acid diffusion): counts, not printed contacts. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 · photon shot noise ✅ (Poisson) · LER/LWR 🔶 (not shown).</em></figcaption>
 </figure>
 
 **What highuvlith models here.** Imaging and photon counting are computed; resist chemistry, secondary electrons, mask 3-D effects and pellicles are not.
@@ -255,7 +255,7 @@ reflected light can clear the incoming beam.
 ![Cross-section of an EUV mask: a low-expansion substrate, 40 to 50 Mo/Si bilayers under a Ru cap, a tantalum-based absorber on top, the 6-degree chief ray with the absorber's shadow hatched beside it, and a pellicle membrane above that the light crosses twice.](../assets/images/nodes/euv-mask-stack-light.svg#gh-light-mode-only)
 ![Cross-section of an EUV mask: a low-expansion substrate, 40 to 50 Mo/Si bilayers under a Ru cap, a tantalum-based absorber on top, the 6-degree chief ray with the absorber's shadow hatched beside it, and a pellicle membrane above that the light crosses twice.](../assets/images/nodes/euv-mask-stack-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>An EUV mask is a mirror with a patterned absorber on top.</strong> 40–50 Mo/Si bilayers under a Ru cap reflect about 70 % at 13.5 nm; the 6° chief ray makes the tens-of-nanometre absorber cast a shadow, and a pellicle's transmission counts twice. <em>Schematic, not to scale. The engine's mask is a thin transmittance map: no mask 3-D, pellicles not modelled.</em></figcaption>
+<figcaption><strong>An EUV mask is a mirror with a patterned absorber on top.</strong> 40–50 Mo/Si bilayers under a Ru cap reflect about 70 % at 13.5 nm; the 6° chief ray makes the tens-of-nanometre absorber cast a shadow, and a pellicle's transmission counts twice. The engine's mask is a thin transmittance map: no mask 3-D, pellicles not modelled. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 Each multilayer mirror reflects only about 70 %, so after the dozen or so reflections in the

@@ -4,9 +4,9 @@ description: "Under the hood: the four-crate workspace, the factorized-TCC data 
 
 # Architecture
 
-**Status:** ✅ Implemented — the code layout, the imaging data flow and the validation layering as they exist in the repository; what each capability computes versus approximates is graded row by row in the matrix · [matrix](capability-matrix.md#frontends-and-infrastructure)
+**Status:** ✅ Implemented — the code layout, the imaging data flow and the validation layering as they exist in the repository; the matrix grades each capability row by row · [matrix](capability-matrix.md#frontends-and-infrastructure)
 
-<p class="huv-lead">highuvlith is a four-crate Cargo workspace with a Python package on top: all physics lives in one crate, highuvlith-core, and the other three crates and the Python layer are thin adapters. This page is for contributors who want to know where a computation lives, how one aerial image is assembled from source points and kernels, and which test tier pins which claim. Read the simulation pipeline for the physics; this page is the plumbing.</p>
+<p class="huv-lead">highuvlith is a four-crate Cargo workspace with a Python package on top; all physics lives in highuvlith-core, and everything else is a thin adapter. This page shows where a computation lives, how one aerial image is assembled and which test tier pins which claim. Use it to find code and tests; read the simulation pipeline for the physics.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -212,6 +212,8 @@ highuvlith/
 
 </details>
 
+**How to regenerate a figure.** Every image under `docs/assets/images/` is written by a registered script under `docs/figures/`, and its spec name is the file stem without `-light` or `-dark`. With the compiled extension on `PYTHONPATH=python`, `python docs/figures/sim/make_all.py --only <name>` redraws one simulator figure in both themes, and `--list` shows each figure's group and pages. The schematic, history and GUI scripts and the full option table are in [docs/figures/README.md](figures/README.md).
+
 ## Data flow: factorized TCC and SOCS imaging
 
 ### The shape of the problem
@@ -347,4 +349,4 @@ A complex scalar pupil `pupil_function(fx, fy, defocus_nm, wavelength_nm)` in co
 
 A two-method FFT trait (`fft2d_forward`, `fft2d_inverse`) with one implementation, `CpuBackend`, wrapping `math::fft2d::Fft2D`. **Nothing is generic over it yet**: the imaging engine calls `Fft2D` directly and parallelizes through `compute::parallel` (`map_range`, `fold_range`, `for_each_chunk_mut`, which compile to Rayon or to serial loops). It is the intended seam for a GPU backend, which is 🗺️ Planned ([roadmap.md](roadmap.md)).
 
-**Read next:** [Simulator](simulator/index.md) · related: [Simulation pipeline](pipeline.md) · [Extending highuvlith](extending.md) · [Research modules](research-modules.md) · [Python API](python-api.md) · [Capability matrix](capability-matrix.md) · [CONTRIBUTING.md](../CONTRIBUTING.md)
+**Read next:** [Simulator](simulator/index.md) · related: [Simulation pipeline](pipeline.md) · [Extending highuvlith](extending.md) · [Optimization & research](research-modules.md) · [Python API](python-api.md) · [Capability matrix](capability-matrix.md) · [CONTRIBUTING.md](../CONTRIBUTING.md)

@@ -18,7 +18,7 @@ Shared modules at this level:
 | Module | Role |
 |---|---|
 | `tokens.py` | The one palette / ink / typography source (brand, grades, section hues, chart chrome, categorical series, ramps, the D5 pupil colours, material fills, provenance marks, fonts, the chip geometry). `python docs/figures/tokens.py --css` prints the token block `docs/stylesheets/extra.css` carries between `/* huv-tokens:start */` and `/* huv-tokens:end */`; `docs/hooks/test_tokens.py` pins the two byte for byte. No numpy or matplotlib at import time. |
-| `svgkit.py` | The SVG builder (`Svg`), the D5 pupil grammar (`pupil`, `orders`, `support_circle`, `wafer`), the chip (`chip`), the two-layer animation helper (`Anim`, `still_of`), `embed_png` and `write_pair`. Standard library only. `Svg.text(…, halo=True)` paints a surface-coloured outline behind a label (`paint-order="stroke"`) so a leader line or tick passing under it never cuts the glyphs; draw leaders first, labels last, and give labels near leaders a halo. |
+| `svgkit.py` | The SVG builder (`Svg`), the D5 pupil grammar (`pupil`, `orders`, `support_circle`, `wafer`), the chip (`chip`), the two-layer animation helper (`Anim`, `still_of`), `embed_png` and `write_pair`. Standard library only. `Svg.text(…, halo=True)` paints a surface-coloured outline behind a label (`paint-order="stroke"`) so a leader line or tick passing under it never cuts the glyphs; draw leaders first, labels last, and give labels near leaders a halo. In the dark theme `Svg.c("brand:violet600")` and `"brand:cyan700"` resolve to the 300 steps (`DARK_BRAND_LIFT`; see [Dark theme](#dark-theme-the-palette-and-the-brand-lift)). |
 | `registry.py` | `AssetSpec`, the registry, the file-naming contract, `md_embed()` (the five embed forms), `check_embeds()`, `sync_embeds()`, `catalog()`, `export_json()`. `sim/common.py`'s `FigureSpec` shares the contract. |
 | `check_figures.py` | Checks both registries (`--check`), prints embeds (`--catalog`), rewrites them (`--sync-embeds --pages …`), lists the platform-independent subset (`--platform-independent [--regenerate]`), exports a diagnostic JSON (`--export-registry`). |
 | `reference/matrix_parse.py` | The one parser of `docs/capability-matrix.md`; every consumer that copies a grade reads it here. |
@@ -33,8 +33,8 @@ the svgkit SVGs, `diagrams/data/presets.json`, the marker tables through the wri
 
 | | Version |
 |---|---|
-| Machine | macOS (Darwin 23, arm64) — the maintainer's figure machine |
-| Python | `/opt/homebrew/bin/python3` 3.14.7 (the project venv runs the same interpreter); the `ghost` group (`fig_ghost.py`) was rendered with the project venv's Python 3.14.11, same numpy, matplotlib and Pillow |
+| Machine | macOS (Darwin 27.2, arm64) — the maintainer's figure machine |
+| Python | the project venv's Python 3.14.11 (`.venv/bin/python`; Homebrew's `python3` no longer has numpy). Since the dark-mode pass (December 2026) every figure is rendered with it; earlier renders used Python 3.14.7 with the same numpy, matplotlib and Pillow |
 | numpy | 2.4.3 |
 | matplotlib | 3.10.8 |
 | Pillow | 12.1.1 |
@@ -44,7 +44,11 @@ Anyone who re-renders under other versions updates this table in the same commit
 integrator's reproducibility check (`scripts/docs_gates.sh <worktree> --figures`, local only)
 regenerates every generator with these versions and expects `git diff --exit-code docs/assets/images`
 to pass; a diff that is only PNG metadata or an APNG timestamp means a writer is non-deterministic —
-fix the writer, never commit a re-rendered binary to hide it. `requirements-figures.txt` pins the
+fix the writer, never commit a re-rendered binary to hide it. A difference in the PNG `Description`
+chunk alone is not that: the chunk carries the spec's alt text, so it changes when the alt does and
+the committed file is simply stale. Checked on 13 December 2026 with
+the versions above: two consecutive full renders (`make_all.py`, then every `ASSET_MODULES` script) into
+the same tree differed in no byte, APNGs and GIFs included. `requirements-figures.txt` pins the
 three libraries for the nightly's ubuntu runner (so the figure modules import there), not as a
 renderer of record.
 
@@ -74,6 +78,7 @@ installing. A full release-build run takes a few minutes.
 | `--out DIR` | Another output directory |
 | `--list` | Name, group, kind and the pages that embed each figure |
 | `--catalog [--pages …]` | Print the Markdown embed snippet of every figure for every page (page groups paste these) |
+| `check_figures.py --label-sizes` | Diagnostic: every page figure's smallest label in CSS px at the 688 px column (`LOW` under the floor) |
 | `--check [--strict\|--tolerant] [--pages …]` | Both registries: variants exist, sizes within the per-kind caps, SVG hygiene, every listed page embeds the asset with the registry caption, every caption `Model:` clause names a matrix row with its headline glyph, the legend and matrix-map checks, the readiness check |
 | `--sync-embeds --pages <paths>` | Rewrite the existing embeds on **those pages** from the current alt and caption. Without `--pages` the command is refused; `--site-wide` is the integrator's flag, run once after every branch is merged |
 | `--tables [--only NAME] [--write]` | Print the marker tables specs declare through `extra["table"]`; `--write` replaces them in place between `<!-- <marker>:start -->` / `<!-- <marker>:end -->` (integrator and nightly only) |
@@ -166,12 +171,73 @@ Size caps per variant (`check_figures.py --check` errors above a cap and warns a
   derived by `svgkit.still_of`.
 * **Raster animation** (`fmt="apng"`) — `draw()` returns a list of matplotlib figures (≤ 48, drawn at 1× and
   800 px wide); `style.write_frames` writes the APNG (`-anim-<theme>.png`, one 8-bit palette shared by every
-  frame, frames flattened onto the theme surface, `loop=0`), the resting frame (`still_frame`) at 2× as
+  frame, frames flattened onto the theme surface), the resting frame (`still_frame`) at 2× as
   `-still-<theme>.png` (transparent) and, with `extra={"gif": True}`, a README GIF (≤ 128 colours, no
   dithering). Pillow is imported inside the writer only, so `--check` and `--verify` never need it. A GIF over
   1 MB prints a note: reduce the frame list to 36 before touching resolution or colours.
+* **Loop policy** (raster): every APNG and GIF plays **three times, then rests on the designed still**
+  (`style.ANIM_PLAYS`). The writer appends the `still_frame` with a `style.REST_HOLD_MS` (2 s) hold, or raises
+  the last frame's hold when the still is the last frame, so each play ends on the still and playback stops
+  there. That one rest frame may take a 48-frame list to 49 written frames. The two formats count
+  differently: the APNG `acTL` stores the number of plays (`loop=3`), the GIF `NETSCAPE2.0` block the number of
+  repeats after the first play (`loop=2`). `plays=0` restores loop-forever for a one-off; nothing uses it.
+* **README GIFs** are flattened onto github.com's page colour, `style.README_SURFACE` (`#ffffff` light,
+  `#0d1117` dark), not the site's `#201e29`; a spec may override it with `extra["gif_surface"]`. A mark drawn
+  in the theme's surface colour (a marker ring, a label halo) shows as a faint `#201e29` ring on `#0d1117`.
+* An animated SVG's README GIF (`extra["readme_frames"]`) follows the same policy and rests on
+  `extra["readme_still_frame"]` (default: the last frame).
 * The page swaps animated files for their stills under reduced motion, the footer toggle and print
   (`docs/javascripts/layout.js`); the README `<picture>` lists the reduced-motion sources first.
+
+### Width class and label size
+
+The site's text column is 688–690 px wide at a 1440 px window, and every figure wider than that is scaled
+down into it, labels included. At the historical `style.FULL_WIDTH` (8 in = 800 px logical) an 8.5 pt label
+lands at 10.2 px; at `WIDE_WIDTH` (9.6 in) at 8.5 px; a 960-wide svgkit viewBox shrinks to 72 %.
+
+* **Page figures** use `style.page_figsize(row_height_in, panels)`: at most `style.PAGE_WIDTH` = 7.2 in
+  (720 px logical), which keeps the 9.5 / 8.5 pt type at about 12.6 / 11.3 px. Keep `fontsize` at or above
+  `style.SMALL_PT`.
+* **Strips of more than three panels** go to two rows: `style.panel_grid(fig, n)` lays out at most
+  `style.MAX_PANELS_PER_ROW` = 3 panels per row and centres a short last row (five panels: 3 + 2), and
+  `page_figsize(h, n)` doubles the height to match.
+* **Binary pupils** in matplotlib use `style.pupil_disk(ax, theme, …)`: the source region in the D5 pupil
+  fill with its stroke, the rim in `ink2`, the dashed support circle, the same colours as `svgkit.pupil`
+  (a sampled engine `pupil_fill` array or a drawn disc, annulus or poles).
+* **The floor** — `check_figures.py --check` (and `make_all.py --check`) **warns**, in every mode, when a page
+  figure's smallest label at the 688 px column is under **10 px for an SVG** (smallest `font-size` × 688 /
+  viewBox width) or **9 px for a PNG** (`mpl_small_pt` at 100 dpi × 688 / logical width; an APNG frame is 1×,
+  every other PNG 2×). The dark main variant is measured; captures, GUI composites, narrow twins and
+  README-only assets are not. `check_figures.py --label-sizes` prints every figure's value. The aim at a
+  1440 px window: body labels ≥ 11 px, small annotations ≥ 10 px, nothing under 9 px.
+
+### Dark theme: the palette and the brand lift
+
+Figures are transparent and validated against the dark page `#201e29` (and the light page `#ffffff`).
+
+* **Categorical series** (`tokens.SERIES["dark"]`, the same eight hexes as `highuvlith.viz.style`; lifted in
+  December 2026): `#4690ea #e5642e #1fab78 #c98f00 #df5f8d #2e952e #9a8ff0 #ec6f6f`.
+
+  | Check (dark series) | Result | Before the lift |
+  |---|---|---|
+  | WCAG contrast of each slot on `#201e29` (lines need ≥ 4.2) | 5.03 4.84 5.59 5.79 4.82 4.26 5.91 5.53 | 3.32–5.35 |
+  | The same on github.com `#0d1117` | 4.92–6.81 | — |
+  | Adjacent slots, ΔE (OKLab × 100), normal vision | ≥ 18.7 | ≥ 19.3 |
+  | Adjacent slots, ΔE, protanopia / deuteranopia / tritanopia | ≥ 8.9 / 9.3 / 8.6 | ≥ 8.4 / 9.4 / 8.7 |
+  | First three slots, all pairs (scatter), worst CVD ΔE | 9.3 (deuteranopia) | 9.4 |
+
+  CVD is simulated with the Machado et al. (2009) matrices at full severity in linear sRGB; the floor is
+  ΔE ≥ 8 for adjacent slots. Assign slots in order and never cycle: non-adjacent pairs (slot 6 against
+  slot 1, for example) fall to ΔE 2 under deuteranopia, which is why identity comes from the order and the
+  direct label. `tests/docs/test_viz_tokens.py` re-runs these checks.
+* **Chrome** in dark: grid `#3a3846` (1.43:1), axis `#625f6b` (2.63:1), secondary ink `#c6c4ce` (9.53:1);
+  the ordinal ramp starts at `#2d68b8` (2.96:1). The field ramp is mode-invariant (bright = light).
+* **The brand lift** — violet-600 `#5b36c9` is 2.20:1 on `#201e29` and cyan-700 `#0e7490` 3.06:1, too
+  dark for a mark. `tokens.theme("dark")` resolves the pupil fill and stroke to violet-300 / cyan-300, and
+  `svgkit` does the same for every `brand:violet600` / `brand:cyan700` key (strokes, fills, tints),
+  so no generator branches on the theme for it. A literal hex and the `tokens.SPECTRUM` gradient stops are
+  not lifted. Where a figure used `brand:cyan700` and `brand:cyan300` as two different marks, the two
+  are the same colour in dark: tell them apart by weight or label, or pick another key.
 
 ### Crops
 

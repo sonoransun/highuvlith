@@ -6,26 +6,9 @@ description: "Every TOML table and key the highuvlith CLI reads, with its defaul
 
 **Status:** ✅ Implemented — every table and key on this page is parsed, defaulted and validated by the CLI (`config.rs` and the subcommand modules); the physics behind a key keeps its own grade, copied from the matrix beside each table · [matrix](capability-matrix.md#frontends-and-infrastructure)
 
-<p class="huv-lead">This page is the reference for the TOML files the command line reads: one file describes one run, every table is strict, and every key was checked against the code. It is for people writing or debugging a config; the Python API and the GUI build the same core objects programmatically and do not read these files, so each table also names the Python object or keyword it corresponds to. It is not a physics page — each table links the page that explains what the keys do.</p>
+<p class="huv-lead">The reference for the TOML files the command line reads: one file describes one run, every table is strict, and every key was checked against the code. Use it to write or debug a config, not to learn the physics: each table names its Python equivalent (Python and the GUI never read these files) and links the page that explains its keys.</p>
 
 **Same thing elsewhere:** Python `highuvlith.api` keywords (the Python column of each table) · CLI `highuvlith <subcommand> --config file.toml` · GUI panels build the same objects · physics → [Simulation pipeline](pipeline.md)
-
-## File structure
-
-```toml
-[source]          # light source (selected by `type`)
-[optics]          # projection optics (selected by `type`)
-[illumination]    # optional pupil fill, overrides the source's own fill
-[mask]            # pattern (selected by `pattern`)
-[grid]            # simulation grid (optional)
-[process]         # dose, focus, threshold, CD target (optional)
-[imaging]         # engine settings (optional), incl. [imaging.vector]
-[deep]            # `highuvlith deep` only (selected by `mode`)
-[optimize]        # `highuvlith optimize` only (selected by `method`)
-[throughput]      # `highuvlith throughput` only (optional)
-```
-
-Every table is optional at the schema level; each subcommand requires the tables it reads and says so (`this command needs an [optics] table (e.g. [optics] na = 0.75)`). When a value comes from a source or optics *preset*, the preset is named and `highuvlith sources --family <type>` prints its numbers and the TOML that selects it.
 
 ## Find by task
 
@@ -43,6 +26,24 @@ Every table is optional at the schema level; each subcommand requires the tables
 | run ILT, OPC, SRAF or SADP/SAQP | [`[optimize]`](#optimize) |
 | estimate wafers per hour | [`[throughput]`](#throughput) |
 | find the config that shows a feature | [Examples](#examples) |
+| compare the volumetric defaults of the CLI, Python and the GUI | [Reference → Defaults by front end](reference/index.md#defaults-by-front-end) |
+
+## File structure
+
+```toml
+[source]          # light source (selected by `type`)
+[optics]          # projection optics (selected by `type`)
+[illumination]    # optional pupil fill, overrides the source's own fill
+[mask]            # pattern (selected by `pattern`)
+[grid]            # simulation grid (optional)
+[process]         # dose, focus, threshold, CD target (optional)
+[imaging]         # engine settings (optional), incl. [imaging.vector]
+[deep]            # `highuvlith deep` only (selected by `mode`)
+[optimize]        # `highuvlith optimize` only (selected by `method`)
+[throughput]      # `highuvlith throughput` only (optional)
+```
+
+Every table is optional at the schema level; each subcommand requires the tables it reads and says so (`this command needs an [optics] table (e.g. [optics] na = 0.75)`). When a value comes from a source or optics *preset*, the preset is named and `highuvlith sources --family <type>` prints its numbers and the TOML that selects it.
 
 ## Which subcommand reads which table
 
@@ -453,7 +454,7 @@ z-resolved Dill exposure, bake and development (grades in the mode table above).
 ![Developed resist-line width at mid-height and at the substrate, and the mean remaining resist height, against dose for the default volumetric stack; the spaces clear just above the open-frame dose-to-clear, the line then narrows with dose and the 30 mJ/cm2 fallback leaves under 10 nm of resist.](assets/images/sim/config-volumetric-dose-window-light.png#gh-light-mode-only)
 ![Developed resist-line width at mid-height and at the substrate, and the mean remaining resist height, against dose for the default volumetric stack; the spaces clear just above the open-frame dose-to-clear, the line then narrows with dose and the 30 mJ/cm2 fallback leaves under 10 nm of resist.](assets/images/sim/config-volumetric-dose-window-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Why no single volumetric dose fits.</strong> The documented default stack (F<sub>2</sub> 157.63 nm, NA 0.75, 150/300 nm lines, 150 nm resist on Si, Gaussian bake 30 nm, fast-marching development for 60 s, 64 × 9.375 nm grid, nz 16) against dose: the spaces clear only above the open-frame dose-to-clear, the resist line then narrows with dose and the 30 mJ/cm² fallback leaves under 10 nm of resist; the dots are the rows of the dose table. <em>Model: volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅; illustrative low-contrast resist; computed, not transcribed.</em></figcaption>
+<figcaption><strong>No single volumetric dose fits: the spaces clear late, then the line thins fast.</strong> The documented default stack (F<sub>2</sub> 157.63 nm, NA 0.75, 150/300 nm lines, 150 nm resist on Si, 30 nm Gaussian bake, 60 s of fast-marching development) against dose: the spaces clear only above the open-frame dose-to-clear, the resist line then narrows, and the 30 mJ/cm² fallback leaves under 10 nm of resist; the dots are the rows of the dose table. <em>Model: volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅; illustrative low-contrast resist; computed, not transcribed.</em></figcaption>
 </figure>
 
 <!-- dose-table:start -->
@@ -553,7 +554,7 @@ Reading the result: the summary prints the Monte Carlo edge roughness of both ex
 
 ## `[optimize]`
 
-Selected by `method` (required). Key names follow the Python keyword arguments; grades are copied from the [capability matrix](capability-matrix.md#optimization-and-patterning) and the models are on [Research modules](./research-modules.md).
+Selected by `method` (required). Key names follow the Python keyword arguments; grades are copied from the [capability matrix](capability-matrix.md#optimization-and-patterning) and the models are on [Optimization & research](./research-modules.md).
 
 <!-- huv-table: stack -->
 | `method` | Grade (matrix) | Python |

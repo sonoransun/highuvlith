@@ -18,17 +18,11 @@ description: "What raising the numerical aperture of EUV optics from 0.33 to 0.5
 
 **Five limits:** [k₁ ≥ 0.25](index.md#diffraction-and-the-resolution-floor) · [photons ∝ λ³/NA²](index.md#photons-and-shot-noise) · [Z-factor](index.md#resolution-roughness-and-dose) · [electron blur](index.md#electron-blur) · [throughput](index.md#throughput-and-cost)
 
-<figure markdown="span">
-
-![Incident and reflected light cones at an EUV mask in three panels: separate at NA 0.33 and 4x (mask-side half-angle 4.7 degrees), overlapping around the normal at NA 0.55 and 4x (7.9 degrees), separate again with 8x in the scan direction (3.9 degrees); angles drawn three times larger than real.](../assets/images/future/anamorphic-why-light.svg#gh-light-mode-only)
-![Incident and reflected light cones at an EUV mask in three panels: separate at NA 0.33 and 4x (mask-side half-angle 4.7 degrees), overlapping around the normal at NA 0.55 and 4x (7.9 degrees), separate again with 8x in the scan direction (3.9 degrees); angles drawn three times larger than real.](../assets/images/future/anamorphic-why-dark.svg#gh-dark-mode-only)
-
-<figcaption><strong>Why High-NA optics are anamorphic.</strong> The mask-side half-angles asin(NA/M) are computed — 4.7° (0.33 NA, 4×), 7.9° (0.55 NA, 4×), 3.9° (0.55 NA, 8× in scan); every panel uses the same illustrative 6° chief-ray angle and every angle is drawn 3× larger than real. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
 The deployment chronology (which company inserts High-NA into which node, and when) is told in the [Ångström era](../nodes/angstrom-era.md) page of the Process Nodes section. Here the focus is the optics physics, and how much of it highuvlith can honestly simulate.
 
 ## What raising the NA buys and costs
+
+One gain and four costs; the rest of the page takes the rows in order, and the last column is the way in.
 
 <!-- huv-table: stack -->
 | Raising NA to 0.55 at λ = 13.5 nm | Buys | Costs | Where on this page |
@@ -178,7 +172,15 @@ cones would then overlap around the normal unless the illumination were tilted f
 still, and every degree of extra tilt pushes the steepest rays further off the
 multilayer's reflection peak and deepens mask shadowing.
 
-The figure at the top of this page draws the three cases: the cones separate at 0.33 NA and 4× (mask-side half-angle 4.7°), overlap around the normal at 0.55 NA and 4× (7.9°), and separate again with 8× along the scan direction (3.9°).
+The figure draws the three cases: the cones separate at 0.33 NA and 4× (mask-side half-angle 4.7°), overlap around the normal at 0.55 NA and 4× (7.9°), and separate again with 8× along the scan direction (3.9°).
+
+<figure markdown="span">
+
+![Incident and reflected light cones at an EUV mask in three panels: separate at NA 0.33 and 4x (mask-side half-angle 4.7 degrees), overlapping around the normal at NA 0.55 and 4x (7.9 degrees), separate again with 8x in the scan direction (3.9 degrees); angles drawn three times larger than real.](../assets/images/future/anamorphic-why-light.svg#gh-light-mode-only)
+![Incident and reflected light cones at an EUV mask in three panels: separate at NA 0.33 and 4x (mask-side half-angle 4.7 degrees), overlapping around the normal at NA 0.55 and 4x (7.9 degrees), separate again with 8x in the scan direction (3.9 degrees); angles drawn three times larger than real.](../assets/images/future/anamorphic-why-dark.svg#gh-dark-mode-only)
+
+<figcaption><strong>Why High-NA optics are anamorphic.</strong> The mask-side half-angles asin(NA/M) are computed — 4.7° (0.33 NA, 4×), 7.9° (0.55 NA, 4×), 3.9° (0.55 NA, 8× in scan); every panel uses the same illustrative 6° chief-ray angle and every angle is drawn 3× larger than real. <em>Schematic, not to scale.</em></figcaption>
+</figure>
 
 ASML explains the design choice in plain terms. The bigger mirrors needed for 0.55 NA
 "increase the angle at which light hit the reticle", and "at the larger angle the reticle
@@ -211,7 +213,7 @@ it will start High-NA volume production in 2030 on conventional 6 × 6-inch mask
 ![Three wafer fields to scale: 26 by 33 mm from a 6-inch mask at 4x, a 26 by 16.5 mm anamorphic half field with a stitching seam for larger dies, and 26 by 33 mm restored by a 6 by 12-inch mask; stitching is press-reported to cut 175 wafers per hour to about 125; the dates are announced plans.](../assets/images/future/field-size-light.svg#gh-light-mode-only)
 ![Three wafer fields to scale: 26 by 33 mm from a 6-inch mask at 4x, a 26 by 16.5 mm anamorphic half field with a stitching seam for larger dies, and 26 by 33 mm restored by a 6 by 12-inch mask; stitching is press-reported to cut 175 wafers per hour to about 125; the dates are announced plans.](../assets/images/future/field-size-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Half the field, then a new mask to get it back.</strong> A 6-inch mask exposes 26 × 33 mm at 4×, anamorphic optics 26 × 16.5 mm (dies larger than a half field are stitched across a seam), and a 6 × 12-inch mask restores 26 × 33 mm; 175 → ~125 wafers per hour with stitching is press-reported and TSMC's 2030–33 dates are announced plans. <em>Stitching throughput is press-reported; dates are plans.</em></figcaption>
+<figcaption><strong>Half the field, then a new mask to get it back.</strong> A 6-inch mask exposes 26 × 33 mm at 4×, anamorphic optics 26 × 16.5 mm (dies larger than a half field are stitched across a seam), and a 6 × 12-inch mask restores 26 × 33 mm; 175 → ~125 wafers per hour with stitching is press-reported and TSMC's 2030–33 dates are announced plans. <em>Data chart from the chapter's references; no model badge.</em></figcaption>
 </figure>
 
 **Mask 3D effects are real, they grow with NA, and they are outside this simulator, which uses a thin (Kirchhoff) mask everywhere.**
@@ -254,7 +256,13 @@ obscurations" with Tatian polynomials rather than the usual Zernikes [9].
 
 An obscured pupil transmits an annulus of angles rather than a full disc. Diffraction
 orders that land in the hole do not reach the wafer, so which pitches image well depends
-on how the illuminator places the orders around it. highuvlith's
+on how the illuminator places the orders around it. highuvlith can image through such a
+pupil, but only as an isotropic idealization with an assumed obscuration.
+
+<details markdown="1">
+<summary>The simulator's obscured pupil: presets, assumptions and a warning</summary>
+
+highuvlith's
 [EUV projection optics](../optics.md) (🔶) take an optional central obscuration:
 `OpticsConfig.euv_projection(numerical_aperture=…, central_obscuration=…)`, with presets
 `euv_nxe()` (0.33 NA, unobscured) and `euv_high_na()` (0.55 NA, obscuration 0.2·NA). The
@@ -265,12 +273,14 @@ near-coherent illumination with an obscured pupil unless you want dark-field ima
 the zero order then falls into the hole. The examples on this page use an unobscured
 `euv_projection` pupil so that NA is the only thing that changes.
 
+</details>
+
 <figure markdown="span">
 
-![Amplitude and phase of the High-NA EUV pupil at NA 0.55 at one Rayleigh unit of defocus: a ring with the assumed 0.2 NA central obscuration above, the exact defocus phase wrapping towards the rim below.](../assets/images/sim/optics-four-pupils-high-na-light.png#gh-light-mode-only)
-![Amplitude and phase of the High-NA EUV pupil at NA 0.55 at one Rayleigh unit of defocus: a ring with the assumed 0.2 NA central obscuration above, the exact defocus phase wrapping towards the rim below.](../assets/images/sim/optics-four-pupils-high-na-dark.png#gh-dark-mode-only)
+![Amplitude and phase of the High-NA EUV pupil at NA 0.55 at one Rayleigh unit of defocus: a ring with the assumed 0.2 NA central obscuration on the left, the exact defocus phase wrapping towards the rim on the right.](../assets/images/sim/optics-four-pupils-high-na-light.png#gh-light-mode-only)
+![Amplitude and phase of the High-NA EUV pupil at NA 0.55 at one Rayleigh unit of defocus: a ring with the assumed 0.2 NA central obscuration on the left, the exact defocus phase wrapping towards the rim on the right.](../assets/images/sim/optics-four-pupils-high-na-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The High-NA pupil the engine images through.</strong> Isotropic wafer-side pupil at NA 0.55 with the assumed 0.2·NA central obscuration (not a published figure); amplitude above, the exact defocus phase at z = λ/NA² ≈ 45 nm below, wrapped to (−π, π]. <em>Model: EUV scanner projection optics (NA 0.33 / High-NA 0.55) 🔶 (obscuration assumed; no anamorphic magnification, no mask 3-D).</em></figcaption>
+<figcaption><strong>The High-NA pupil the engine images through: a ring, and a phase that wraps towards the rim.</strong> Isotropic wafer-side pupil at NA 0.55 with the assumed 0.2·NA central obscuration (not a published figure); amplitude left, the exact defocus phase at z = λ/NA² ≈ 45 nm right, wrapped to (−π, π]. <em>Model: EUV scanner projection optics (NA 0.33 / High-NA 0.55) 🔶 (obscuration assumed; no anamorphic magnification, no mask 3-D).</em></figcaption>
 </figure>
 
 ## What it costs, part 4: polarization
@@ -335,7 +345,7 @@ overstates contrast.
 ![Two charts versus numerical aperture: TE contrast stays at one while TM contrast falls to zero at NA 0.71 and reverses; unpolarized sits in between; the same ordering appears in simulated dense line images.](../assets/images/sim/imaging-vector-te-tm-light.png#gh-light-mode-only)
 ![Two charts versus numerical aperture: TE contrast stays at one while TM contrast falls to zero at NA 0.71 and reverses; unpolarized sits in between; the same ordering appears in simulated dense line images.](../assets/images/sim/imaging-vector-te-tm-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Polarization at high NA.</strong> (a) Fringe contrast of two diffraction orders at the pupil edge from the vector pupil model: TE stays at 1, TM follows |cos 2θ| and vanishes at NA = 1/√2, unpolarized light gives cos²θ; inside a resist film (n = 1.7) the refracted angle is smaller and TM recovers. (b) Full vector imaging of dense 1:1 lines (193.368 nm, pitch 1.1 λ/NA, conventional σ 0.3) shows the same ordering. <em>Model: vector (polarized) high-NA imaging ✅; thin mask, no mask-3D or lens polarization aberrations.</em></figcaption>
+<figcaption><strong>TE keeps its contrast at high NA; TM loses it.</strong> (a) Fringe contrast of two orders at the pupil edge (vector pupil model): TE stays at 1, TM follows |cos 2θ| and vanishes at NA = 1/√2, unpolarized gives cos²θ; in a resist film (n = 1.7) the refracted angle is smaller and TM recovers. (b) Vector imaging of dense 1:1 lines (193.368 nm, pitch 1.1 λ/NA, conventional σ 0.3) shows the same ordering. <em>Model: vector (polarized) high-NA imaging ✅; thin mask, no mask-3D or lens polarization aberrations.</em></figcaption>
 </figure>
 
 ## Hyper-NA: the next step, if it is taken
@@ -382,10 +392,10 @@ decision in the next few years as to whether hyper-NA 13.5 nm or BEUV is preferr
 The shorter-wavelength branch of that choice is on the
 [Beyond EUV](beyond-euv.md) page.
 
-**No Hyper-NA scanner has been announced, specified or priced as of September 2026.**
+**No Hyper-NA scanner had been announced, specified or priced by September 2026.**
 
 !!! warning "Myth: Hyper-NA has been announced"
-    As of September 2026 no Hyper-NA scanner has been announced as a product, specified,
+    By September 2026 no Hyper-NA scanner had been announced as a product, specified,
     or priced by ASML. Every public statement on this page is a roadmap option, a vision,
     or a feasibility study. The timeline above is the industry's stated intent, and it can
     change.

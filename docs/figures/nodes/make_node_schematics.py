@@ -66,21 +66,29 @@ MATERIALS: dict[str, tuple[str, float]] = {
 }
 
 
+#: Brand keys too dark for the dark page, and the step that replaces them there.
+DARK_BRAND = {"brand:cyan700": "brand:cyan300", "brand:violet600": "brand:violet300"}
+
+
 class NodeSvg(Svg):
     """:class:`svgkit.Svg` with the nodes section's extra material names."""
 
     def __init__(self, width, height, theme, title, desc):
         super().__init__(width, height, theme, title, desc, generator=GENERATOR)
 
+    def _key(self, mat: str) -> str:
+        """The colour key of a material; the deep brand cyan becomes cyan-300 on the dark page (3.06:1 → 9.1:1)."""
+        key = MATERIALS[mat][0]
+        return DARK_BRAND.get(key, key) if self.theme == "dark" else key
+
     def fill(self, mat: str) -> str:
         if mat in MATERIALS:
-            key, frac = MATERIALS[mat]
-            return self.tint(key, frac)
+            return self.tint(self._key(mat), MATERIALS[mat][1])
         return super().fill(mat)
 
     def stroke(self, mat: str) -> str:
         if mat in MATERIALS:
-            return self.c(MATERIALS[mat][0])
+            return self.c(self._key(mat))
         return super().stroke(mat)
 
     def swatch_legend(self, x, y, items, size=K.LABEL, gap=26):
@@ -209,7 +217,7 @@ def fig_standard_cell(theme: str) -> NodeSvg:
         "tracks times the metal pitch; the cell width is a whole number of CPPs.",
     )
     cpp, mmp, ntr = 96, 44, 6
-    x0, y0 = 170, 60
+    x0, y0 = 214, 60  # room on the left for the cell-height dimension and its formula
     ncpp = 4
     cw, ch = ncpp * cpp, ntr * mmp
     s.rect(x0, y0, cw, ch, fill="none", stroke="muted", sw=1.4, dash="6 4")
@@ -973,7 +981,7 @@ def fig_nanosheet_flow(theme: str) -> NodeSvg:
                 s.rect(rx0, sheet_ys[-1] + 14, rw, 16, "sige", sw=0.8)
                 s.rect(rx0, sheet_ys[0] - 30, rw, 14, "hm", sw=0.8)
                 s.text(rx0 + rw / 2, sheet_ys[0] - 18.5, "hard mask", size=K.SMALL, color="ink", halo=True)
-                s.dim_h(rx0, rx0 + rw, top + 56, "sheet width")
+                s.dim_h(rx0, rx0 + rw, top + 42, "sheet width")
             elif i == 2:
                 for sy in sheet_ys:
                     s.rect(rx0, sy, rw, 14, "si", sw=0.8)
@@ -1167,8 +1175,8 @@ SPECS = [
             "FinFET with the gate over three sides of two fins; gate-all-around nanosheet with three stacked sheets "
             "fully surrounded by gate; CFET with nFET sheets stacked under pFET sheets inside one gate.",
         caption="<strong>Each architecture gives the gate more control over the channel.</strong> Planar → FinFET → "
-                "nanosheet, then CFET stacks the two transistor types to save area. "
-                "<em>highuvlith does not model transistors. Schematic, not to scale.</em>",
+                "nanosheet, then CFET stacks the two transistor types to save area. highuvlith does not model "
+                "transistors. <em>Schematic, not to scale.</em>",
     ),
     dict(
         name="standard-cell", kind="schematic", pages=("nodes/index.md",),
@@ -1250,7 +1258,7 @@ SPECS = [
             "pupil edges, spaced 2 NA, which gives k1 = 0.25.",
         caption="<strong>Where k₁ = 0.25 comes from.</strong> Two-beam imaging with the zeroth and a first diffraction "
                 "order at opposite edges of the pupil; pupil radius = NA, orders spaced λ/p. "
-                "<em>Closed form and geometry; not the engine. No model badge.</em>",
+                "<em>Closed form; not the engine.</em>",
     ),
     dict(
         name="stochastic-defects", kind="schematic", pages=("nodes/7-and-5nm.md",),
@@ -1258,7 +1266,8 @@ SPECS = [
             "missing contact and two merged contacts; dense lines with rough edges, a microbridge between two lines "
             "and a break in one line.",
         caption="<strong>Stochastic failure modes.</strong> Size variation, missing and merged contacts, rough edges, "
-                "microbridges and breaks. <em>Schematic, not simulated; sizes and positions are illustrative.</em>",
+                "microbridges and breaks. Sizes and positions are illustrative, not simulated. "
+                "<em>Schematic, not to scale.</em>",
     ),
     dict(
         name="euv-mask-stack", kind="schematic", pages=("nodes/7-and-5nm.md", "history/euv.md"),
@@ -1267,8 +1276,8 @@ SPECS = [
             "a pellicle membrane above that the light crosses twice.",
         caption="<strong>An EUV mask is a mirror with a patterned absorber on top.</strong> 40–50 Mo/Si bilayers under "
                 "a Ru cap reflect about 70 % at 13.5 nm; the 6° chief ray makes the tens-of-nanometre absorber cast a "
-                "shadow, and a pellicle's transmission counts twice. <em>Schematic, not to scale. The engine's mask is "
-                "a thin transmittance map: no mask 3-D, pellicles not modelled.</em>",
+                "shadow, and a pellicle's transmission counts twice. The engine's mask is a thin transmittance map: no "
+                "mask 3-D, pellicles not modelled. <em>Schematic, not to scale.</em>",
     ),
     dict(
         name="nanosheet-flow", kind="schematic", pages=("nodes/3nm-and-2nm.md",),
@@ -1277,7 +1286,7 @@ SPECS = [
             "contrasts whole fins with sheets of any width.",
         caption="<strong>How a nanosheet transistor is built.</strong> A Si/SiGe superlattice is patterned into "
                 "ribbons, the SiGe is released and the gate wraps every sheet; unlike whole fins, the sheet width is a "
-                "design variable. <em>highuvlith does not model transistors. Schematic, not to scale.</em>",
+                "design variable. highuvlith does not model transistors. <em>Schematic, not to scale.</em>",
     ),
     dict(
         name="cut-mask", kind="schematic", pages=("nodes/22-to-10nm.md",),

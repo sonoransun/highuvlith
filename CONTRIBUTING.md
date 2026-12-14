@@ -12,6 +12,7 @@ and the documentation never claims more. Most of this guide is about keeping it 
 - [Documentation](#documentation)
 - [GitHub-safe math](#github-safe-math)
 - [Pull requests](#pull-requests)
+- [Documentation backlog](#documentation-backlog)
 - [Maintainers: releasing and GitHub Pages](#maintainers-releasing-and-github-pages)
 
 Orientation: [docs/architecture.md](docs/architecture.md) maps the workspace,
@@ -218,6 +219,23 @@ python -m venv .venv-docs
 - Pages that describe a capability link its capability-matrix grade and never imply the
   simulator does more (there is no mask-3D/EMF model, for example).
 
+### Writing a docs page
+
+The one-screen version; the anatomy below is the long form, and `scripts/check_docs_badges.py` enforces most of it.
+
+- [ ] **Grades are copied, never typed.** Only the four names Implemented, Simplified, Theoretical and Planned, each with the glyph and words of its matrix row; no claim exceeds its row. "Roadmap" is a page, never a grade.
+- [ ] **Every number has a source:** a recorded output, a figure's `compute()`, a matrix row or a cited reference. Recorded outputs and CLI transcripts come from the runner (`--update-outputs`, diff reviewed), never from the keyboard.
+- [ ] **Status line** on every technical page: `**Status:** <glyph> <Grade> — <one clause of at most 40 words> · [matrix](capability-matrix.md#<domain>)`. A split grade is `<headline> (<glyph> <qualifier of at most five words>)`.
+- [ ] **Lead** of at most 60 words that ends in a verdict ("use it for …, not for …"); symbols and acronyms defined in words at first use.
+- [ ] **Verified examples:** the marker directly above every `python` fence, the output as the next block; marker, fence and output move as one block.
+- [ ] **Math:** display math in `math` fences; no `\,` `\;` `\%` inline; no math in table cells.
+- [ ] **Headings and links:** the H1 equals the nav title, one H1, no skipped level, no glyph in a heading. Before renaming a heading, grep `<page>.md#<slug>` and keep the slug or add `<a id="old-slug"></a>`. Source TOML keys stay under the H2 `## TOML keys`.
+- [ ] **Tables:** at most 6 columns, cells of at most 25 words, one table per H2, the `<!-- huv-table: … -->` hint on the line above.
+- [ ] **Two surfaces:** a bold one-sentence version before every admonition caveat; no content tabs, no attr_list, no Markdown inside a figure caption; README and this file use only GitHub Markdown.
+- [ ] **Captions and alt text live in the figure spec;** generated blocks (`huv-legend`, `rosetta`, `dose-table`, `readiness-table`, `tool-table`, `huv-tokens`) are rewritten by their writers. Neither is edited on the page.
+- [ ] **Voice:** one name per thing (the matrix's Capability text), no self-praise, at most one `as of <Month Year>` per page.
+- [ ] `scripts/docs_gates.sh . --examples` passes.
+
 ### Documentation page anatomy
 
 Every page family has a fixed skeleton, identical on the site and on github.com:
@@ -292,6 +310,35 @@ is the reference; the rules that matter when you touch a figure:
   recorded in `docs/figures/README.md` is the renderer of record, and CI never regenerates a
   raster.
 
+The step-by-step recipe for changing one figure (find the spec, re-render it, check, sync the
+embeds) is under "Changing a figure" in [docs/extending.md](docs/extending.md#changing-a-figure).
+
+### Dark mode and figures
+
+The site opens in dark mode, so most readers see the dark variant of every figure first.
+
+- **Check both variants at display width, dark first.** A page figure is read in a column
+  about 688 px wide on a 1440 px window and about 390 px wide on a phone. At that width aim
+  for body labels of at least 11 px and nothing under 9 px; look at the dark variant at both
+  widths, then the light one.
+- **Colours come only from `docs/figures/tokens.py`.** The dark page surface `#201e29` is
+  also the figure surface, baked into halos and marker outlines; never hard-code a colour.
+- **Loop policy.** An animation plays at most three times and then rests on its designed
+  still; at most one raster animation autoplays per page, and GIFs are for the README only.
+  The site shows the still under reduced motion, the footer motion toggle and print. The
+  details per format are in [docs/figures/README.md](docs/figures/README.md).
+- **Placeholders.** A page that needs a figure that is not registered yet may hold
+  `<!-- huv-embed: <spec-name> -->` on its own line, after the sentence that introduces it;
+  the figure's spec adds the page to `pages=`, and the placeholder is replaced by the block
+  `make_all.py --catalog --pages <page>` prints before the pull request merges
+  (`grep -rn "huv-embed:" docs README.md` must print nothing on `main`).
+- **Screenshots.** GUI images are real captures: the commands are listed under
+  [Running](docs/gui.md#running) on the GUI page, `docs/figures/gui/make_gui_media.py`
+  composes the annotated pairs from them and `--check` verifies their pinned hashes. Nothing
+  is mocked or retouched. For the site itself,
+  `node scripts/qa_site.mjs --site <url> --modes light,dark,print,phone --sample --out <dir>`
+  takes headless screenshots per page and mode and asserts the rendered pages.
+
 ## GitHub-safe math
 
 GitHub applies Markdown backslash-escape processing inside `$…$` and `$$…$$` before the
@@ -343,6 +390,92 @@ Checklist before you open the pull request:
 By contributing you agree that your contributions are licensed under the
 [MIT License](LICENSE).
 
+## Documentation backlog
+
+Open documentation work lives here, not on the public [roadmap](docs/roadmap.md), which lists
+simulator capabilities only. None of these items changes a capability claim; pick one up and
+delete it in the pull request that fixes it.
+
+**Left open by the dark-mode pass (December 2026)**
+
+- Size warning, accepted for now: photon-to-pattern-anim is 99 KB (warn line 96 KB, cap 120 KB; down
+  from 117 KB).
+- GUI capture pairs set `single = False` after the `AssetSpec` is built (`make_gui_media.py`); give the
+  registry an explicit pair flag for captures.
+- Figure text: 37 figures render their smallest labels at 9–11 px at the 688 px column (the 960-unit
+  diagrams land at 10.0 px; 16 legacy-width PNGs at 9.0–9.9 px). Reach 11 px with svg_small ≥ 15.5 or
+  a 720 viewBox, and re-author the PNGs with `page_figsize`.
+- Leads of six to eight lines remain on the history index, quantum-and-exotic, gui, architecture and
+  resist-models; the history-index hero animation opens on empty axes for about a second.
+- The light/dark scheme toggle is an instant cut (the optional crossfade was not built), and the
+  light theme's edit and view icons stay at Material's 2.23:1.
+- Figure polish from the dark-mode visuals audit: the ghost-counted-buildup legend's "closed forms"
+  swatch is grey while the lines are tinted, and its yellow edge contour is faint in light mode; the
+  Talbot carpet draws 128 x-rows nearest-neighbour (stair-steps at 1:1); thinfilm-layer-stack and the
+  playground-aerial fallback clip text at the right edge; sources-cluster-quantum shows caret
+  notation (I^N, e^(iNφ)); the svgkit label halo is painted in the page colour, which shows on
+  GitHub's dark theme; 26 captions run over 90 words.
+- No ghost figure in the notebooks and no ghost panel in the CLI output gallery.
+- No glossary page: build reference/glossary.md from docs/includes/abbreviations.md so GitHub and phone
+  readers (who get no hover abbreviations) have one.
+- The README is 518 lines against a planned 380 (it was 539), and it embeds two looping GIFs
+  (photon-to-pattern and level-set development).
+
+<details>
+<summary>Left open by the October 2026 redesign</summary>
+
+The documentation redesign of October 2026 (new page anatomy, the scripted figure and animation set, the
+component kit) went through four rounds of automated review — whole-site QA at phone and desktop widths in
+light and dark, visual judges, an adversarial honesty check, a physics review of every new figure, a
+GitHub-rendered README review and an accessibility pass. Every build gate passes. The items below are what
+the last round left open, ordered by how much a reader notices them. None of them changes a capability claim.
+
+**Check first (fixed in the last round, not yet re-reviewed)**
+
+- Re-run the phone review on the pages whose display math was split into aligned rows (pipeline,
+  metrics-and-process-window, sources/lpp, processes/thin-film, future/index, playground) and on
+  nodes/litho-math, whose lead was shortened and calculator moved up.
+- Confirm the "scrolls" cue on wide code blocks now sits below the last line instead of over it.
+- Confirm the redrawn pupil-orders contrast strip and the synchrotron power-chain labels no longer collide.
+
+**Phone layout**
+
+- Stack the remaining wide tables: the capability-matrix audit log and the pipeline validation table
+  (add the `huv-table: stack` hint); the playground and litho-math calculator preset tables still overflow
+  their 646 px column.
+- Draw narrow twins for the figures that are unreadable at 358 px: the home "five generations" strip, the
+  nodes-section hero strip and the capability-matrix tile map.
+- Shorten the breadcrumb on the ten source pages nested four levels deep; it truncates on phones.
+- Make the motion toggle a 44 px touch target, or move it out of the copyright line.
+- The pipeline flowchart inside its collapsed block and the nodes decision tree still need sideways
+  scrolling on a phone; redraw them top-down.
+- Display equations still wider than the 688 px desktop column: one on pipeline (the resist rate) and one
+  on masks (the grating coefficient).
+
+**Figures**
+
+- Image weight: docs/assets/images is 41 MB against the design budget of 28 MB, and six figures sit above
+  the per-figure warning line; recompress or simplify the largest (SOCS anatomy, Talbot carpet, the source
+  landscapes, the GUI process-window capture) and make the size budget a gate.
+- Caption fixes: the HHG comb alt text (the engine keeps harmonics up to q = 63 for neon); the TE/TM
+  animation caption should name the source-sampling setting it depends on; the history illumination
+  schematic's caption promises a Gaussian fill it does not draw.
+
+**Page consistency**
+
+- The capability matrix should log the LIGA headline grade change and the one readiness-ladder row that
+  moved against the documented mapping (Hyper-NA on nodes/angstrom-era).
+
+**Accessibility**
+
+- Raise the contrast of the readiness-rung pill outline, the "Show all" button border and the
+  Physics-Strip table header.
+- The reduced-motion rule for the lightbox fades loads before the lightbox stylesheet and has no effect;
+  raise its specificity or load order.
+- Lightbox slides show an empty alt text; pass the figure's alt to the slide.
+
+</details>
+
 ## Maintainers: releasing and GitHub Pages
 
 <details>
@@ -360,6 +493,11 @@ By contributing you agree that your contributions are licensed under the
 4. Before tagging, check that the runner labels in `release.yml` are still offered by
    GitHub — notably `macos-13`, used for the x86_64 macOS wheel; GitHub retires older
    macOS runner images periodically.
+
+5. In the release notes, mention separately the one physics fix that landed alongside the
+   documentation redesign of October 2026: the Gaussian spectral-line sampler used a width
+   √2 too large (σ = FWHM/(2√ln 2) instead of FWHM/(2√(2 ln 2))). It is corrected, pinned by
+   `test_gaussian_line_sampler_fwhm`, and recorded in the capability matrix's audit log.
 
 The Rust crates are not published to crates.io.
 

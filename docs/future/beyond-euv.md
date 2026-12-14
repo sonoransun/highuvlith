@@ -2,7 +2,7 @@
 description: "Why the step from 13.5 nm to 6.x nm 'beyond EUV' is so hard (gadolinium plasmas, lanthanum/boron mirrors, photon statistics), the 11.2 nm alternative, and where X-ray lithography survives today."
 ---
 
-# Beyond EUV: 6.x nm and the X-ray revival
+# Beyond EUV (6.x nm and X-rays)
 
 <p class="huv-lead">Almost every generation of lithography has shrunk its pitch with a shorter wavelength, and the obvious next rung after 13.5 nm is 6.5–6.7 nm "beyond EUV" (BEUV), studied for well over a decade. Every part of the optical chain has to be reinvented there — plasma, mirrors, resist and the photon statistics that set the dose — against real rewards in depth of focus and polarization. The page then follows the two other short-wavelength paths: the 11.2 nm alternative on a national roadmap, and the X-ray proximity lithography that lost the race for chips around 2000 and lives on as LIGA.</p>
 
@@ -206,7 +206,7 @@ times higher than at 13.5 nm for the same mirror finish [17].
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-light.png#gh-light-mode-only)
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Multilayer mirrors from Parratt recursion with CXRO/Henke constants.</strong> (a) Mo/Si 40 × 6.9 nm (Mo fraction 0.4, ideal interfaces) against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B with periods tuned to 6.7 / 6.65 nm sit well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) because interdiffusion and roughness are off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
+<figcaption><strong>Computed peaks sit above the measured records, because every interface here is ideal.</strong> Parratt recursion with CXRO/Henke constants: (a) Mo/Si, 40 × 6.9 nm, against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B tuned to 6.7 / 6.65 nm, well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) with interdiffusion and roughness off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
 </figure>
 
 ## Photons, focus and polarization: the case for and against a shorter wavelength
@@ -235,7 +235,7 @@ $k_1 = 0.30$:
 ![Three dumbbells: a 13.5 nm high-NA route against a 6.7 nm BEUV route to 6.0 and 5.4 nm half-pitch at k1 = 0.30 — lambda over NA squared 29.6 vs 59.7 and 24.0 vs 48.4 nm, TM contrast 0.37 vs 0.84 and 0.22 vs 0.81, 734 vs 364 and 595 vs 295 photons; every system hollow (hypothetical).](../assets/images/future/two-routes-light.svg#gh-light-mode-only)
 ![Three dumbbells: a 13.5 nm high-NA route against a 6.7 nm BEUV route to 6.0 and 5.4 nm half-pitch at k1 = 0.30 — lambda over NA squared 29.6 vs 59.7 and 24.0 vs 48.4 nm, TM contrast 0.37 vs 0.84 and 0.22 vs 0.81, 734 vs 364 and 595 vs 295 photons; every system hollow (hypothetical).](../assets/images/future/two-routes-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Two routes to 5–6 nm half-pitch at k₁ = 0.30.</strong> Hyper-NA at 13.5 nm against BEUV at 6.7 nm on three dumbbells — λ/NA² (depth of focus), TM two-beam contrast |cos 2θ| and incident photons per (half-pitch)² at 30 mJ/cm²; the shorter wavelength wins focus and polarization and loses photons. <em>Arithmetic at k₁ = 0.30, not a simulation; hollow = hypothetical system.</em></figcaption>
+<figcaption><strong>Two routes to 5–6 nm half-pitch at k₁ = 0.30.</strong> Hyper-NA at 13.5 nm against BEUV at 6.7 nm on three dumbbells — λ/NA² (depth of focus), TM two-beam contrast |cos 2θ| and incident photons per (half-pitch)² at 30 mJ/cm²; the shorter wavelength wins focus and polarization and loses photons. Hollow marks are hypothetical systems. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -286,8 +286,18 @@ A quieter proposal sits between 13.5 and 6.7 nm. In 2013 Chkhalo and Salashchenk
 Institute for Physics of Microstructures (IPM RAS, Nizhny Novgorod) discussed "a prospective
 move to 10.5 and 11.2 nm wavelengths, as an alternative to 6.7 and 13.5 nm". They compared
 ten-mirror systems built from Ru/Be, Mo/Be, Rh/Sr, Mo/Si and La/B multilayers [23]. The
-argument is reflectance. Beryllium-based mirrors near 11 nm reflect about as well as the best
-Mo/Si, and much better than La/B:
+argument is reflectance: beryllium-based mirrors near 11 nm reflect about as well as the best
+Mo/Si, and much better than La/B. That program now has an announced roadmap of three tool
+generations, **announced, none demonstrated** [19].
+
+The physics gain is real but modest: $11.2/13.5 = 0.83$, a 17 % shorter wavelength. The cost
+is an entire separate ecosystem of sources, mirrors, masks, resists and metrology, built for
+a wavelength nobody else uses.
+
+<details markdown="1">
+<summary>The beryllium mirror records, the xenon source and the three announced stages</summary>
+
+The mirror and source records behind the argument:
 
 - Mo/Be reached **68.7 ± 0.2 % at 11.3 nm** as early as 1995 [21];
 - Ru/Be with Mo interlayers reached a record **72.2 % at 11.4 nm** in 2022 [42], and
@@ -296,7 +306,7 @@ Mo/Si, and much better than La/B:
 - the proposed source is a laser-excited **xenon** plasma, which emits near 11 nm [24] and,
   unlike tin, leaves no droplet debris to contaminate optics and masks [19].
 
-That program now has an announced roadmap. As reported in September 2025, IPM plans three generations of 11.2 nm tools — **announced, none demonstrated** [19]:
+As reported in September 2025, IPM plans three generations of 11.2 nm tools:
 
 - **2026–2028 · Announced** — stage 1: a 40 nm-capable tool with a two-mirror objective, 10 nm overlay, a field up to 3 × 3 mm and more than 5 wafers per hour.
 - **2029–2032 · Announced** — stage 2: 28 nm (potentially 14 nm) with four mirrors, 5 nm overlay, a 26 × 0.5 mm field and more than 50 wafers per hour.
@@ -304,9 +314,9 @@ That program now has an announced roadmap. As reported in September 2025, IPM pl
 
 Earlier coverage quoted the program's leader, Nikolay Chkhalo, claiming a 20 % resolution
 gain from the shorter wavelength and a throughput roughly 2.7 times lower than ASML's tools,
-aimed at small-volume production [20]. The physics gain is real but modest: $11.2/13.5 = 0.83$,
-a 17 % shorter wavelength. The cost is an entire separate ecosystem of sources, mirrors, masks,
-resists and metrology, built for a wavelength nobody else uses.
+aimed at small-volume production [20].
+
+</details>
 
 ## Where the industry stands
 
@@ -393,7 +403,7 @@ X-ray lithography, and ultra-deep lithography with optimized exposure conditions
 ![Beam path of LIGA shadow printing from a storage-ring bending magnet through a Be window and filters to a Ti-membrane mask with 20 µm Au absorbers, a gap g and a 10–1000 µm PMMA resist on its substrate, with the spectrum hardening at each station and the scan direction marked.](../assets/images/diagrams/liga-geometry-light.svg#gh-light-mode-only)
 ![Beam path of LIGA shadow printing from a storage-ring bending magnet through a Be window and filters to a Ti-membrane mask with 20 µm Au absorbers, a gap g and a 10–1000 µm PMMA resist on its substrate, with the spectrum hardening at each station and the scan direction marked.](../assets/images/diagrams/liga-geometry-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, then a Ti-membrane mask with Au absorbers casts a 1:1 shadow across a gap g into 10–1000 µm of PMMA while mask and substrate scan through the fan; there is no optic, and the dose at depth z is set by the hardened spectrum at d = g + z. Simulation ends at the developed resist: electroforming and molding are not modelled. <em>Schematic, not to scale.</em></figcaption>
+<figcaption><strong>No optic: a 1:1 shadow cast deep into PMMA.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, then a Ti-membrane mask with Au absorbers casts a 1:1 shadow across a gap g into 10–1000 µm of PMMA while mask and substrate scan through the fan; there is no optic, and the dose at depth z is set by the hardened spectrum at d = g + z. Simulation ends at the developed resist: electroforming and molding are not modelled. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 A modern example is grating-based X-ray phase-contrast imaging (Talbot–Lau interferometry).

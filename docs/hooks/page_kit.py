@@ -66,6 +66,12 @@ match (DESIGN §4.5 "rules for the kit").
   gets ``class="huv-rung"`` (an outlined slate pill — never a grade colour, Appendix B).
 * links into the capability matrix get ``data-preview`` (Material's instant previews); the
   matrix page's own links are excluded.
+* ``<code>`` inside a table cell (``<td>``/``<th>``, never a ``<pre>``) gets ``<wbr>`` break
+  opportunities after ``_``, ``/``, ``::``, after a ``.`` or ``-`` between letters (``sim.toml``,
+  ``dose-range``; not ``0.25``, ``1e-9`` or a leading ``--``) and after ``(``, ``=`` or ``,``
+  before a name (``Engine(vector=Settings(…))``), so a long identifier
+  wraps at a sensible point instead of widening its column or breaking mid-word. Prose,
+  headings and fences are untouched; ``textContent`` (search, copy, the matrix filter) is unchanged.
 
 Code, pre, script, style, svg, textarea, kbd and math elements are never rewritten: every
 rule here matches tags (``<table>``, ``<img>``, ``<p>``, ``<td>``, ``<a>``), and the text of
@@ -121,6 +127,10 @@ _P_NEXT = re.compile(r"<p>(?=<strong>(?:Where next|Read next|Part of [^<]*?see a
 _P_ROSETTA = re.compile(r"<p>(?=<strong>Same thing elsewhere:</strong>)")
 _P_STRIP = re.compile(r"<p>(?=<strong>Five limits:</strong>)")
 _CELL = re.compile(r"<td\b[^>]*>.*?</td>", re.S)
+_ANY_CELL = re.compile(r"<t[dh]\b[^>]*>.*?</t[dh]>", re.S)
+_CELL_CODE = re.compile(r"(?P<open><code\b[^>]*>)(?P<body>.*?)</code>", re.S)
+_CODE_TEXT = re.compile(r"<[^>]*>|&[#\w]+;|[^<&]+", re.S)  # tags, entities, plain text runs
+_BREAK_AFTER = re.compile(r"(?:(?<=[_/])|(?<=::)|(?<=[A-Za-z)\]]\.))(?=[A-Za-z0-9_(\[*])|(?<=[A-Za-z]-)(?=[A-Za-z])|(?<=[(=,])(?=[A-Za-z_\[])")
 _RUNG = re.compile(r"<strong>(?P<word>" + "|".join(re.escape(r) for r in RUNGS) + r")</strong>")
 _MATRIX_LINK = re.compile(r"""<a\b(?P<attrs>[^>]*\bhref\s*=\s*["'][^"']*capability-matrix[^"']*["'][^>]*)>""")
 
@@ -612,6 +622,23 @@ def kit_rungs(html: str) -> str:
     return _CELL.sub(lambda m: _RUNG.sub(r'<strong class="huv-rung">\g<word></strong>', m.group(0)), html)
 
 
+def code_breaks(code_body: str) -> str:
+    """``<wbr>`` after the separators of one ``<code>`` body (text runs only; tags and entities kept)."""
+    return "".join(
+        tok if tok.startswith(("<", "&")) else _BREAK_AFTER.sub("<wbr>", tok) for tok in _CODE_TEXT.findall(code_body)
+    )
+
+
+def kit_code_breaks(html: str) -> str:
+    def cell(m: re.Match[str]) -> str:
+        c = m.group(0)
+        if "<code" not in c or "<pre" in c:
+            return c
+        return _CELL_CODE.sub(lambda k: k.group("open") + code_breaks(k.group("body")) + "</code>", c)
+
+    return _ANY_CELL.sub(cell, html)
+
+
 def kit_previews(html: str, *, matrix: bool = False) -> str:
     if matrix:
         return html
@@ -632,6 +659,7 @@ def apply(html: str, *, docs_dir: Path | None = None, matrix: bool = False, src_
     html = kit_images(html, docs_dir, src_uri, page_url)
     html = kit_paragraphs(html)
     html = kit_rungs(html)
+    html = kit_code_breaks(html)
     return kit_previews(html, matrix=matrix)
 
 

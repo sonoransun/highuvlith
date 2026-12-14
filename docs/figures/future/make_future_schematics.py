@@ -275,18 +275,21 @@ def draw_erl(theme: str) -> str:
 # 4. Inverse Compton scattering, head-on
 # ---------------------------------------------------------------------------
 ICS_LASER_NM = 1030.0
-ICS_E_MEV = 1.72
-ICS_GAMMA = 1.0 + ICS_E_MEV / 0.51099895
+ICS_A0 = 0.1  # SourceConfig.ics_compact_euv_13nm5(): 13.5 nm target, 1030 nm laser, a0 = 0.1 (ics.rs)
+ICS_TARGET_NM = 13.5
+# γ and E_kin derived from the target wavelength exactly as the engine preset does: γ = 4.3783, E_kin = 1.7263 MeV
+ICS_GAMMA = math.sqrt(ICS_LASER_NM * (1 + ICS_A0 ** 2 / 2) / (4 * ICS_TARGET_NM))
+ICS_E_MEV = (ICS_GAMMA - 1.0) * 0.51099895
 ICS_ALT = ("Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered "
            "photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on "
-           "1.72 MeV electrons gives 13.5 nm in a 13 degree cone.")
-ICS_CAPTION = ("<strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.72 MeV electrons (γ ≈ 4.4) gives "
+           "1.73 MeV electrons gives 13.5 nm in a 13 degree cone.")
+ICS_CAPTION = ("<strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.73 MeV electrons (γ ≈ 4.4) gives "
                "13.5 nm on axis inside a cone of half-angle 1/γ ≈ 13°, and the wavelength changes across the cone. "
                "<em>Schematic, not to scale.</em>")
 
 
-def ics_on_axis_nm(laser_nm: float = ICS_LASER_NM, gamma: float = ICS_GAMMA) -> float:
-    return laser_nm / (4 * gamma * gamma)
+def ics_on_axis_nm(laser_nm: float = ICS_LASER_NM, gamma: float = ICS_GAMMA, a0: float = ICS_A0) -> float:
+    return laser_nm * (1 + a0 * a0 / 2) / (4 * gamma * gamma)
 
 
 def draw_ics(theme: str) -> str:
@@ -319,7 +322,7 @@ def draw_ics(theme: str) -> str:
     s.path(packet(300, y2, 60, 14, 16), stroke="orange", sw=2, opacity=0.5)
     s.text(300, y2 + 40, "unscattered laser light", size=K.SMALL, color="ink2")
     s.text(480, 390, "λₓ ≈ λₗ (1 + a₀²/2 + γ²θ²) / 4γ²", size=17, weight=600)
-    s.text(480, 418, f"e.g. {ICS_LASER_NM:.0f} nm laser, {ICS_E_MEV:g} MeV electrons (γ ≈ {ICS_GAMMA:.2f}) → "
+    s.text(480, 418, f"e.g. {ICS_LASER_NM:.0f} nm laser (a₀ = {ICS_A0:g}), {ICS_E_MEV:.2f} MeV electrons (γ ≈ {ICS_GAMMA:.2f}) → "
            f"{ics_on_axis_nm():.1f} nm on axis; 1/γ ≈ {1 / ICS_GAMMA:.2f} rad ≈ {math.degrees(1 / ICS_GAMMA):.0f}°",
            size=K.LABEL, color="ink2")
     s.text(480, 452, "Head-on, single scattering; a₀ = laser strength parameter. Schematic, not to scale.", size=K.SMALL,
@@ -343,31 +346,38 @@ LIMITS_ALT = ("Five tiles, one per constraint: diffraction HP = k1 lambda over N
 LIMITS_CAPTION = ("<strong>Five constraints frame every page of this section.</strong> Diffraction (k₁ ≥ 0.25), photons per "
                   "feature ∝ λ³/NA², the resolution–roughness–dose trade-off Z = HP³·LER²·D, an electron blur of about 2 nm "
                   "that does not shrink with λ, and a throughput t = t₀ + D·A/P that dose buys. "
-                  "<em>Equations only; no model badge.</em>")
+                  "<em>Closed form; not the engine.</em>")
 
 
 def draw_limits(theme: str, narrow: bool = False) -> str:
+    """Five tiles in one row (14-unit notes, 10 px at the 688 px column); the phone twin stacks them two across at
+    15.5 units and up (9 px on a 360 px column)."""
     if not narrow:
         W, H, cols = 960, 180, 5
         tw, gap, m, y0, th = 176, 12, 20, 28, 124
+        f_title, f_eq, f_note = K.LABEL, 17, K.SMALL
+        dy_eq, dy_note = 68, 96
     else:
-        W, H, cols = 600, 360, 3
-        tw, gap, m, y0, th = 186, 11, 10, 20, 150
+        W, cols = 600, 2
+        tw, gap, m, y0, th = 284, 12, 10, 10, 132
+        f_title, f_eq, f_note = 16.5, 20, K.BASE
+        dy_eq, dy_note = 76, 108
+        H = y0 + 3 * (th + gap)
     s = K.Svg(W, H, theme, "The five limits that frame the future of lithography", LIMITS_ALT, generator=GENERATOR)
     hue = s.c("hue:future")
     for i, (title, eq, note) in enumerate(LIMITS):
         row, col = divmod(i, cols)
-        if narrow and row == 1:
-            x = m + (col + 0.5) * (tw + gap)  # the last two tiles centred on the second row
+        if narrow and i == len(LIMITS) - 1 and len(LIMITS) % cols:
+            x = m + (tw + gap) / 2  # the odd last tile centred
         else:
             x = m + col * (tw + gap)
         y = y0 + row * (th + gap)
         s.rect(x, y, tw, th, fill="band", rx=8)
         s.rect(x, y, tw, 3, fill=hue, rx=0)
-        s.text(x + 12, y + 28, f"{i + 1}", size=K.SMALL, anchor="start", color="muted", weight=600)
-        s.text(x + 30, y + 28, title, size=K.LABEL, anchor="start", weight=600)
-        s.text(x + tw / 2, y + 68, eq, size=17 if not narrow else 18, weight=600, color="ink")
-        s.text(x + tw / 2, y + 96, note, size=K.SMALL, color="ink2")
+        s.text(x + 12, y + 28, f"{i + 1}", size=f_note, anchor="start", color="muted", weight=600)
+        s.text(x + 30, y + 28, title, size=f_title, anchor="start", weight=600)
+        s.text(x + tw / 2, y + dy_eq, eq, size=f_eq, weight=600, color="ink")
+        s.text(x + tw / 2, y + dy_note, note, size=f_note, color="ink2")
     return s.render()
 
 
@@ -383,7 +393,7 @@ FIELD_ALT = ("Three wafer fields to scale: 26 by 33 mm from a 6-inch mask at 4x,
 FIELD_CAPTION = ("<strong>Half the field, then a new mask to get it back.</strong> A 6-inch mask exposes 26 × 33 mm at 4×, "
                  "anamorphic optics 26 × 16.5 mm (dies larger than a half field are stitched across a seam), and a 6 × 12-inch "
                  "mask restores 26 × 33 mm; 175 → ~125 wafers per hour with stitching is press-reported and TSMC's 2030–33 "
-                 "dates are announced plans. <em>Stitching throughput is press-reported; dates are plans.</em>")
+                 "dates are announced plans. <em>Data chart from the chapter's references; no model badge.</em>")
 
 
 def draw_field(theme: str) -> str:
@@ -419,13 +429,25 @@ def draw_field(theme: str) -> str:
             s.dim_v(x - 18, y, y + fh, f"{FIELD_FULL_MM[1]:g} mm", size=K.SMALL)
         s.dim_h(x, x + fw, y + fh + 16, f"{FIELD_FULL_MM[0]:g} mm", size=K.SMALL, above=False)
         s.text(cx, y + fh + 52, size + " per exposure", size=K.LABEL, weight=600)
-        K.chip(s, cx, y + fh + 76, rung, outlined=True, anchor="middle", size=K.SMALL)
+        K.chip(s, cx, y + fh + 78, rung, outlined=True, anchor="middle", size=15.6)  # chip text 14.04: 10 px
         if qual:
-            s.text(cx, y + fh + 100, qual, size=K.SMALL, color="muted")
-    mtext(s, 480, 426, f"Stitched dies: ≥ {WPH_UNSTITCHED} wph (ASML spec, unstitched half fields) → about {WPH_STITCHED} wph "
-          "with stitching, press-reported; no ASML publication found.\nThe 6 × 12-inch format doubles the mask along the 8× "
-          "direction. TSMC: 6 × 6-inch High-NA volume in 2030,\n6 × 12-inch pilot line 2031, production 2033 — announced "
-          "plans, not delivered results.", size=K.SMALL, color="muted", lh=1.35)
+            s.text(cx, y + fh + 104, qual, size=K.SMALL, color="muted")
+    note = (f"Stitched dies: ≥ {WPH_UNSTITCHED} wph (ASML spec, unstitched half fields) → about {WPH_STITCHED} wph "
+            "with stitching, press-reported; no ASML publication found. The 6 × 12-inch format doubles the mask along the "
+            "8× direction. TSMC: 6 × 6-inch High-NA volume in 2030, 6 × 12-inch pilot line 2031, production 2033 — "
+            "announced plans, not delivered results.")
+    rows, cur = [], ""
+    for word in note.split():
+        cand = (cur + " " + word).strip()
+        if K.text_width(cand, K.SMALL) * 0.94 <= 900 or not cur:
+            cur = cand
+        else:
+            rows.append(cur)
+            cur = word
+    rows.append(cur)
+    y_note = 80 + fh + 136
+    mtext(s, 480, y_note, "\n".join(rows), size=K.SMALL, color="muted", lh=1.35)
+    s.h = y_note + (len(rows) - 1) * K.SMALL * 1.35 + 12
     return s.render()
 
 
@@ -492,7 +514,9 @@ def check() -> tuple[list[str], list[str]]:
         if got != deg:
             errors.append(f"anamorphic-why: asin({na}/{mag:g}) = {got}°, caption says {deg}°")
     if abs(ics_on_axis_nm() - 13.5) > 0.2:
-        errors.append(f"ics-collision: {ICS_LASER_NM} nm / 4γ² = {ics_on_axis_nm():.2f} nm, not 13.5")
+        errors.append(f"ics-collision: {ICS_LASER_NM} nm (1 + a0²/2) / 4γ² = {ics_on_axis_nm():.2f} nm, not 13.5")
+    if f"{ICS_E_MEV:.2f}" != "1.73" or f"{ICS_E_MEV:.2f} MeV" not in ICS_CAPTION:
+        errors.append(f"ics-collision: E_kin {ICS_E_MEV:.4f} MeV does not print as the caption's 1.73 MeV")
     if round(math.degrees(1 / ICS_GAMMA)) != 13:
         errors.append(f"ics-collision: 1/γ = {math.degrees(1 / ICS_GAMMA):.1f}°, caption says 13°")
     if FIELD_HALF_MM[1] * 2 != FIELD_FULL_MM[1]:

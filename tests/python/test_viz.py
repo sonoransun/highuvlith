@@ -73,12 +73,15 @@ def test_categorical_palette_is_the_validated_order():
         "#2a78d6", "#eb6834", "#1baf7a", "#eda100",
         "#e87ba4", "#008300", "#4a3aa7", "#e34948",
     )
+    # The dark slots were lifted in the dark-mode pass (visuals audit): 4.26–5.91:1 on
+    # #201e29, and adjacent slots still clear ΔE ≥ 8 (OKLab ×100) under simulated
+    # protanopia (8.9) and deuteranopia (9.3).
     assert style.THEMES["dark"]["categorical"] == (
-        "#3987e5", "#d95926", "#199e70", "#c98500",
-        "#d55181", "#008300", "#9085e9", "#e66767",
+        "#4690ea", "#e5642e", "#1fab78", "#c98f00",
+        "#df5f8d", "#2e952e", "#9a8ff0", "#ec6f6f",
     )
     assert viz.categorical(0, "light") == "#2a78d6"
-    assert viz.categorical(2, "dark") == "#199e70"
+    assert viz.categorical(2, "dark") == "#1fab78"
     with pytest.raises(IndexError):
         viz.categorical(8)
 

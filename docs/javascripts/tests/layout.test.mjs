@@ -159,6 +159,29 @@ test("a stored pause, reduced-motion emulation and printing each show the stills
   assert.equal(fb.light.getAttribute("src"), "../assets/images/sim/anim/tf-anim-light.png#gh-light-mode-only", "and swaps back after printing");
 });
 
+test("printing from dark uses the light palette and restores the reader's scheme afterwards", () => {
+  const { win, body } = load();
+  body.setAttribute("data-md-color-scheme", "slate");
+  win.dispatchEvent(new win.Event("beforeprint"));
+  assert.equal(body.getAttribute("data-md-color-scheme"), "default", "beforeprint switches to the light palette");
+  win.dispatchEvent(new win.Event("beforeprint"));
+  assert.equal(body.getAttribute("data-md-color-scheme"), "default", "a second beforeprint does not overwrite the saved scheme");
+  win.dispatchEvent(new win.Event("afterprint"));
+  assert.equal(body.getAttribute("data-md-color-scheme"), "slate", "afterprint restores it");
+  // light stays light; a missing attribute is removed again; afterprint without beforeprint is a no-op
+  body.setAttribute("data-md-color-scheme", "default");
+  win.dispatchEvent(new win.Event("beforeprint"));
+  win.dispatchEvent(new win.Event("afterprint"));
+  assert.equal(body.getAttribute("data-md-color-scheme"), "default");
+  body.removeAttribute("data-md-color-scheme");
+  win.dispatchEvent(new win.Event("beforeprint"));
+  assert.equal(body.getAttribute("data-md-color-scheme"), "default");
+  win.dispatchEvent(new win.Event("afterprint"));
+  assert.equal(body.hasAttribute("data-md-color-scheme"), false);
+  win.dispatchEvent(new win.Event("afterprint"));
+  assert.equal(body.hasAttribute("data-md-color-scheme"), false);
+});
+
 test("blocked storage never breaks the toggle", () => {
   const { doc, body } = load({ storageThrows: true });
   const f = motionFixture(doc, body);
@@ -267,12 +290,15 @@ test("a stored Rosetta choice is applied on build; a single-label block is left 
 
 /* ---------------------------------------------------------------- budgets (DESIGN §10.2) */
 
-test("size budget: layout.js + matrix-filter.js ≤ 14 KB; extra.css ≤ 40 KB", () => {
+// extra.css raised 40 -> 43 KB on 2026-12-14 for the dark-mode pass (team-lead ruling), net +2,427 B: dark tokens
+// + syntax +1,046, elevation + selection +1,059, hierarchy +427, sticky tint +453, 404 +422, print-from-dark +233,
+// GUI edge +200, other fixes +192, strip/lead −147, folding + comments −1,458. A ceiling, not a target.
+test("size budget: layout.js + matrix-filter.js ≤ 14 KB; extra.css ≤ 43 KB", () => {
   const bytes = (p) => statSync(p).size;
   const added = bytes(js("layout.js")) + bytes(js("matrix-filter.js"));
   assert.ok(added <= 14 * 1024, `layout.js + matrix-filter.js = ${added} bytes`);
   const css = bytes(join(here, "..", "..", "stylesheets", "extra.css"));
-  assert.ok(css <= 40 * 1024, `extra.css = ${css} bytes`);
+  assert.ok(css <= 43 * 1024, `extra.css = ${css} bytes`);
 });
 
 test("every script documents its exports at the top of the file", () => {

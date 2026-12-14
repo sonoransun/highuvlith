@@ -11,7 +11,7 @@ description: "2022–2026: metal pitches in the low 20s of nm push 0.33-NA EUV i
 ![The node ruler of the section index with the years 2022–2026 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-3nm-and-2nm-light.svg#gh-light-mode-only)
 ![The node ruler of the section index with the years 2022–2026 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-3nm-and-2nm-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>You are here: 2022–2026.</strong> This chapter's years on the node ruler of the section index. <em>Data chart; no model badge.</em></figcaption>
+<figcaption><strong>You are here: 2022–2026.</strong> This chapter's years on the node ruler of the section index. <em>Data chart from make_node_figures.py; no model badge.</em></figcaption>
 </figure>
 
 ## At a glance
@@ -56,7 +56,7 @@ sheets that the gate dielectric and metal then wrap completely.
 ![Four cross-section steps of a nanosheet transistor: a Si/SiGe superlattice, the stack patterned into a ribbon, the SiGe released to leave suspended Si sheets, and the gate wrapped around every sheet; an inset contrasts whole fins with sheets of any width.](../assets/images/nodes/nanosheet-flow-light.svg#gh-light-mode-only)
 ![Four cross-section steps of a nanosheet transistor: a Si/SiGe superlattice, the stack patterned into a ribbon, the SiGe released to leave suspended Si sheets, and the gate wrapped around every sheet; an inset contrasts whole fins with sheets of any width.](../assets/images/nodes/nanosheet-flow-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>How a nanosheet transistor is built.</strong> A Si/SiGe superlattice is patterned into ribbons, the SiGe is released and the gate wraps every sheet; unlike whole fins, the sheet width is a design variable. <em>highuvlith does not model transistors. Schematic, not to scale.</em></figcaption>
+<figcaption><strong>How a nanosheet transistor is built.</strong> A Si/SiGe superlattice is patterned into ribbons, the SiGe is released and the gate wraps every sheet; unlike whole fins, the sheet width is a design variable. highuvlith does not model transistors. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 Two things improve on the FinFET: the gate controls each sheet from all sides, and the sheet
@@ -126,7 +126,7 @@ for label, opt, pitch in cases:
 ![Cross-sections of 12 nm lines at 13.5 nm: one NA 0.33 exposure of a 24 nm pitch is weak, one EUV LELE mask at 48 nm pitch is well modulated and one NA 0.55 exposure resolves 24 nm; beside them the two LELE masks thresholded at dose-to-size and their printed union at 24 nm pitch.](../assets/images/sim/site/site-euv-24nm-cross-sections-light.png#gh-light-mode-only)
 ![Cross-sections of 12 nm lines at 13.5 nm: one NA 0.33 exposure of a 24 nm pitch is weak, one EUV LELE mask at 48 nm pitch is well modulated and one NA 0.55 exposure resolves 24 nm; beside them the two LELE masks thresholded at dose-to-size and their printed union at 24 nm pitch.](../assets/images/sim/site/site-euv-24nm-cross-sections-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>24 nm pitch: EUV single exposure, EUV LELE, or High-NA.</strong> Aerial-image cross-sections of 12 nm lines (Sn LPP, conventional σ 0.9) — the page's example: one NA 0.33 exposure of the 24 nm pitch is weak, one mask of an EUV LELE split at 48 nm pitch is well modulated, and one NA 0.55 exposure resolves the 24 nm pitch; (b) the two LELE masks, each thresholded at its dose-to-size, and their printed union at 24 nm pitch. Thin mask, no resist, isotropic pupils (0.2·NA obscuration assumed for High-NA), perfect overlay. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 (obscuration assumed) · multiple patterning 🔶 (constant-threshold resist; no overlay cost).</em></figcaption>
+<figcaption><strong>24 nm pitch: EUV single exposure, EUV LELE, or High-NA.</strong> (a) Cross-sections of 12 nm lines (Sn LPP, σ 0.9), the page's example: NA 0.33 alone is weak at 24 nm, one LELE mask at 48 nm is well modulated, NA 0.55 resolves 24 nm; (b) the two LELE masks thresholded at dose-to-size and their printed union. Thin mask, no resist, isotropic pupils (0.2·NA obscuration assumed), perfect overlay. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 (obscuration assumed) · multiple patterning 🔶 (constant-threshold resist; no overlay cost).</em></figcaption>
 </figure>
 
 The comparison is purely optical: the LELE panel shows why the split makes each exposure easy

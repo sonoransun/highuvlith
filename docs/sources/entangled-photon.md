@@ -4,9 +4,9 @@ description: "The entangled-photon (NOON-state) source: imaged classically at th
 
 # Entangled photons
 
-**Status:** 🧪 Theoretical — reports the physical λ and images classically; N-photon models are an explicit opt-in through the quantum module; no NOON sub-Rayleigh pattern has ever been recorded in a material; clearing 1 cm² takes ≥ 10¹⁶–10¹⁸ s at the independent ETPA bounds · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🧪 Theoretical — reports the physical wavelength and images classically; N-photon models are an explicit opt-in; no NOON sub-Rayleigh pattern has been recorded in a material; clearing 1 cm² takes ≥ 10¹⁶–10¹⁸ s at the independent absorption bounds · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">An N-photon path-entangled NOON state, (|N,0⟩ + |0,N⟩)/√2, accumulates interferometric phase N times faster than classical light: the N-photon amplitude acquires e^{iNφ} where a single photon acquires e^{iφ}. An interferometric exposure with such a state would write fringes at an effective wavelength λ/N, beating the classical limit by N without shortening the physical wavelength (Boto et al. 2000). The temptation is obvious: N = 2 at 157.63 nm would print like 78.8 nm light through F₂-compatible optics.</p>
+<p class="huv-lead">A NOON state of N entangled photons would write interference fringes at λ/N: N = 2 at 157.63 nm would print like 78.8 nm light. No entangled sub-Rayleigh pattern has ever been recorded in a material, and the preset carries 2.5 pW of photon power in the entangled beam. <code>EntangledPhotonSource</code> reports the physical wavelength and applies N-photon models only on explicit request. Use it to quantify the flux gap entangled-photon lithography faces, not to plan an exposure.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The entangled-photon (NOON-state) source: imaged classically at th
 ![One lane to a coherent pupil of sigma 0.05: a pump laser drives a chi-2 crystal emitting degenerate photon pairs at 157.63 nm, an interferometer prepares the NOON state, the N-photon phase exposes a fringe of period lambda over 2N sin theta, and the N-photon resist is marked hypothetical.](../assets/images/diagrams/sources-cluster-quantum-light.svg#gh-light-mode-only)
 ![One lane to a coherent pupil of sigma 0.05: a pump laser drives a chi-2 crystal emitting degenerate photon pairs at 157.63 nm, an interferometer prepares the NOON state, the N-photon phase exposes a fringe of period lambda over 2N sin theta, and the N-photon resist is marked hypothetical.](../assets/images/diagrams/sources-cluster-quantum-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A pump laser drives spontaneous parametric down-conversion in a χ⁽²⁾ crystal, emitting 10⁶–10⁷ degenerate pairs per second at 157.63 nm; an interferometer prepares the NOON state (|N,0⟩ + |0,N⟩)/√2, whose N-photon phase e^{iNφ} would write a fringe of period λ/(2N sin θ) into a resist that absorbs N photons as one event — a resist that does not exist. The pipeline images the source classically; the quantum module is an explicit opt-in. <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Three image panels of a 100 nm pitch grating at 157.63 nm, NA 0.75, sigma 0.5: the classical image and its square are flat at zero contrast because the pitch lies below the 140 nm cutoff, while the ideal N00N limit imaged at 78.8 nm resolves the grating.](../assets/images/sim/sources-noon-honesty-split-light.png#gh-light-mode-only)
-![Three image panels of a 100 nm pitch grating at 157.63 nm, NA 0.75, sigma 0.5: the classical image and its square are flat at zero contrast because the pitch lies below the 140 nm cutoff, while the ideal N00N limit imaged at 78.8 nm resolves the grating.](../assets/images/sim/sources-noon-honesty-split-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Three exposures the engine keeps apart.</strong> A 50 nm / 100 nm grating under the F₂ preset (σ 0.5) through NA 0.75: the classical image (<code>compute_aerial_image</code>) is flat because the optics passes no ±1 order below the 140 nm cutoff, and squaring it (<code>n_photon_absorption_image</code>, classical two-photon absorption) sharpens nothing; only the idealized N00N limit (<code>compute_noon_ideal_image</code>: the same system imaged at λ/2) prints the pitch, and it presumes a state preparation and a resist that do not exist. <em>Model: Entangled-photon (NOON) source 🧪 · Quantum lithography (N-photon / N00N) 🧪.</em></figcaption>
+<figcaption><strong>The NOON source needs a resist that does not exist.</strong> A pump laser drives spontaneous parametric down-conversion in a χ⁽²⁾ crystal, emitting 10⁶–10⁷ degenerate pairs per second at 157.63 nm; an interferometer prepares the NOON state (|N,0⟩ + |0,N⟩)/√2, whose N-photon phase e^{iNφ} would write a fringe of period λ/(2N sin θ) into a resist that absorbs N photons as one event — a resist that does not exist. The pipeline images the source classically; the quantum module is an explicit opt-in. <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "The entangled-photon (NOON-state) source: imaged classically at th
 
 </div>
 
-<p class="huv-lead">The reasons this is 🧪 and not 🔶 are physical, and the model quantifies them: no entangled sub-Rayleigh pattern has ever been recorded in a material (every demonstration used coincidence detection; the one material-recorded sub-Rayleigh fringe used classical light in PMMA); no resist absorbs N photons coherently as one event at lithographic wavelengths; the entangled two-photon-absorption (ETPA) cross-section is tiny and disputed — early claims of 10⁻¹⁷–10⁻²¹ cm² against independent upper bounds of 10⁻²³–10⁻²⁵ cm² and several null results; pairs stop acting entangled above ~10¹³ photons/s, six orders of magnitude in power below what an HVM scanner delivers to the wafer; the photon budget is 9–13 orders short before absorption; and a χ⁽²⁾ medium pumped near 79 nm does not exist. `EntangledPhotonSource` is the illumination-side bridge to the quantum research module, kept honest by construction.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "The entangled-photon (NOON-state) source: imaged classically at th
 | Coherence → pupil | coherent Gaussian σ 0.05 (ζ = 1: an interferometric setup) |
 | Power | 2.5 pW **of photon power in the entangled beam** (10⁶ pairs/s × 2 × 7.9 eV); `average_power_w()` is `None`, so no throughput figure |
 | Presets | `entangled_noon(wavelength_nm, n, fidelity, pair_rate_hz)` (defaults 157.63, 2, 1.0, 10⁶) |
-| Grade | 🧪 Theoretical |
 | Compare with | [VUV excimer](vuv-excimer.md) (the classical F₂ baseline at the same λ) · [HHG](hhg.md) · [Research modules — quantum](../research-modules.md) · [Heralded ghost lithography](../processes/ghost-lithography.md) (entangled electron–photon pairs: a process, not a source family) |
 
 **Same thing elsewhere:** Python `SourceConfig.entangled_noon(n=2)` · TOML `[source] type = "entangled"` · CLI `highuvlith sources --family entangled` · GUI Source panel
@@ -69,6 +58,8 @@ flowchart LR
 </details>
 
 ## Key equations
+
+An N-photon path-entangled NOON state, (|N,0⟩ + |0,N⟩)/√2, accumulates interferometric phase N times faster than classical light: the N-photon amplitude acquires e^{iNφ} where a single photon acquires e^{iφ}. An interferometric exposure with such a state would write fringes at an effective wavelength λ/N, beating the classical limit by N without shortening the physical wavelength (Boto et al. 2000). The temptation is obvious: N = 2 at 157.63 nm would print like 78.8 nm light through F₂-compatible optics.
 
 Phase super-resolution: a NOON state traversing an interferometer with phase φ gives p(φ) ∝ 1 + cos(Nφ), so the fringe period — and, in Boto et al.'s ideal limit, the printable pitch — shrinks by N:
 
@@ -98,7 +89,7 @@ with p_clear = 0.1 (an optimistic, chemically-amplified-like assumption) and a 1
 ![Log-time bars for clearing 1 cm² with entangled pairs under four cross-section scenarios at 10⁶ and 10⁹ pairs/s: 320 years for the largest disputed claim, at least 10¹⁶ s for the independent bound and beyond the age of the Universe for the tightest, against 45 ms classically.](../assets/images/sim/sources-noon-exposure-ladder-light.png#gh-light-mode-only)
 ![Log-time bars for clearing 1 cm² with entangled pairs under four cross-section scenarios at 10⁶ and 10⁹ pairs/s: 320 years for the largest disputed claim, at least 10¹⁶ s for the independent bound and beyond the age of the Universe for the tightest, against 45 ms classically.](../assets/images/sim/sources-noon-exposure-ladder-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Exposure time from the pair rate: years at best, longer than the Universe at the bounds.</strong> <code>entangled_noon(pair_rate_hz=…).derived_quantities()</code> turns the pair rate into the time to clear 1 cm² with an assumed 10 % of molecules reacting; the two bound scenarios use independent <i>upper</i> bounds on the entangled two-photon cross-section, so their bars are lower bounds on the time (arrows), while the hollow bars rest on disputed early claims. The dashed line is the classical reference: a 30 mJ/cm² dose at the derived 0.67 W wafer power. <em>Model: Entangled-photon (NOON) source 🧪.</em></figcaption>
+<figcaption><strong>Exposure time from the pair rate: years at best, longer than the Universe at the bounds.</strong> <code>entangled_noon(pair_rate_hz=…).derived_quantities()</code> gives the time to clear 1 cm² with an assumed 10 % of molecules reacting; bound scenarios use independent <i>upper</i> bounds on the cross-section, so their bars are lower bounds on time, and hollow bars rest on disputed claims. Dashed: 30 mJ/cm² at the derived 0.67 W wafer power. <em>Model: Entangled-photon (NOON) source 🧪.</em></figcaption>
 </figure>
 
 <details markdown="1">
@@ -111,6 +102,8 @@ The flux side (`FluxBudget`) is derived from this source's constants with no fre
 ## Real machines
 
 There is no entangled-photon lithography machine. The table contrasts demonstrated quantum-optics hardware with what lithography would require.
+
+The reasons the grade is Theoretical rather than Simplified are physical, and the model quantifies them: no entangled sub-Rayleigh pattern has ever been recorded in a material (every demonstration used coincidence detection; the one material-recorded sub-Rayleigh fringe used classical light in PMMA); no resist absorbs N photons coherently as one event at lithographic wavelengths; the entangled two-photon-absorption (ETPA) cross-section is tiny and disputed — early claims of 10⁻¹⁷–10⁻²¹ cm² against independent upper bounds of 10⁻²³–10⁻²⁵ cm² and several null results; pairs stop acting entangled above ~10¹³ photons/s, six orders of magnitude in power below what an HVM scanner delivers to the wafer; the photon budget is 9–13 orders short before absorption; and a χ⁽²⁾ medium pumped near 79 nm does not exist. `EntangledPhotonSource` is the illumination-side bridge to the quantum research module.
 
 <!-- huv-table: stack -->
 
@@ -133,6 +126,14 @@ There is no entangled-photon lithography machine. The table contrasts demonstrat
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Three image panels of a 100 nm pitch grating at 157.63 nm, NA 0.75, sigma 0.5: the classical image and its square are flat at zero contrast because the pitch lies below the 140 nm cutoff, while the ideal N00N limit imaged at 78.8 nm resolves the grating.](../assets/images/sim/sources-noon-honesty-split-light.png#gh-light-mode-only)
+![Three image panels of a 100 nm pitch grating at 157.63 nm, NA 0.75, sigma 0.5: the classical image and its square are flat at zero contrast because the pitch lies below the 140 nm cutoff, while the ideal N00N limit imaged at 78.8 nm resolves the grating.](../assets/images/sim/sources-noon-honesty-split-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Three exposures the engine keeps apart.</strong> A 50 nm / 100 nm grating under the F₂ preset (σ 0.5) through NA 0.75: the classical image (<code>compute_aerial_image</code>) is flat because the optics passes no ±1 order below the 140 nm cutoff, and squaring it (<code>n_photon_absorption_image</code>, classical two-photon absorption) sharpens nothing; only the idealized N00N limit (<code>compute_noon_ideal_image</code>: the same system imaged at λ/2) prints the pitch, and it presumes a state preparation and a resist that do not exist. <em>Model: Entangled-photon (NOON) source 🧪 · Quantum lithography (N-photon / N00N) 🧪.</em></figcaption>
+</figure>
 
 `EntangledPhotonSource` ([`source_models/entangled.rs`](../../crates/highuvlith-core/src/source_models/entangled.rs)) implements `LithographySource` with a deliberate honesty split:
 
@@ -212,7 +213,7 @@ quantum = huv.quantum_aerial_image(               # explicit opt-in: classical I
     5.32e+04
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); the CLI runs the **classical** simulation only — there is no quantum post-step in `highuvlith simulate` — but prints the derived exposure-time estimates. Example: [`examples/sim_entangled.toml`](../../examples/sim_entangled.toml).
 

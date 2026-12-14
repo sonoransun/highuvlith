@@ -16,7 +16,7 @@ description: "The highuvlith Python package: the canonical run, the configuratio
 ![The canonical first run drawn: a two-period aerial image of 65 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75, and its cross-section with the 0.3 threshold, a 41.2 nm printed line, contrast 0.454 and NILS 0.65.](assets/images/sim/start-first-image-light.png#gh-light-mode-only)
 ![The canonical first run drawn: a two-period aerial image of 65 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75, and its cross-section with the 0.3 threshold, a 41.2 nm printed line, contrast 0.454 and NILS 0.65.](assets/images/sim/start-first-image-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Your first image: the numbers printed above, drawn.</strong> 65 nm lines at 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 — the same run as <code>examples/sim.toml</code>; contrast, NILS and the printed CD at the 0.3 threshold are computed at figure time by the same call. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅; thin mask, 2 % uniform flare, no resist.</em></figcaption>
+<figcaption><strong>Your first image: the numbers the examples below print, drawn.</strong> 65 nm lines at 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 — the same run as <code>examples/sim.toml</code>; contrast, NILS and the printed CD at the 0.3 threshold are computed at figure time by the same call. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅; thin mask, 2 % uniform flare, no resist.</em></figcaption>
 </figure>
 
 Units throughout: lengths in nm unless the name says otherwise (`_um`, `_mm`, `_m`), doses in mJ/cm² (electron doses in µC/cm², `_uc_cm2`), power in W, photon energies in eV (or keV where named `_kev`), angles in degrees (`_deg`) or radians (`_rad`). Pupil-fill σ is in units of NA/λ. Everything except `viz` and `interactive` is importable as `import highuvlith as huv`.
@@ -109,11 +109,7 @@ print(f"Contrast: {result.contrast:.3f}, NILS: {result.nils:.2f}")
 
 ### Same run, four front ends
 
-The same numbers come out of every front end; the Python block below is executed in CI and the CLI transcript it matches is recorded on the [CLI page](cli.md#simulate) (contrast 0.4545, printed CD 41.20 nm, NILS 0.654). The requested 1 nm pixel became 0.703125 nm so that the 256-pixel field holds exactly one pitch ([commensurate grids](#maskconfig)).
-
-<div class="huv-rosetta" markdown>
-
-**Python**
+The same numbers come out of every front end. The [simulator index](simulator/index.md#the-canonical-run) runs this case through Python, the CLI, the TOML file and the GUI side by side, and the CLI transcript it matches is recorded on the [CLI page](cli.md#simulate) (contrast 0.4545, printed CD 41.20 nm, NILS 0.654). From Python the result also carries the printed CD, its grade and the grid actually used: the requested 1 nm pixel became 0.703125 nm so that the 256-pixel field holds exactly one pitch ([commensurate grids](#maskconfig)).
 
 <!-- verify-example -->
 ```python
@@ -130,38 +126,6 @@ print(r.config["pixel_nm"], r.config["periods_in_field"])
     contrast 0.4545, CD 41.20 nm, NILS 0.654, ✅
     0.703125 1
     ```
-
-**CLI**
-
-```bash
-cargo build --release -p highuvlith-cli
-target/release/highuvlith simulate --config examples/sim.toml --output aerial.png
-```
-
-**TOML**
-
-```toml
-# examples/sim.toml (abridged)
-[source]
-type = "vuv"
-preset = "f2"
-sigma = 0.7
-
-[optics]
-na = 0.75
-
-[mask]
-cd_nm = 65.0
-pitch_nm = 180.0
-```
-
-**GUI**
-
-```bash
-cargo run --release -p highuvlith-gui -- --preset f2 --cd 65 --pitch 180
-```
-
-</div>
 
 ### Build the objects yourself
 
@@ -373,7 +337,7 @@ The same primitives, rasterized and transformed at full resolution:
 ![Top: rasterized transmittance of a 65/180 nm grating, a 90 nm contact array, a serif line, and the same line as an attenuated PSM (amplitude 0.24, phase 180 degrees). Bottom: the grating's spectrum with exactly zero off-harmonic orders, and the serif pattern's 2-D spectrum inside the pupil circles.](assets/images/sim/masks-primitives-spectra-light.png#gh-light-mode-only)
 ![Top: rasterized transmittance of a 65/180 nm grating, a 90 nm contact array, a serif line, and the same line as an attenuated PSM (amplitude 0.24, phase 180 degrees). Bottom: the grating's spectrum with exactly zero off-harmonic orders, and the serif pattern's 2-D spectrum inside the pupil circles.](assets/images/sim/masks-primitives-spectra-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Mask primitives and their exact spectra.</strong> Rasterized transmittance from <code>MaskConfig.rasterize</code> for the canonical 65/180 nm grating on a two-period commensurate field, a 90/180 nm contact-hole array, a line with two overlapping hammerhead serifs (features painted in order) and the same serif line as an attenuated PSM (|t| = √0.06, phase 180°); each panel names the <code>spectrum_method</code> the engine uses. Below, |S| from <code>MaskConfig.spectrum</code>: the grating's off-harmonic orders are exactly zero and its first orders sit outside NA/λ but inside the (1+σ)NA/λ support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, which is why the canonical run images them only through off-axis source points. <em>Model: exact thin-mask spectra ✅ · antialiased rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; alternating-PSM phase regions not modelled).</em></figcaption>
+<figcaption><strong>Mask primitives have exact spectra; the grating's off-harmonic orders are exactly zero.</strong> Top, <code>MaskConfig.rasterize</code> of the 65/180 nm grating, a 90/180 nm contact array, a serifed line and that line as an attenuated PSM (|t| = √0.06, phase 180°), each with its <code>spectrum_method</code>. Below, the grating's first orders lie outside NA/λ, inside the (1+σ)NA/λ support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7: only off-axis source points image them. <em>Model: exact thin-mask spectra ✅ · antialiased rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; alternating-PSM phase regions not modelled).</em></figcaption>
 </figure>
 
 ### Resist, film stack, process
@@ -504,7 +468,7 @@ The same call at full resolution, for the canonical 65/180 nm lines, gives:
 ![Three panels for 65 nm lines on a 180 nm pitch: Bossung curves of printed CD versus focus for five doses; the focus-dose window where the CD stays within ten percent, with the 5 percent exposure-latitude and maximum-area rectangles; and exposure latitude versus depth of focus.](assets/images/sim/masks-process-window-light.png#gh-light-mode-only)
 ![Three panels for 65 nm lines on a 180 nm pitch: Bossung curves of printed CD versus focus for five doses; the focus-dose window where the CD stays within ten percent, with the 5 percent exposure-latitude and maximum-area rectangles; and exposure latitude versus depth of focus.](assets/images/sim/masks-process-window-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The dose-aware process window of 65 nm lines on a 180 nm pitch.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 2 % flare, from <code>BatchSimulator.process_window</code>: printed CD per (dose, focus) with a constant-threshold resist, Bossung curves around the dose-to-size, the continuous dose limits, the largest-DOF window at 5 % exposure latitude, the max-area rectangle and the EL–DOF curve. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, diffusion or development; CD on the y = 0 cut).</em></figcaption>
+<figcaption><strong>65 nm lines on a 180 nm pitch: Bossung curves, the process window they bound, and EL against DOF.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 2 % flare, from <code>BatchSimulator.process_window</code>: printed CD per (dose, focus) with a constant-threshold resist; the window shows the continuous dose limits, the largest-DOF window at 5 % exposure latitude and the max-area rectangle. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, diffusion or development; CD on the y = 0 cut).</em></figcaption>
 </figure>
 
 CLI: [`sweep`](cli.md#sweep) · GUI: Process window tab ([gui.md](gui.md#views)) · physics: [Metrics and process window](metrics-and-process-window.md).
@@ -599,7 +563,7 @@ CLI: [`simulate`](cli.md#simulate) · TOML: `[illumination]` in [configuration](
 
 ## Optimization and patterning
 
-See [Research modules](./research-modules.md).
+See [Optimization & research](./research-modules.md).
 
 <!-- huv-table: stack -->
 
@@ -636,10 +600,10 @@ The pitch walk is 2W + 2t − P = 0 for this choice. The inverse-lithography sol
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](assets/images/sim/optim-ilt-contacts-light.png#gh-light-mode-only)
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](assets/images/sim/optim-ilt-contacts-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Inverse lithography of a contact array.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost with the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization penalty switched on after iteration 20 (converged at 35). Bottom right: on 90 nm contacts the legacy local proxy stops after a few iterations while the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
+<figcaption><strong>ILT grows serifs; the exact adjoint keeps descending where the proxy stalls.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost, the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization after iteration 20 (converged at 35). Bottom right, 90 nm contacts: the legacy local proxy stops after a few iterations; the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
 </figure>
 
-CLI: [`optimize`](cli.md#optimize) · TOML: [`[optimize]`](configuration.md#optimize) · physics: [Research modules](research-modules.md).
+CLI: [`optimize`](cli.md#optimize) · TOML: [`[optimize]`](configuration.md#optimize) · physics: [Optimization & research](research-modules.md).
 
 ## Physics modules
 

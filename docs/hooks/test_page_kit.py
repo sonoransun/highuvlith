@@ -14,6 +14,7 @@ import page_kit
 from page_kit import (
     apply,
     asset_path,
+    code_breaks,
     css_size,
     export_scale,
     image_size,
@@ -677,3 +678,40 @@ def test_on_page_content_resolves_through_the_page_url(tmp_path: Path) -> None:
     html = '<figure><img class="huv-no-zoom" src="../assets/images/history/euv-optical-path-light.svg#gh-light-mode-only" alt="e"></figure>'
     out = page_kit.on_page_content(html, Page(), {"docs_dir": str(docs)}, None)
     assert 'src="../../assets/images/history/euv-optical-path-light.svg#gh-light-mode-only"' in out
+
+
+# --- <wbr> break opportunities in table code cells ------------------------------------------------
+
+
+def test_code_breaks_at_sensible_points_only() -> None:
+    cases = {
+        "aerial.rs::sample_source": "aerial.<wbr>rs::<wbr>sample_<wbr>source",
+        "examples/sim_arf.toml": "examples/<wbr>sim_<wbr>arf.<wbr>toml",
+        "--dose-range 20,40,5": "--dose-<wbr>range 20,40,5",  # no break in a leading -- or between digits
+        "SimulationEngine(vector=VectorSettings(...))": "SimulationEngine(<wbr>vector=<wbr>VectorSettings(...))",
+        "0.25": "0.25",
+        "1e-9": "1e-9",
+        "x_": "x_",
+        "a &lt;b_c&gt;": "a &lt;b_<wbr>c&gt;",  # entities are never split
+    }
+    for raw, want in cases.items():
+        assert code_breaks(raw) == want, raw
+    # tags inside the code (inline highlighting) are kept as they are
+    assert code_breaks('<span class="n">a_b</span>') == '<span class="n">a_<wbr>b</span>'
+
+
+def test_wbr_only_in_table_code_cells() -> None:
+    html = (
+        "<h2>Using compute_through_focus</h2><p>Call <code>compute_through_focus</code> first.</p>"
+        '<pre><code>x = mod.rs::run_all()</code></pre>'
+        "<table><thead><tr><th><code>[imaging.vector]</code></th></tr></thead>"
+        "<tbody><tr><td><code>optics/mod.rs</code> and prose_with_underscores</td></tr>"
+        "<tr><td><pre><code>a_b</code></pre></td></tr></tbody></table>"
+    )
+    out = apply(html)
+    assert "<th><code>[imaging.<wbr>vector]</code></th>" in out
+    assert "<td><code>optics/<wbr>mod.<wbr>rs</code> and prose_with_underscores</td>" in out
+    head, _, rest = out.partition("<table>")
+    assert "<wbr>" not in head, "no break opportunity in headings, prose or fences"
+    assert "<td><pre><code>a_b</code></pre></td>" in rest, "a fence inside a cell is left alone"
+    assert out.replace("<wbr>", "") == html, "only <wbr> is added"

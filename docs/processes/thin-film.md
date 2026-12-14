@@ -4,21 +4,9 @@ description: "The thin-film transfer-matrix module: exact 2×2 characteristic-ma
 
 # Thin film
 
-**Status:** ✅ Implemented — exact 2×2 characteristic-matrix stack optics (complex indices, any angle) and the exact in-film intensity; oblique-TM in-film intensity is the documented |U|² approximation · [matrix](../capability-matrix.md#materials-and-film-optics)
+**Status:** ✅ Implemented — exact 2×2 characteristic-matrix stack optics (complex indices, any angle) and the exact in-film intensity; oblique-TM in-film intensity keeps only the tangential field, a documented approximation · [matrix](../capability-matrix.md#materials-and-film-optics)
 
-<p class="huv-lead">The resist sits in a stratified stack whose interface reflections superpose with the incident wave: the standing wave that ripples sidewalls and the swing curve that sets dose-to-clear stability. <code>thinfilm.rs</code> solves the stack exactly (Macleod characteristic matrix, absorbing layers, any angle) and hands the depth profile S(z) to the volumetric resist path.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | TE/TM/unpolarized R, T, complex r, t at any angle; the exact in-film S(z) |
-| Does not | rough or graded interfaces; the longitudinal E-component of oblique TM |
-| Default stack | 150 nm resist (1.65 + 0.015i) on Si at 157.63 nm — R = 0.258 |
-| Grade | ✅ Implemented |
-| Compare with | [Resist models](resist-models.md) · [Volumetric exposure](volumetric-exposure.md) · [Materials](../materials.md) |
-
-</div>
+<p class="huv-lead">Interface reflections in the film stack superpose with the incident wave: the standing wave ripples sidewalls and the swing curve sets dose-to-clear stability. <code>thinfilm.rs</code> solves the stack exactly (Macleod characteristic matrix, absorbing layers, any angle) and hands S(z) to the volumetric path. Use it for swing curves, anti-reflection coatings and standing waves, not rough or graded interfaces.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "The thin-film transfer-matrix module: exact 2×2 characteristic-ma
 ![Cross-section of a superstrate, top coat, resist, BARC and substrate stack with the incident, reflected and transmitted rays, a forward and a backward wave in every layer labelled by its q and η, the stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r), and the standing wave of period λ/2n in the resist.](../assets/images/diagrams/thinfilm-layer-stack-light.svg#gh-light-mode-only)
 ![Cross-section of a superstrate, top coat, resist, BARC and substrate stack with the incident, reflected and transmitted rays, a forward and a backward wave in every layer labelled by its q and η, the stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r), and the standing wave of period λ/2n in the resist.](../assets/images/diagrams/thinfilm-layer-stack-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Each layer j carries a forward and a backward wave; its normal wavevector q_j = √(n_j² − s²) and tilted admittance η_j fill one 2×2 matrix M_j, and the ordered product M = Π M_j gives r and t from the superstrate and substrate admittances. The stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r) propagated downward give the in-film intensity S(z), whose standing wave has period λ/2n in the resist. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- thinfilm-standing-wave-swing -> processes/thin-film.md -->
-<figure markdown="span">
-
-![Four thin-film panels: the standing wave through 150 nm of resist on silicon, bare and under an antireflective layer; the swing curve of reflectance against resist thickness; TE and TM reflectance against angle with the TM zero at Brewster's angle; gold reflecting 8 keV X-rays below 10 mrad.](../assets/images/sim/thinfilm-standing-wave-swing-light.png#gh-light-mode-only)
-![Four thin-film panels: the standing wave through 150 nm of resist on silicon, bare and under an antireflective layer; the swing curve of reflectance against resist thickness; TE and TM reflectance against angle with the TM zero at Brewster's angle; gold reflecting 8 keV X-rays below 10 mrad.](../assets/images/sim/thinfilm-standing-wave-swing-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Standing waves, the swing curve and the Brewster zero from the transfer-matrix stack.</strong> (a) |E(z)|² through 150 nm of resist on silicon at 157.63 nm, bare and under a 60 nm ARC (1.8 + 0.3i, the test fixture's constants, not a product BARC), with the λ/2n spacing of the minima; (b) reflectance against resist thickness, the default stack and the ARC stack annotated at their computed values; (c) TE and TM reflectance of a lossless n = 1.5 substrate against incidence, the TM zero at Brewster's angle; (d) gold at 8 keV, total external reflection below the critical grazing angle √(2δ). The oblique-TM in-film intensity is the documented |U|² approximation. <em>Model: thin-film transfer matrix ✅.</em></figcaption>
+<figcaption><strong>One matrix per layer gives r, t and the standing wave.</strong> Each layer j carries a forward and a backward wave; its normal wavevector q_j = √(n_j² − s²) and tilted admittance η_j fill one 2×2 matrix M_j, and the ordered product M = Π M_j gives r and t from the superstrate and substrate admittances. The stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r) propagated downward give the in-film intensity S(z), whose standing wave has period λ/2n in the resist. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,6 +26,7 @@ description: "The thin-film transfer-matrix module: exact 2×2 characteristic-ma
 | In-film intensity S(z) | ✅ Implemented | oblique TM: tangential field only | [The two field methods](#the-two-field-methods) |
 | Materials database | 🔶 Simplified | VUV constants are approximate transcriptions | [Process regime](#process-regime) |
 | Volumetric (z-resolved) exposure | 🔶 Simplified | separable I_aer·S(z) (consumer of this module) | [Volumetric exposure](volumetric-exposure.md) |
+| Not modelled | — | rough or graded interfaces; the longitudinal E-component of oblique TM | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `FilmStackConfig().reflectance(157.63)` · CLI `deep --config examples/volumetric.toml` · TOML `[deep] resist_thickness_nm` · GUI volume viewer · physics → [pipeline](../pipeline.md)
 
@@ -69,6 +49,15 @@ flowchart LR
 ```
 
 </details>
+
+<!-- thinfilm-standing-wave-swing -> processes/thin-film.md -->
+<figure markdown="span">
+
+![Four thin-film panels: the standing wave through 150 nm of resist on silicon, bare and under an antireflective layer; the swing curve of reflectance against resist thickness; TE and TM reflectance against angle with the TM zero at Brewster's angle; gold reflecting 8 keV X-rays below 10 mrad.](../assets/images/sim/thinfilm-standing-wave-swing-light.png#gh-light-mode-only)
+![Four thin-film panels: the standing wave through 150 nm of resist on silicon, bare and under an antireflective layer; the swing curve of reflectance against resist thickness; TE and TM reflectance against angle with the TM zero at Brewster's angle; gold reflecting 8 keV X-rays below 10 mrad.](../assets/images/sim/thinfilm-standing-wave-swing-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>One transfer-matrix stack gives the standing wave, the swing curve and the Brewster zero.</strong> (a) |E(z)|² in 150 nm of resist on silicon at 157.63 nm, bare and over a 60 nm ARC (1.8 + 0.3i, the test fixture's constants, not a product BARC); (b) reflectance against resist thickness; (c) TE and TM reflectance of a lossless n = 1.5 substrate, TM vanishing at Brewster's angle; (d) gold at 8 keV, totally reflecting below the critical grazing angle √(2δ). The oblique-TM in-film intensity is the documented |U|² approximation. <em>Model: thin-film transfer matrix ✅.</em></figcaption>
+</figure>
 
 ### Layer matrix and admittances
 
@@ -121,7 +110,7 @@ The module deliberately ships **two** in-film intensity calculators:
 <!-- huv-table: stack -->
 | Method | What it does | Accuracy | Use it for |
 |---|---|---|---|
-| `FilmStack::intensity_profile` | Propagates the exact tangential fields: $U_0 = 1 + r$, $V_0 = \eta_0(1 - r)$ at the stack top, then downward through each layer with the **inverse** layer matrix (det = 1), plus a partial-thickness matrix inside the containing layer. Above the stack it returns the superstrate standing wave $\lvert e^{-ik_z z} + r e^{ik_z z}\rvert^2$; below it, $\lvert U_\mathrm{bottom}\rvert^2 e^{2 \mathrm{Im}(k_{z,s}) \Delta z}$ (substrate Beer–Lambert). | Exact for TE and for any polarization at normal incidence; oblique TM returns the tangential intensity $\lvert U\rvert^2$ (documented approximation — the longitudinal E-component is dropped). | Quantitative work: volumetric exposure, swing curves, dose coupling. |
+| `FilmStack::intensity_profile` | Propagates the exact tangential fields: U₀ = 1 + r, V₀ = η₀(1 − r) at the stack top, then downward through each layer with the **inverse** layer matrix (det = 1), plus a partial-thickness matrix inside the containing layer. Above the stack it returns the superstrate standing wave \|e^(−ik_z·z) + r·e^(ik_z·z)\|²; below it, \|U_bottom\|²·e^(2·Im(k_z,s)·Δz) (substrate Beer–Lambert). | Exact for TE and for any polarization at normal incidence; oblique TM returns the tangential intensity \|U\|² (documented approximation — the longitudinal E-component is dropped). | Quantitative work: volumetric exposure, swing curves, dose coupling. |
 | `FilmStack::standing_wave` | Combines only the stack-top reflection coefficient with single-layer plane-wave propagation, ignoring per-layer internal amplitudes. | Approximate; normal incidence, unpolarized only. | **MNSL only** — that module and its tests pin these exact numbers. Do not use for new work. |
 
 Field continuity across interfaces (tangential E is continuous) is verified by `test_intensity_profile_continuous_at_interfaces`; `standing_wave` has only a smoke test (`test_standing_wave_not_empty`) by design.
@@ -167,6 +156,8 @@ Everything lives in [`crates/highuvlith-core/src/thinfilm.rs`](../../crates/high
 | `FilmStack.superstrate` | — (complex) | η₀, Snell invariant, above-stack standing wave | live |
 
 ## Usage
+
+**Default stack:** 150 nm resist (1.65 + 0.015i) on Si at 157 nm, R = 0.258 (`FilmStack::default()`, the value `test_default_stack_reflectance_regression` pins).
 
 ### Python
 
@@ -245,21 +236,21 @@ EUV/BEUV multilayer mirrors have their own Parratt solver, `highuvlith.api.Multi
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_bare_substrate_reflectance` | Fresnel $R = ((n_1-n_2)/(n_1+n_2))^2 = 0.04$ for n = 1.5 | exact |
+| `test_bare_substrate_reflectance` | Fresnel R = ((n₁ − n₂)/(n₁ + n₂))² = 0.04 for n = 1.5 | exact |
 | `test_quarter_wave_ar`, `test_quarter_wave_is_minimum` | quarter-wave AR null and swing minimum | — |
-| `test_brewster_angle` | TM zero at $\arctan(n_s)$ | — |
-| `test_intensity_profile_matches_fresnel_at_bare_interface` | $\lvert 1 + r\rvert^2$ continuity at z = 0 | — |
-| `test_intensity_profile_beer_lambert_when_index_matched` | pure $e^{-\alpha z}$ with $\alpha = 4\pi k/\lambda$ when all indices match | — |
-| `test_intensity_profile_standing_wave_period` | minima spacing $\lambda/(2n)$ over a Si reflector | — |
+| `test_brewster_angle` | TM zero at arctan(n_s) | — |
+| `test_intensity_profile_matches_fresnel_at_bare_interface` | \|1 + r\|² continuity at z = 0 | — |
+| `test_intensity_profile_beer_lambert_when_index_matched` | pure e^(−αz) with α = 4πk/λ when all indices match | — |
+| `test_intensity_profile_standing_wave_period` | minima spacing λ/(2n) over a Si reflector | — |
 | `test_intensity_profile_continuous_at_interfaces` | tangential-field continuity across ARC/resist/Si boundaries | — |
 | `test_intensity_profile_unpolarized_is_te_tm_mean` | polarization averaging | — |
 | `test_standing_wave_not_empty` | smoke test for the legacy MNSL method | — |
-| `test_absorbing_film_matches_airy_formula` | complex $r$ of an absorbing film on Si equals the Airy formula (the regression test for the 2026-09-30 correction) | 1e-12 |
-| `test_default_stack_reflectance_regression` | $R = 0.258433$ for the default stack | — |
-| `test_single_absorbing_interface_oblique_fresnel` | complex $r_s$ and $r_p$ of an absorbing substrate at 40° vs the Fresnel formulas | — |
-| `test_lossless_energy_conservation_oblique` | $R + T = 1$ for a lossless 3-layer stack at 35° (TE, TM, unpolarized); $R + T < 1$ with absorption | 1e-12 |
-| `test_xray_total_external_reflection` | Au at 8 keV: $R_s$ = 0.9116 / 0.4156 / 0.0047 at grazing 4 / 9.77 / 20 mrad (critical angle $\sqrt{2\delta}$ = 9.77 mrad) | — |
-| `test_thick_absorbing_layer_hides_substrate` | a 2 µm, $k = 0.8$ layer reflects like the bare interface; TE = TM at normal incidence | — |
+| `test_absorbing_film_matches_airy_formula` | complex r of an absorbing film on Si equals the Airy formula (the regression test for the 2026-09-30 correction) | 1e-12 |
+| `test_default_stack_reflectance_regression` | R = 0.258433 for the default stack | — |
+| `test_single_absorbing_interface_oblique_fresnel` | complex r_s and r_p of an absorbing substrate at 40° vs the Fresnel formulas | — |
+| `test_lossless_energy_conservation_oblique` | R + T = 1 for a lossless 3-layer stack at 35° (TE, TM, unpolarized); R + T < 1 with absorption | 1e-12 |
+| `test_xray_total_external_reflection` | Au at 8 keV: R_s = 0.9116 / 0.4156 / 0.0047 at grazing 4 / 9.77 / 20 mrad (critical angle √(2δ) = 9.77 mrad) | — |
+| `test_thick_absorbing_layer_hides_substrate` | a 2 µm, k = 0.8 layer reflects like the bare interface; TE = TM at normal incidence | — |
 | `materials::multilayer::tests::test_parratt_matches_characteristic_matrix` | an independent Parratt recursion reproduces `amplitude_coefficients` for 40-period Mo/Si + Ru (0°, 10°, 25°; TE and TM) | 1e-10 |
 
 </details>

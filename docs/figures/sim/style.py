@@ -14,11 +14,12 @@ Surfaces
 
 Categorical palette (identity; assign slots in order, never cycle)
     ``tokens.SERIES`` — light ``#2a78d6 #eb6834 #1baf7a #eda100 #e87ba4 #008300 #4a3aa7 #e34948``,
-    dark ``#3987e5 #d95926 #199e70 #c98500 #d55181 #008300 #9085e9 #e66767``. Validated with the
-    palette checker on the surfaces above: adjacent pairs pass in both modes (worst CVD
-    Delta E 9.1 light / 8.4 dark, normal vision 19.6 / 19.3); the first three slots also
-    pass all-pairs (scatter). Light-mode aqua, yellow and magenta sit below 3:1 on
-    white, so charts that use them carry direct labels (and captions/tables carry the numbers).
+    dark ``#4690ea #e5642e #1fab78 #c98f00 #df5f8d #2e952e #9a8ff0 #ec6f6f`` (lifted in the
+    dark-mode pass: every dark slot 4.26-5.91:1 on ``#201e29``, was 3.32-5.35). Adjacent pairs
+    pass in both modes (worst CVD Delta E, OKLab x100, Machado 2009 protan/deutan: 9.1 light /
+    8.9 dark; normal vision 19.6 / 18.7); the first three slots also pass all-pairs (scatter).
+    Light-mode aqua, yellow and magenta sit below 3:1 on white, so charts that use them carry
+    direct labels (and captions/tables carry the numbers). The numbers are in the figures README.
 
 Field ramp (2D images of intensity, dose, height; mode-invariant)
     One blue hue, OKLab-interpolated through ``tokens.FIELD_ANCHORS_OKLCH`` (the documented
@@ -31,8 +32,8 @@ Diverging pair
 
 Chrome
     ``tokens.THEMES``: light ink ``#0b0b0b``, secondary ``#52514e`` (7.9:1), muted ``#6b6a65``
-    (5.4:1), grid ``#e1e0d9``, axis ``#c3c2b7``; dark ink ``#f4f3f8``, secondary ``#c3c2b7``
-    (9.2:1), muted ``#9b99a3`` (5.9:1), grid ``#32303a``, axis ``#4d4b54``.
+    (5.4:1), grid ``#e1e0d9``, axis ``#c3c2b7``; dark ink ``#f4f3f8``, secondary ``#c6c4ce``
+    (9.5:1), muted ``#9b99a3`` (5.9:1), grid ``#3a3846`` (1.43:1), axis ``#625f6b`` (2.63:1).
     Text never wears a series colour; identity comes from the mark beside it.
 
 Type and marks
@@ -44,10 +45,18 @@ Type and marks
 Outputs (``save_figure`` / ``render_variants``)
     A matplotlib figure -> 2x PNG (losslessly optimized, metadata in the ``Source`` chunk)
     or SVG; an SVG *string* (svgkit) -> written verbatim, with the designed still derived
-    for a two-layer animation; a *list of figures* -> an APNG (``-anim-<theme>.png``, per-frame
-    8-bit palette with alpha, ``loop=0``), the resting frame as ``-still-<theme>.png`` at 2x
-    and, with ``extra={"gif": True}``, a README GIF (<= 128 colours, no dithering). Pillow is
+    for a two-layer animation; a *list of figures* -> an APNG (``-anim-<theme>.png``, one shared
+    8-bit palette, opaque on the theme surface), the resting frame as ``-still-<theme>.png`` at 2x
+    and, with ``extra={"gif": True}``, a README GIF (<= 128 colours, no dithering, opaque on
+    github.com's surface ``README_SURFACE``). Loop policy: APNG and GIF play ``ANIM_PLAYS`` (3)
+    times and every play ends on the designed still held ``REST_HOLD_MS``. Pillow is
     imported lazily inside the writers, so ``--check`` and ``--verify`` never need it.
+
+Width class
+    A figure shown in the docs text column (688-690 px at a 1440 px window) is authored at
+    ``page_figsize(row_height, panels)``: at most ``PAGE_WIDTH`` = 7.2 in, at most
+    ``MAX_PANELS_PER_ROW`` panels per row (``panel_grid`` lays out 3 + 2 for five panels).
+    Binary pupils are drawn with ``pupil_disk`` (the svgkit D5 look).
 """
 
 from __future__ import annotations
@@ -97,13 +106,41 @@ def font_families() -> list[str]:
 LOGICAL_DPI = 100
 EXPORT_SCALE = 2
 
-#: Figure widths in inches at ``LOGICAL_DPI`` (800 px logical = one text column).
+#: Figure widths in inches at ``LOGICAL_DPI``. These are the historical widths (800 / 960 px
+#: logical); a page figure is shown in the ~688 px text column, so at these widths its labels
+#: shrink by 0.86 / 0.72. New and re-authored page figures use :func:`page_figsize`.
 FULL_WIDTH = 8.0
 WIDE_WIDTH = 9.6
+
+#: The width class of a page figure (dark-mode audit F3, visuals audit 5(4)). The Material text
+#: column is 688–690 px wide at a 1440 px window, and a 2× PNG or a wide SVG is scaled down to
+#: it, so a figure authored at ``PAGE_WIDTH`` in (720 px logical) keeps 9.5 / 8.5 pt labels at
+#: about 12.6 / 11.3 px on screen. ``COLUMN_PX`` is the width ``check_figures.py --check``
+#: measures label sizes at.
+PAGE_WIDTH = 7.2
+COLUMN_PX = 688
+#: At most this many panels side by side in one row of a page figure; more go to a second row.
+MAX_PANELS_PER_ROW = 3
 
 #: Animation frames render at 1x and 800 px wide (DESIGN §5.0); at most this many frames.
 MAX_FRAMES = 48
 ANIM_WIDTH_PX = 800
+
+#: Loop policy for raster animations (visuals audit 4(1)): play ``ANIM_PLAYS`` times, then rest on
+#: the designed still. The writers append the still frame with a ``REST_HOLD_MS`` hold, so every
+#: play ends on it and playback stops there. The two formats count differently: an APNG's acTL
+#: ``num_plays`` is the number of plays (Pillow ``loop=3`` = three plays); a GIF's NETSCAPE2.0
+#: count is the number of *repeats* after the first play (Pillow ``loop=2`` = three plays in
+#: Chromium, Firefox and WebKit). ``loop=0`` would mean forever in both.
+ANIM_PLAYS = 3
+APNG_LOOP = ANIM_PLAYS
+GIF_LOOP = ANIM_PLAYS - 1
+REST_HOLD_MS = 2000
+
+#: The page surface a README GIF is flattened onto, per theme: github.com's own (``#ffffff`` /
+#: ``#0d1117``), not the site's ``#201e29`` (visuals audit 4(3)). A GIF has no alpha worth the
+#: name, so it is opaque on the surface it is made for.
+README_SURFACE = {"light": "#ffffff", "dark": "#0d1117"}
 
 
 @dataclass(frozen=True)
@@ -385,6 +422,107 @@ def image_axes(ax, theme: Theme) -> None:
         ax.spines[side].set_linewidth(HAIR_PT)
 
 
+def panel_rows(panels: int) -> int:
+    """Rows a page figure of ``panels`` side-by-side panels needs (at most ``MAX_PANELS_PER_ROW`` per row)."""
+    if panels < 1:
+        raise ValueError(f"panels must be >= 1, got {panels}")
+    return math.ceil(panels / MAX_PANELS_PER_ROW)
+
+
+def page_figsize(height_in: float, panels: int = 1, *, width_in: float = PAGE_WIDTH) -> tuple[float, float]:
+    """``figsize`` for a figure shown in the docs text column: width <= ``PAGE_WIDTH`` (7.2 in).
+
+    ``height_in`` is the height of **one row** of panels. With ``panels`` above
+    ``MAX_PANELS_PER_ROW`` the figure gets ``panel_rows(panels)`` rows and the height grows to
+    match (lay them out with :func:`panel_grid`). ``width_in`` may be narrower, never wider:
+    a wider figure is scaled down into the 688 px column and its labels shrink with it.
+    """
+    if height_in <= 0:
+        raise ValueError(f"height_in must be positive, got {height_in}")
+    return (min(width_in, PAGE_WIDTH), height_in * panel_rows(panels))
+
+
+def panel_grid(fig, panels: int, *, wspace: float = 0.35, hspace: float = 0.45, **subplot_kw) -> list:
+    """``panels`` axes on ``fig`` in rows of at most ``MAX_PANELS_PER_ROW``; a short last row is centred.
+
+    The page-figure answer to a five-panel strip: 3 + 2 (or 2 + 2, 3 + 3 …) instead of five
+    slivers that the 688 px column would shrink to unreadable labels. Returns the axes in
+    reading order. Pair it with ``plt.figure(figsize=page_figsize(row_height, panels))``.
+    """
+    from matplotlib.gridspec import GridSpec  # noqa: PLC0415
+
+    rows = panel_rows(panels)
+    cols = min(panels, MAX_PANELS_PER_ROW) if rows == 1 else math.ceil(panels / rows)
+    gs = GridSpec(rows, 2 * cols, figure=fig, wspace=wspace, hspace=hspace)
+    axes = []
+    left = panels
+    for r in range(rows):
+        n = min(cols, left)
+        off = cols - n  # half-cells: centre a short row
+        for c in range(n):
+            axes.append(fig.add_subplot(gs[r, off + 2 * c: off + 2 * c + 2], **subplot_kw))
+        left -= n
+    return axes
+
+
+def pupil_disk(ax, theme: Theme, *, fill=None, extent: float = 1.0, sigma: float | None = None,
+               sigma_inner: float | None = None, poles: Sequence[tuple[float, float, float]] | None = None,
+               coherent: float | None = None, support: float | None = None, rim: bool = True, threshold: float = 0.0,
+               zorder: float = 2.0) -> dict:
+    """A binary pupil on ``ax`` in the D5 look of ``svgkit.pupil`` (one pupil vocabulary, visuals audit 3).
+
+    The source region is a flat ``tokens.theme(theme)["pupil"]["fill"]`` with a
+    ``pupil_stroke`` outline, the pupil rim (radius 1 = NA) is a ``ink2`` circle and the
+    optional ``support`` circle (radius in pupil units, normally 1 + σ) is dashed in the pupil
+    ``support`` colour. The region is either
+
+    * ``fill``: a sampled 2-D array (an engine ``pupil_fill``, rows = y, first row = bottom,
+      covering ``[-extent, extent]²``) drawn where it exceeds ``threshold``, outlined by its
+      contour; or
+    * a drawn shape: ``sigma`` (a conventional disc), ``sigma`` + ``sigma_inner`` (annular),
+      ``poles`` = ``[(sx, sy, radius), …]`` in pupil units.
+
+    ``coherent`` adds the near-coherent core tint (radius in pupil units). The axes get an
+    equal aspect; limits and ticks are the caller's. Returns the theme's pupil palette.
+    """
+    import numpy as np  # noqa: PLC0415
+    from matplotlib.colors import ListedColormap  # noqa: PLC0415
+    from matplotlib.patches import Circle, Wedge  # noqa: PLC0415
+
+    t = tokens.theme(theme.name)
+    pal, stroke = t["pupil"], t["pupil_stroke"]
+    edge = dict(edgecolor=stroke["fill"], linewidth=HAIR_PT, zorder=zorder)
+    if fill is not None:
+        a = np.asarray(fill, dtype=float)
+        on = a > threshold
+        ax.imshow(np.ma.masked_where(~on, np.ones_like(a)), origin="lower", extent=[-extent, extent, -extent, extent],
+                  cmap=ListedColormap([pal["fill"]]), vmin=0, vmax=1, interpolation="nearest", zorder=zorder)
+        if on.any() and not on.all():
+            ny, nx = a.shape
+            xs = np.linspace(-extent, extent, nx)
+            ys = np.linspace(-extent, extent, ny)
+            ax.contour(xs, ys, on.astype(float), levels=[0.5], colors=[stroke["fill"]], linewidths=HAIR_PT,
+                       zorder=zorder + 0.05)
+    elif poles:
+        for sx, sy, pr in poles:
+            ax.add_patch(Circle((sx, sy), pr, facecolor=pal["fill"], **edge))
+    elif sigma is not None and sigma_inner is not None:
+        ax.add_patch(Wedge((0, 0), sigma, 0, 360, width=sigma - sigma_inner, facecolor=pal["fill"], **edge))
+    elif sigma is not None:
+        ax.add_patch(Circle((0, 0), sigma, facecolor=pal["fill"], **edge))
+    if coherent:
+        ax.add_patch(Circle((0, 0), coherent, facecolor=pal["coherent_core"], edgecolor=stroke["coherent_core"],
+                            linewidth=HAIR_PT, zorder=zorder + 0.1))
+    if support:
+        ax.add_patch(Circle((0, 0), support, facecolor="none", edgecolor=pal["support"], linestyle=(0, (4, 3)),
+                            linewidth=HAIR_PT * 1.2, zorder=zorder + 0.2))
+    if rim:
+        ax.add_patch(Circle((0, 0), 1.0, facecolor="none", edgecolor=theme.ink2, linewidth=1.6 * 72 / LOGICAL_DPI,
+                            zorder=zorder + 0.3))
+    ax.set_aspect("equal")
+    return pal
+
+
 def colorbar(fig, mappable, ax, theme: Theme, label: str, **kw):
     """Slim colour bar with theme chrome."""
     cb = fig.colorbar(mappable, ax=ax, fraction=kw.pop("fraction", 0.046), pad=kw.pop("pad", 0.03), **kw)
@@ -614,23 +752,85 @@ def _frame_image(fig, scale: float):
     return img.convert("RGBA")
 
 
+def _durations(duration_ms: int | Sequence[int], n: int) -> list[int]:
+    """One duration per frame: a single value repeated, or a storyboard list (padded with its last value)."""
+    if isinstance(duration_ms, (list, tuple)):
+        d = [int(v) for v in duration_ms][:n]
+        return d + [d[-1] if d else 100] * (n - len(d))
+    return [int(duration_ms)] * n
+
+
+def _rest_on_still(images: list, durations: list[int], still_frame: int, plays: int) -> tuple[list, list[int]]:
+    """The loop policy: every play ends on the designed still, held ``REST_HOLD_MS``.
+
+    When the still is the last frame its duration is raised to the hold; otherwise a copy of the
+    still frame is appended with the hold, so playback stops on it after the last play. With
+    ``plays=0`` (loop forever, the old behaviour) nothing is added.
+    """
+    if plays == 0 or not images:
+        return images, durations
+    if still_frame % len(images) == len(images) - 1:
+        return images, durations[:-1] + [max(durations[-1], REST_HOLD_MS)]
+    return images + [images[still_frame]], durations + [REST_HOLD_MS]
+
+
+def _flatten(images: list, surface: str) -> list:
+    """RGBA frames composited onto an opaque ``surface`` (RGB), so every frame can share one palette."""
+    from PIL import Image  # noqa: PLC0415
+
+    base = Image.new("RGBA", images[0].size, surface)
+    return [Image.alpha_composite(base, im).convert("RGB") for im in images]
+
+
+def _shared_palette(flat: list, colors: int):
+    """One palette for every frame, built from a montage of up to ~8 evenly spaced frames."""
+    from PIL import Image  # noqa: PLC0415
+
+    w, h = flat[0].size
+    sample = flat[:: max(1, len(flat) // 8)]
+    montage = Image.new("RGB", (w, h * len(sample)))
+    for i, im in enumerate(sample):
+        montage.paste(im, (0, i * h))
+    master = montage.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    return [im.quantize(palette=master, dither=Image.Dither.NONE) for im in flat]
+
+
+def _save_gif(path: Path, images: list, durations: list[int], *, surface: str, plays: int) -> Path:
+    """A GIF (<= 128 colours, no dithering) flattened onto ``surface``; ``plays`` per the loop policy."""
+    g = _shared_palette(_flatten(images, surface), 128)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kw = {} if plays == 1 else {"loop": 0 if plays == 0 else plays - 1}
+    g[0].save(path, format="GIF", save_all=True, append_images=g[1:], duration=durations, optimize=True,
+              disposal=1, **kw)
+    if path.stat().st_size > 1024 * 1024:
+        print(f"  note  {path.name} is {path.stat().st_size / 1024:.0f} KB (> 1 MB): reduce to 36 frames before touching resolution or colours (DESIGN §5.0)")
+    return path
+
+
 def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_name: str, still_frame: int = 0,
                  duration_ms: int | Sequence[int] = 100, gif: Path | None = None, meta: dict[str, str] | None = None,
-                 frames_limit: int | None = None) -> list[Path]:
+                 frames_limit: int | None = None, plays: int = ANIM_PLAYS, gif_surface: str | None = None) -> list[Path]:
     """The APNG / still / GIF writer (Pillow imported here, never at module level).
 
     ``frames`` is a list of matplotlib figures drawn at 1x and 800 px wide (DESIGN §5.0);
-    at most ``MAX_FRAMES``. Writes ``stem_anim`` (an APNG stored as .png, ``loop=0``),
-    ``stem_still`` (frame ``still_frame`` at 2x, transparent, through the PNG optimiser) and,
-    when ``gif`` is given, a README GIF with <= 128 colours and no dithering. Every figure is
-    closed afterwards. ``duration_ms`` is one value or one per frame (a storyboard's holds).
+    at most ``MAX_FRAMES``. Writes ``stem_anim`` (an APNG stored as .png), ``stem_still`` (frame
+    ``still_frame`` at 2x, transparent, through the PNG optimiser) and, when ``gif`` is given, a
+    README GIF with <= 128 colours and no dithering. Every figure is closed afterwards.
+    ``duration_ms`` is one value or one per frame (a storyboard's holds).
+
+    Loop policy: the APNG and the GIF play ``plays`` times (default ``ANIM_PLAYS`` = 3; ``0`` =
+    forever) and every play ends on the designed still held ``REST_HOLD_MS`` (appended as one
+    extra frame when ``still_frame`` is not the last), so playback stops on the still.
 
     The animation frames are flattened onto the theme surface and share **one** 8-bit palette
     (built from a montage of sample frames): Pillow's APNG writer cannot composite palette
     frames whose palettes differ, and a shared palette can only be built from opaque RGB — so
-    the APNG and GIF are opaque while the designed still keeps its alpha.
+    the APNG and GIF are opaque while the designed still keeps its alpha. The GIF is flattened
+    onto ``gif_surface`` when given (``render_variants`` passes ``README_SURFACE[theme]``,
+    github.com's page colour), else onto the theme surface.
     """
-    from PIL import Image, PngImagePlugin  # noqa: PLC0415
+    from PIL import PngImagePlugin  # noqa: PLC0415
 
     frames = list(frames)
     if frames_limit:
@@ -647,75 +847,46 @@ def write_frames(frames: Sequence, stem_anim: Path, stem_still: Path, *, theme_n
     still_buf = io.BytesIO()
     frames[still_frame].savefig(still_buf, format="png", dpi=LOGICAL_DPI * EXPORT_SCALE, bbox_inches=None)
     stem_still.write_bytes(_optimize_png(still_buf.getvalue(), {**meta, "Title": stem_still.stem}))
-    if isinstance(duration_ms, (list, tuple)):
-        duration_ms = [int(v) for v in duration_ms][: len(frames)]
+    durations = _durations(duration_ms, len(frames))
     images = [_frame_image(f, 1.0) for f in frames]
     for f in frames:
         plt.close(f)
-    w, h = images[0].size
+    w, _h = images[0].size
     if w != ANIM_WIDTH_PX:
         print(f"  note  {stem_anim.name}: frames are {w} px wide (DESIGN §5.0 asks for {ANIM_WIDTH_PX}); the still is 2x")
-    # flatten onto the theme surface (opaque RGB) so every frame can share one palette
-    surface = Image.new("RGBA", images[0].size, _theme(theme_name).surface)
-    flat = [Image.alpha_composite(surface, im).convert("RGB") for im in images]
-    step = max(1, len(flat) // 8)
-    sample = flat[::step]
-    montage = Image.new("RGB", (w, h * len(sample)))
-    for i, im in enumerate(sample):
-        montage.paste(im, (0, i * h))
-    master = montage.quantize(colors=255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
-    pal = [im.quantize(palette=master, dither=Image.Dither.NONE) for im in flat]
+    images, durations = _rest_on_still(images, durations, still_frame, plays)
+    surface = _theme(theme_name).surface
+    pal = _shared_palette(_flatten(images, surface), 255)
     info = PngImagePlugin.PngInfo()
     for k, v in {**meta, "Title": stem_anim.stem}.items():
         info.add_text(k, v)
-    pal[0].save(stem_anim, format="PNG", save_all=True, append_images=pal[1:], duration=duration_ms, loop=0,
+    pal[0].save(stem_anim, format="PNG", save_all=True, append_images=pal[1:], duration=durations, loop=plays,
                 optimize=True, pnginfo=info, disposal=0, blend=0)
     out = [stem_anim, stem_still]
     if gif is not None:
-        gif = Path(gif)
-        master128 = montage.quantize(colors=128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
-        g = [im.quantize(palette=master128, dither=Image.Dither.NONE) for im in flat]
-        g[0].save(gif, format="GIF", save_all=True, append_images=g[1:], duration=duration_ms, loop=0, optimize=True,
-                  disposal=1)
-        if gif.stat().st_size > 1024 * 1024:
-            print(f"  note  {gif.name} is {gif.stat().st_size / 1024:.0f} KB (> 1 MB): reduce to 36 frames before touching resolution or colours (DESIGN §5.0)")
-        out.append(gif)
+        out.append(_save_gif(Path(gif), images, durations, surface=gif_surface or surface, plays=plays))
     return out
 
 
 def write_gif(frames: Sequence, path: Path, *, theme_name: str, duration_ms: int | Sequence[int] = 100,
-              frames_limit: int | None = None) -> Path:
+              frames_limit: int | None = None, plays: int = ANIM_PLAYS, still_frame: int = -1,
+              surface: str | None = None) -> Path:
     """A README GIF alone (<= 128 colours, no dithering) for an animated SVG whose site form is vector.
 
-    Same rasterisation as :func:`write_frames` (1x, flattened onto the theme surface, one palette
-    from a montage) without the APNG and the raster still: the spec's still is its SVG still.
+    Same rasterisation as :func:`write_frames` (1x, flattened onto ``surface`` or the theme surface,
+    one palette from a montage) and the same loop policy (``plays``, resting on ``still_frame``,
+    by default the last frame), without the APNG and the raster still: the spec's still is its SVG still.
     """
-    from PIL import Image  # noqa: PLC0415
-
     frames = list(frames)[: frames_limit or None]
     if not frames or len(frames) > MAX_FRAMES:
         raise ValueError(f"write_gif: {len(frames)} frames; the budget is 1..{MAX_FRAMES} (DESIGN §5.0)")
-    if isinstance(duration_ms, (list, tuple)):
-        duration_ms = [int(v) for v in duration_ms][: len(frames)]
+    durations = _durations(duration_ms, len(frames))
     images = [_frame_image(f, 1.0) for f in frames]
     for f in frames:
         plt.close(f)
-    w, h = images[0].size
-    surface = Image.new("RGBA", images[0].size, _theme(theme_name).surface)
-    flat = [Image.alpha_composite(surface, im).convert("RGB") for im in images]
-    sample = flat[:: max(1, len(flat) // 8)]
-    montage = Image.new("RGB", (w, h * len(sample)))
-    for i, im in enumerate(sample):
-        montage.paste(im, (0, i * h))
-    master = montage.quantize(colors=128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
-    g = [im.quantize(palette=master, dither=Image.Dither.NONE) for im in flat]
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    g[0].save(path, format="GIF", save_all=True, append_images=g[1:], duration=duration_ms, loop=0, optimize=True,
-              disposal=1)
-    if path.stat().st_size > 1024 * 1024:
-        print(f"  note  {path.name} is {path.stat().st_size / 1024:.0f} KB (> 1 MB): reduce frames (DESIGN §5.0)")
-    return path
+    still_frame = still_frame % len(images)
+    images, durations = _rest_on_still(images, durations, still_frame, plays)
+    return _save_gif(Path(path), images, durations, surface=surface or _theme(theme_name).surface, plays=plays)
 
 
 def write_crop(src: Path, dst: Path, box: tuple[float, float, float, float], meta: dict[str, str] | None = None) -> Path:
@@ -747,6 +918,10 @@ def render_variants(draw: Callable[[object, Theme], object], data: object, out_s
     for a two-layer animation the still is derived with ``svgkit.still_of``), or a list of
     figures (the APNG / still / GIF set). ``crops`` = {crop: box} also writes
     ``<stem>-<crop>-<theme>.<ext>`` from the rendered output.
+
+    README GIFs (``extra["gif"]`` and ``extra["readme_frames"]``) are flattened onto
+    ``README_SURFACE[theme]`` (github.com's page colour) unless the spec sets ``extra["gif_surface"]``;
+    an SVG animation's README frames rest on ``extra["readme_still_frame"]`` (default: the last).
     """
     import registry  # noqa: PLC0415
 
@@ -771,7 +946,9 @@ def render_variants(draw: Callable[[object, Theme], object], data: object, out_s
                     frames = rf(data, theme)
                 rd = spec.extra.get("readme_duration_ms", 100)
                 paths.append(write_gif(frames, registry.readme_file(spec, theme.name, out_dir), theme_name=theme.name,
-                                       duration_ms=rd(data) if callable(rd) else rd, frames_limit=frames_limit))
+                                       duration_ms=rd(data) if callable(rd) else rd, frames_limit=frames_limit,
+                                       still_frame=spec.extra.get("readme_still_frame", -1),
+                                       surface=spec.extra.get("gif_surface", README_SURFACE[theme.name])))
         elif isinstance(result, (list, tuple)):
             if spec is not None:
                 anim = registry.main_file(spec, theme.name, out_dir)
@@ -782,8 +959,9 @@ def render_variants(draw: Callable[[object, Theme], object], data: object, out_s
                 dur = [int(v) for v in dur] if isinstance(dur, (list, tuple)) else int(dur)
             else:
                 anim, still, gif, sf, dur = Path(f"{out_stem}-anim-{theme.name}.png"), Path(f"{out_stem}-still-{theme.name}.png"), None, 0, 100
+            gs = spec.extra.get("gif_surface", README_SURFACE[theme.name]) if spec is not None else None
             paths += write_frames(result, anim, still, theme_name=theme.name, still_frame=sf, duration_ms=dur, gif=gif,
-                                  meta=meta, frames_limit=frames_limit)
+                                  meta=meta, frames_limit=frames_limit, gif_surface=gs)
         else:
             main = Path(f"{out_stem}-{theme.name}.{fmt}")
             paths.append(save_figure(result, main, meta, fmt, palette=(spec.extra.get("png_palette") if spec is not None else None)))

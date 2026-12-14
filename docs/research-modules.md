@@ -1,12 +1,12 @@
 ---
-description: "The nine research modules beyond the core pipeline — ILT, OPC, SRAF, multiple patterning, DSA, stochastic LER, ptychography, quantum lithography and MNSL — each with its own grade, code path and validation."
+description: "Optimization and research: nine modules beyond the core pipeline — ILT, OPC, SRAF, multiple patterning, DSA, stochastic LER, ptychography, quantum lithography and MNSL — each with its own grade, code path and validation."
 ---
 
-# Research modules
+# Optimization & research
 
-**Status:** 🔶 Simplified (✅ ILT, OPC; 🧪 quantum, MNSL) — nine modules beyond the core pipeline, each graded on its own matrix row: ILT and OPC are exact for their stated models; SRAF, multiple patterning, DSA, ptychography and stochastic LER simplified; quantum and MNSL theoretical · [matrix](capability-matrix.md#optimization-and-patterning)
+**Status:** 🔶 Simplified (✅ ILT and OPC) — nine modules beyond the core pipeline, each graded on its own matrix row; quantum lithography and MNSL are theoretical · [matrix](capability-matrix.md#optimization-and-patterning)
 
-<p class="huv-lead">Nine modules extend the core pipeline. All but MNSL consume or feed the aerial-image engine — MNSL runs its own emission engine — so combined workflows compose naturally (an ILT-optimized mask into a stochastic LER analysis, for example). This page is for anyone choosing a module and wanting to know exactly what it computes, what it leaves out and which test proves it; the grades below are copied from the <a href="capability-matrix.md">capability matrix</a>, which is authoritative. The modules are grouped in the matrix's own order: optimization, patterning, stochastics, research.</p>
+<p class="huv-lead">Six modules answer production questions: ILT ✅ and OPC ✅ correct a mask, SRAF 🔶 adds assist features, and multiple patterning 🔶, DSA 🔶 and stochastic LER 🔶 estimate pitch splitting, self-assembly and edge roughness. Three are research models: ptychography 🔶, quantum lithography 🧪 and MNSL 🧪. Use the six to compare options, not to sign off a mask; read the three as research.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -15,7 +15,7 @@ description: "The nine research modules beyond the core pipeline — ILT, OPC, S
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](assets/images/sim/optim-ilt-contacts-light.png#gh-light-mode-only)
 ![Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.](assets/images/sim/optim-ilt-contacts-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Inverse lithography of a contact array.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost with the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization penalty switched on after iteration 20 (converged at 35). Bottom right: on 90 nm contacts the legacy local proxy stops after a few iterations while the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
+<figcaption><strong>ILT grows serifs; the exact adjoint keeps descending where the proxy stalls.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost, the exact adjoint gradient through the SOCS kernels, conjugate gradients, binarization after iteration 20 (converged at 35). Bottom right, 90 nm contacts: the legacy local proxy stops after a few iterations; the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,9 +37,15 @@ description: "The nine research modules beyond the core pipeline — ILT, OPC, S
 
 </div>
 
+All but MNSL use the aerial-image engine, so an ILT-optimized mask can go straight into a stochastic LER analysis; MNSL runs its own emission engine. The grades are copied from the [capability matrix](capability-matrix.md), which is authoritative, and the sections follow its order: optimization, patterning, stochastics, research.
+
+**Limits that matter for a correction flow.** OPC, ILT and the SRAF print check judge a mask by a constant threshold on the aerial image, with no acid diffusion, development or etch ([roadmap: resist models inside OPC, ILT and the process window](roadmap.md#resist-models-inside-opc-ilt-and-the-process-window)). No module runs a mask-rule check beyond OPC's bias clamp, jog cleanup and grid snap, and ILT returns a continuous pixel mask with no polygon extraction ([roadmap: MRC-aware ILT and model-based SRAF](roadmap.md#mrc-aware-ilt-and-model-based-sraf)).
+
 ## Optimization
 
 ### ILT: inverse lithography
+
+Use ILT to see what shape a mask needs for a hard target such as a contact array; it returns a pixel mask, not a manufacturable layout.
 
 **ILT mask optimization — ✅ Implemented.** Code [ilt.rs](../crates/highuvlith-core/src/ilt.rs) · Python `api.optimize_ilt` · CLI `highuvlith optimize --config examples/optimize_ilt.toml` (`[optimize] method = "ilt"`). The Physics Strip above shows the contact-array optimization this section describes.
 
@@ -70,6 +76,8 @@ The legacy **local proxy** — $\partial C/\partial I$ used in place of $\partia
 
 ### OPC: optical proximity correction
 
+Use OPC to pull line ends and edges of a rectilinear layout back onto target on the aerial image; it does not correct corner rounding, model the resist or check mask rules.
+
 **OPC (rule, uniform model, fragment model) — ✅ Implemented.** Code [opc.rs](../crates/highuvlith-core/src/opc.rs) · Python `api.fragment_opc` · CLI `highuvlith optimize --config examples/optimize_opc.toml` (`[optimize] method = "opc"`).
 
 Three correction paths. **Rule-based** (`OpcRuleTable`): per-feature width lookup applies an edge bias — rectangles move both edges, convex polygons get a miter offset of each vertex along its edge-bisector normal, `GrayRect` footprints follow the rectangle rule, gratings and arrays go through `MaskFeature::with_edge_bias`. **Uniform model-based** (`model_based_opc`, kept for compatibility): one scalar bias for all features (`with_edge_bias`) driven by the centre-row CD through the engine. **Fragment-based model OPC** (`fragment_opc`): every rectangle or rectilinear polygon is cut into edge fragments — corner fragments, interior fragments, line ends (short edges between two convex corners) — and each controlled fragment carries its own bias, updated from its own edge-placement error (EPE) measured at its midpoint along the outward normal where the aerial image crosses the print threshold (Keys-cubic interpolation, bisected crossing):
@@ -79,7 +87,7 @@ Three correction paths. **Rule-based** (`OpcRuleTable`): per-feature width looku
 ![A short line after optical proximity correction: the drawn line, the corrected polygon extended at the line ends and the printed contours before and after correction (left); maximum and rms edge-placement error falling from about 27 and 9 nm to below 1 nm in six iterations (right).](assets/images/sim/optim-opc-epe-light.png#gh-light-mode-only)
 ![A short line after optical proximity correction: the drawn line, the corrected polygon extended at the line ends and the printed contours before and after correction (left); maximum and rms edge-placement error falling from about 27 and 9 nm to below 1 nm in six iterations (right).](assets/images/sim/optim-opc-epe-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Model-based OPC pulls the line ends back out.</strong> A 90 × 500 nm line (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, threshold at the dose-to-size of the line centre): edges are cut into fragments, each moved by damped feedback on its edge-placement error measured on the aerial image; the uncorrected line ends pull back by tens of nanometres, the corrected polygon extends them and the residual falls below 1 nm. <em>Model: OPC (rule, uniform model, fragment model) ✅ (aerial-image threshold; corners slaved, no MRC beyond bias clamp, jog cleanup and grid snap).</em></figcaption>
+<figcaption><strong>Model-based OPC pulls the line ends back out.</strong> A 90 × 500 nm line (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, threshold at the dose-to-size of the line centre): each edge fragment moves by damped feedback on its edge-placement error, measured on the aerial image; the uncorrected line ends pull back by tens of nanometres, the corrected polygon extends them and the residual falls below 1 nm. <em>Model: OPC (rule, uniform model, fragment model) ✅ (aerial-image threshold; corners slaved, no MRC beyond bias clamp, jog cleanup and grid snap).</em></figcaption>
 </figure>
 
 ```math
@@ -100,6 +108,8 @@ OPC and SRAF image geometry through `AerialImageEngine::compute`, whose mask spe
 </details>
 
 ### SRAF: sub-resolution assist features
+
+Use SRAF insertion to see how far assist bars widen the focus window of an isolated line; the rule deck is a heuristic starting point, not an optimized deck.
 
 **SRAF insertion — 🔶 Simplified.** Code [sraf.rs](../crates/highuvlith-core/src/sraf.rs) · Python `api.insert_srafs`, `api.isolated_line_sraf_study` · CLI `highuvlith optimize --config examples/optimize_sraf.toml` (`[optimize] method = "sraf"`).
 
@@ -151,6 +161,8 @@ Representative low-k₁ case (validated on a textbook **Abbe reference model** i
 
 ### Multiple patterning: LELE, SADP, SAQP
 
+Use these models to see why splitting a pitch works and how overlay and mandrel errors become pitch walk; there is no etch or deposition physics.
+
 **Multiple patterning (LELE, SADP, SAQP) — 🔶 Simplified.** Code [double_patterning.rs](../crates/highuvlith-core/src/double_patterning.rs) · Python `simulate_lele`, `api.sadp`, `api.saqp` · CLI `highuvlith optimize --config examples/optimize_sadp.toml` (`[optimize] method = "sadp"` / `"saqp"`).
 
 **LELE** (litho-etch-litho-etch): `split_mask_lele(cd, pitch)` builds the complementary bright-field masks as infinite gratings (`Mask::line_space_with`: opaque lines of width `cd` at twice the pitch, the second offset by one pitch — image them on a field holding whole double pitches). `simulate_double_patterning` images both (independent foci and doses) and translates the second image by the overlay error with the Fourier shift theorem — exact sub-pixel translation of the band-limited periodic image (earlier versions rounded to whole pixels). Two combinations are reported: the **double-exposure aerial composite** $(d_1I_1 + d_2I_2')/(d_1+d_2)$, which is what a *single* resist exposed twice would see and is **not** the LELE result; and the **LELE printed pattern** (`lele_printed_pattern`), where each exposure is developed on its own (resist line remains where $d I < E_\text{th}$) and the final lines are the union of the two. `lele_cut` measures the printed line intervals along a row (cubic interpolation, bisected edges): an x-overlay error δ leaves the CDs unchanged and alternates the pitch as $p \pm \delta$ — a pitch walk of 2δ.
@@ -171,7 +183,7 @@ The same split as a process sequence: each exposure is engine output printed by 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/lele-sequence-still-light.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/lele-sequence-anim-light.png#gh-light-mode-only" alt="Animation of litho-etch-litho-etch for 38 nm lines at 76 nm pitch, dry ArF: exposure 1 and its printed resist lines, a schematic hard-mask etch, exposure 2 one pitch over with a 3 nm overlay error, and a schematic etch of the union whose pitch alternates 73 and 79 nm." data-huv-still="assets/images/sim/anim/lele-sequence-still-light.png"></picture>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/lele-sequence-still-dark.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/lele-sequence-anim-dark.png#gh-dark-mode-only" alt="Animation of litho-etch-litho-etch for 38 nm lines at 76 nm pitch, dry ArF: exposure 1 and its printed resist lines, a schematic hard-mask etch, exposure 2 one pitch over with a 3 nm overlay error, and a schematic etch of the union whose pitch alternates 73 and 79 nm." data-huv-still="assets/images/sim/anim/lele-sequence-still-dark.png"></picture>
 
-<figcaption><strong>Litho-etch-litho-etch, step by step.</strong> 38 nm lines at 76 nm pitch (k<sub>1</sub> = 0.18, unprintable in one dry ArF exposure) split into two 152 nm-pitch exposures (ArF, NA 0.93, σ 0.8): each aerial image is engine output and is printed by a constant threshold set to print 38 nm lines; a 3 nm overlay error on exposure 2 leaves the widths unchanged and walks the pitch by 6 nm (73/79 nm) — the engine's printed union. The hard-mask etch, the strips and the final etch are a schematic, not computed. <em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (two engine exposures, constant-threshold resist) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
+<figcaption><strong>Two exposures one pitch apart print the split lines; a 3 nm overlay error walks the pitch, not the widths.</strong> 38 nm lines at 76 nm pitch (k<sub>1</sub> = 0.18, unprintable in one dry ArF exposure) as two 152 nm-pitch exposures (ArF, NA 0.93, σ 0.8), each engine aerial image printed by a constant threshold; the printed union alternates 73 and 79 nm. The hard-mask etch, the strips and the final etch are a schematic, not computed. <em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (two engine exposures, constant-threshold resist) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
 </figure>
 
 **SADP / SAQP** (self-aligned double / quadruple patterning) — a **geometric** model on a periodic 1D `LinePattern`: `spacer_process` replaces every mandrel $[x_0, x_1]$ by the sidewall spacers $[x_0 - t, x_0]$ and $[x_1, x_1 + t]$ (conformal deposition, spacer etch, mandrel pull) and fails if spacers of neighbouring mandrels merge. `sadp` applies it once, `saqp` twice (the first spacers become the second mandrels); in the spacer-is-dielectric tone the final lines are the gaps between spacers. Outputs: line CDs, spaces, centre-to-centre pitches, pitch walk (max − min pitch), CD range.
@@ -203,6 +215,8 @@ The same split as a process sequence: each exposure is engine output printed by 
 
 ### DSA: directed self-assembly
 
+Use DSA for the commensurability of lamellae in a trench; the morphologies are analytic and the defect index is an uncalibrated heuristic.
+
 **DSA block copolymer — 🔶 Simplified.** Code [dsa.rs](../crates/highuvlith-core/src/dsa.rs) · Python `simulate_dsa`, `dsa_confined_lamellae` · CLI none.
 
 Block-copolymer pattern multiplication guided by a lithographic template. **Analytic, not SCFT**: the assembled A-block fraction is rendered in closed form — a smoothed square wave for lamellae, smoothed disks on a hexagonal lattice (centre spacing L₀, radius $r = L_0\sqrt{\sqrt3 f/2\pi}$) for cylinders, and on a simple-cubic lattice for spheres — with a tanh interface profile $\phi_A = \tfrac12[1+\tanh(2d/w)]$ of width $w$ = `interface_width_nm`.
@@ -227,6 +241,8 @@ For lamellae in **graphoepitaxy** (template open regions = trenches between guid
 ## Stochastics
 
 ### Stochastic: shot noise, dose jitter, LER/LWR
+
+Use it for the photon-noise floor of line-edge roughness at a given dose and pixel; resist chemistry and secondary electrons are not in the loop.
 
 **Photon shot noise ✅ Implemented · shot-to-shot dose jitter ✅ Implemented · LER/LWR Monte Carlo 🔶 Simplified.** Code [stochastic.rs](../crates/highuvlith-core/src/stochastic.rs) · Python `compute_ler_lwr`, `StochasticParams` · CLI none.
 
@@ -263,6 +279,8 @@ the two regression tests above, plus `test_shot_noise_preserves_mean`, `test_sho
 
 ### Ptychography: ePIE
 
+Use it to try ePIE reconstruction on synthetic, noise-free data; no test yet shows that a known object is recovered.
+
 **Ptychography (ePIE) — 🔶 Simplified.** Code [ptychography.rs](../crates/highuvlith-core/src/ptychography.rs) · Python none (Rust only) · CLI none.
 
 An extended Ptychographic Iterative Engine: alternating far-field propagation, Fourier-magnitude constraint (replace amplitude with √measured, keep phase), and the standard ePIE object/probe update rules
@@ -283,6 +301,8 @@ with complex object **and** probe refined jointly (the probe update uses the fre
 </details>
 
 ### Quantum lithography: N-photon and N00N states
+
+Read it as a research projection: it keeps classical N-photon sharpening apart from the ideal N00N limit and prices the N00N limit in exposure time.
 
 **Quantum lithography (N-photon / N00N) — 🧪 Theoretical.** Code [quantum.rs](../crates/highuvlith-core/src/quantum.rs) · Python `n_photon_absorption_image`, `quantum_flux_budget`, `SimulationEngine.compute_noon_ideal_image` · CLI none.
 
@@ -341,6 +361,8 @@ No entangled sub-Rayleigh pattern has been recorded in a material. The two-photo
 </details>
 
 ### MNSL: moiré nanosphere emission
+
+Read it as a qualitative sketch: the moiré geometry is exact, while the emission map is a heuristic, not a solution of Maxwell's equations.
 
 **MNSL (moiré nanosphere emission) — 🧪 Theoretical.** Code [mnsl.rs](../crates/highuvlith-core/src/mnsl.rs) · Python `highuvlith.mnsl` (`simulate_moire_emission`, `sweep_rotation_angle`, `sweep_separation`) · CLI none.
 

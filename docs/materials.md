@@ -4,9 +4,9 @@ description: "The materials database: CXRO/Henke optical constants, NIST X-ray a
 
 # Materials
 
-**Status:** 🔶 Simplified (✅ CXRO/Henke constants, NIST attenuation, multilayer mirrors) — the database's VUV tables are approximate transcriptions and its EUV resist entries are representative stand-ins; every entry has a stated wavelength range and nothing extrapolates silently · [matrix](capability-matrix.md#materials-and-film-optics)
+**Status:** 🔶 Simplified (✅ constants, attenuation, mirrors) — VUV tables are approximate transcriptions and EUV resist entries are stand-ins; every entry has a stated range and nothing extrapolates silently · [matrix](capability-matrix.md#materials-and-film-optics)
 
-<p class="huv-lead">Optical constants decide everything downstream of the aerial image: thin-film standing waves, resist coupling, mirror reflectance, LIGA depth dose. This page says where each number comes from — the embedded CXRO/Henke scattering factors, the NIST attenuation tables, literature Sellmeier fits, hand-transcribed VUV tables — how far each one may be trusted, and what happens outside its range. It is for anyone who passes a material name to the CLI, the Python API or a film stack; the physics that consumes the numbers lives on <a href="processes/thin-film.md">Thin film</a>, <a href="processes/liga-deep-xray.md">LIGA deep X-ray</a> and <a href="optics.md">Optical systems</a>.</p>
+<p class="huv-lead">Optical constants set everything downstream of the aerial image: standing waves, resist coupling, mirror reflectance, LIGA depth dose. This page says where each number comes from and how far to trust it. Trust an entry inside its stated range, the VUV entries only roughly; outside it a lookup falls back to Henke data or fails, never extrapolating silently.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,7 +15,7 @@ description: "The materials database: CXRO/Henke optical constants, NIST X-ray a
 ![Animated cross-section of eight Mo/Si bilayers with one reflected ray each, the eight reflections summed as rotating phasors that line up at the Bragg peak, and the computed reflectance against wavelength near 13.5 nm and against incidence angle for s and p polarization.](assets/images/sim/anim/materials-bragg-anim-light.svg#gh-light-mode-only)
 ![Animated cross-section of eight Mo/Si bilayers with one reflected ray each, the eight reflections summed as rotating phasors that line up at the Bragg peak, and the computed reflectance against wavelength near 13.5 nm and against incidence angle for s and p polarization.](assets/images/sim/anim/materials-bragg-anim-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Why a 13.5 nm mirror is a Bragg stack.</strong> Eight of the 40 Mo/Si bilayers (d = 6.9 nm, Γ = 0.4) with one partial reflection per bilayer and their phasor sum (schematic: equal amplitudes, no absorption, the phase step per bilayer scaled to align at the computed peak); right, the computed reflectance against wavelength at normal incidence (ideal interfaces: 73.0 % at 13.48 nm, FWHM 0.63 nm; the dashed curve is the eight-bilayer stack alone) and against angle at 13.5 nm for s and p. The sweep runs λ 12.5 → 14.5 nm at θ = 0, then θ 0 → 20° at 13.5 nm, where the peak walks to shorter wavelengths and s and p separate. <em>Model: EUV/BEUV multilayer mirrors ✅ (Parratt recursion, CXRO/Henke constants; measured Mo/Si mirrors reach ~70 %).</em></figcaption>
+<figcaption><strong>A 13.5 nm mirror is a Bragg stack: the partial reflections add up only near the peak.</strong> Eight of the 40 Mo/Si bilayers (d = 6.9 nm) with one partial reflection each and their phasor sum (schematic: equal amplitudes, no absorption); right, the computed reflectance against wavelength (ideal interfaces: 73.0 % at 13.48 nm, FWHM 0.63 nm) and against angle at 13.5 nm for s and p. The sweep runs λ 12.5 → 14.5 nm at normal incidence, then θ 0 → 20°, where the peak walks to shorter wavelengths and s and p separate. <em>Model: EUV/BEUV multilayer mirrors ✅ (Parratt recursion, CXRO/Henke constants; measured Mo/Si mirrors reach ~70 %).</em></figcaption>
 </figure>
 
 <figure markdown="span">
@@ -23,7 +23,7 @@ description: "The materials database: CXRO/Henke optical constants, NIST X-ray a
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](assets/images/sim/materials-multilayer-light.png#gh-light-mode-only)
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](assets/images/sim/materials-multilayer-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Multilayer mirrors from Parratt recursion with CXRO/Henke constants.</strong> (a) Mo/Si 40 × 6.9 nm (Mo fraction 0.4, ideal interfaces) against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B with periods tuned to 6.7 / 6.65 nm sit well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) because interdiffusion and roughness are off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
+<figcaption><strong>Computed peaks sit above the measured records, because every interface here is ideal.</strong> Parratt recursion with CXRO/Henke constants: (a) Mo/Si, 40 × 6.9 nm, against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B tuned to 6.7 / 6.65 nm, well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) with interdiffusion and roughness off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
 </figure>
 
 | What is modeled | Grade | Dominant approximation | Details |
@@ -84,7 +84,7 @@ with $r_e$ = 2.8179403262 × 10⁻¹⁵ m, formula counts $x_q$, standard atomic
 ![Two panels: Henke optical constants delta and beta of seven materials on log axes from 30 eV to 30 keV with the B, Si and Mo edges and the 13.5 and 6.7 nm lines, and the refractive index of five VUV crystals from 100 to 300 nm, drawn only inside each entry's range and dashed where extrapolated.](assets/images/sim/materials-optical-constants-light.png#gh-light-mode-only)
 ![Two panels: Henke optical constants delta and beta of seven materials on log axes from 30 eV to 30 keV with the B, Si and Mo edges and the 13.5 and 6.7 nm lines, and the refractive index of five VUV crystals from 100 to 300 nm, drawn only inside each entry's range and dashed where extrapolated.](assets/images/sim/materials-optical-constants-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>What the materials database knows, across the bands.</strong> (a) δ and β of Si, Mo, Ru, Ta, La, B₄C and Au from the embedded CXRO/Henke tables, 30 eV to 30 keV, with the Si L, B K and Mo M edges and the 13.5 and 6.7 nm lines; dashed where δ is negative. (b) n(λ) of the VUV crystals from the Sellmeier fits, drawn only inside each entry's accepted range and dashed where the page calls the fit extrapolated; dots are the tabulated VUV coatings and the resist stand-in, approximate transcriptions and never measured resist data. <em>Model: X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅ · materials database 🔶 (Sellmeier fits extrapolated into the VUV; VUV tables approximate).</em></figcaption>
+<figcaption><strong>The database spans the bands: CXRO/Henke constants from 30 eV to 30 keV, Sellmeier fits in the VUV.</strong> (a) δ and β of Si, Mo, Ru, Ta, La, B₄C and Au, with the Si L, B K and Mo M edges and the 13.5 and 6.7 nm lines, dashed where δ is negative; (b) n(λ) of the VUV crystals inside each entry's accepted range, dashed where the fit is extrapolated, with dots for the tabulated VUV coatings and the resist stand-in (approximate transcriptions, never measured resist data). <em>Model: X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅ · materials database 🔶 (Sellmeier fits extrapolated into the VUV; VUV tables approximate).</em></figcaption>
 </figure>
 
 **Provenance.** The per-element files in [`materials/henke_data/`](../crates/highuvlith-core/src/materials/henke_data) are the CXRO tables `https://henke.lbl.gov/optical_constants/sf/<el>.nff`, retrieved **2026-09-30**, stored byte-for-byte except CR-LF → LF line endings (an FNV-1a hash of each stored file is pinned by `test_embedded_tables_unmodified`). They are the Henke, Gullikson & Davis compilation as maintained by CXRO, including CXRO's updates: the Cr file is headed "Cr from F. Delmotte et al, J. Appl. Phys. 124, 035107 (2018)", Pt "Pt from R. Soufli et al, J. Appl. Phys. 125, 085106 (2019)", Ta "updated with ALS measurements from 2008" (quoted from the file headers).
@@ -146,7 +146,7 @@ place of a value.
 ![One row per materials-database entry on a log wavelength axis from 0.03 to 3000 nm: coloured bands where a refractive-index lookup returns a value, gaps where it raises an out-of-range error, hatched bands for the Henke fallback of Si, Cr and SiO2, and a legend with each source's grade.](assets/images/sim/materials-coverage-bands-light.svg#gh-light-mode-only)
 ![One row per materials-database entry on a log wavelength axis from 0.03 to 3000 nm: coloured bands where a refractive-index lookup returns a value, gaps where it raises an out-of-range error, hatched bands for the Henke fallback of Si, Cr and SiO2, and a legend with each source's grade.](assets/images/sim/materials-coverage-bands-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Every entry has a stated range; outside it the lookup fails.</strong> One row per database entry on a log wavelength axis: bands are where <code>refractive_index</code> returns a value, coloured by the source behind it, white where it raises <code>WavelengthOutOfRange</code>; the hatched bands are the Henke fallback of Si, Cr and SiO₂ and the dashed outlines the Sellmeier fits extrapolated into the VUV. Probed from the behaviour of the compiled module and asserted against the page's range table, not transcribed from it. <em>Model: materials database 🔶 (no extrapolation; VUV tables approximate; resist entries are stand-ins) · X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅.</em></figcaption>
+<figcaption><strong>Every entry has a stated range; outside it the lookup fails.</strong> One row per database entry on a log wavelength axis: a band where <code>refractive_index</code> returns a value, coloured by its source, white where it raises <code>WavelengthOutOfRange</code>; hatched, the Henke fallback of Si, Cr and SiO₂; dashed outlines, the Sellmeier fits extrapolated into the VUV. Probed from the compiled module and asserted against the page's range table, not transcribed from it. <em>Model: materials database 🔶 (no extrapolation; VUV tables approximate; resist entries are stand-ins) · X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅.</em></figcaption>
 </figure>
 
 The one remaining hold is deliberate: the VUV tables return their end value up to 1 nm (`TABLE_EDGE_HOLD_NM`) beyond their first/last node, so the F2 line (157.63 nm) can use the 157 nm node of the two-point tables. Over 1 nm the tabulated dispersion (Si: about 0.011 per nm between 140 and 157 nm) moves n by less than the tables' transcription accuracy. The Sellmeier lower limits are the approximate VUV transmission edges of the crystals (SiO2: its ~165 nm absorption onset); the 2000 nm upper limit covers every lithography and drive-laser wavelength in the code and stays far below the infrared resonances.
@@ -163,6 +163,11 @@ n^2(\lambda) = 1 + \sum_i \frac{B_i\, \lambda^2}{\lambda^2 - C_i} \qquad (\lambd
 
 `dispersion(name, λ)` also returns dn/dλ analytically (surfaced by the CLI `materials` command). It quantifies CaF2's steep VUV dispersion — the physical reason for the large axial chromatic defocus at 157 nm — but note the 15 nm/pm default in `ProjectionOptics` is an independent hardcoded constant, not derived from this function at runtime. Resonance (λ² → C_i) and unphysical n² < 0 are rejected as `NumericalError` rather than returning NaN.
 
+CaF2, MgF2, LiF and BaF2 are fitted on UV–IR data and extrapolated into the VUV, where only CaF2 is checked against a measurement; fused silica and diamond stop at their absorption edges.
+
+<details markdown="1">
+<summary>Sellmeier provenance — fit source, accepted range and grade per crystal</summary>
+
 | Material | Accepted range | Provenance | Status |
 |----------|----------|------------|--------|
 | CaF2 | 125 nm – 2 µm | Malitson's fit, *Appl. Opt.* 2, 1103 (1963), measured 0.23–9.7 µm (earlier docs credited Daimon & Masumura 2002; the coefficients are Malitson's) | ✅ above 230 nm; 🔶 VUV (extrapolated fit: 1.5570 at 157.63 nm vs ~1.559 measured) |
@@ -171,6 +176,8 @@ n^2(\lambda) = 1 + \sum_i \frac{B_i\, \lambda^2}{\lambda^2 - C_i} \qquad (\lambd
 | BaF2 | 135 nm – 2 µm | standard Sellmeier fit | ✅ UV–IR; 🔶 VUV (extrapolated, not checked) |
 | SiO2 (fused silica) | 165 nm – 2 µm — absorbs below; DUV reference | Malitson's fit, *J. Opt. Soc. Am.* 55, 1205 (1965) | ✅ |
 | Diamond (type IIa) | 226.7 nm (bandgap) – 2 µm | Peter (1923); in `diamond.rs`, not the database map | ✅ |
+
+</details>
 
 ### Tabulated n + ik in the VUV band
 

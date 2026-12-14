@@ -4,9 +4,9 @@ description: "Discharge-produced and laser-assisted discharge plasma sources at 
 
 # Discharge-produced plasma
 
-**Status:** 🔶 Simplified — the electrical → 2π-at-source → collected → intermediate-focus chain, in-band spectrum, pulse energy and jitter are live on reported anchors; conversion efficiencies, pinch size, collector and étendue are stated assumptions; 34 W at intermediate focus for Sn · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🔶 Simplified — the power chain from electrical input to intermediate focus is live on reported anchors; conversion efficiency, pinch size, collector and étendue are stated assumptions; the Sn preset gives 34 W at intermediate focus · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">A discharge-produced plasma dumps the energy of a capacitor bank directly into a small gas or vapour column: the current pinches and heats it to tens of eV, and Xe¹⁰⁺ or Sn⁸⁺–Sn¹⁴⁺ ions radiate into the 2 % band at 13.5 nm that Mo/Si mirrors reflect. The laser-assisted variant (LDP) vaporises tin from a rotating electrode with a laser pulse to trigger and localise the discharge. With no multi-kilowatt drive laser, DPP was the leading low-cost alternative during EUV development, and a laser-assisted Sn source lit the pre-production ASML NXE:3100.</p>
+<p class="huv-lead">A discharge-produced plasma pinches a xenon or tin-vapour column with a capacitor bank's current until it radiates at 13.5 nm, with no multi-kilowatt drive laser. The Sn preset puts 360 W into 2π sr at the source and 34 W at intermediate focus, the plane scanners specify. The model shows half of why DPP lost the high-volume race — a large pinch wastes étendue — and states the other half as an input: electrode heat caps the electrical power. Use it to compare power planes and source sizes, not to design a discharge.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "Discharge-produced and laser-assisted discharge plasma sources at 
 ![Two lanes to a top-hat pupil of sigma 0.9: a CO2 laser hits 25 to 30 micrometre Sn droplets, the plasma emits into 2 pi sr and a collector focuses it at the intermediate focus; a capacitor bank pinches Xe or Sn, grazing shells collect it and an etendue cut sets the IF power.](../assets/images/diagrams/sources-cluster-plasma-light.svg#gh-light-mode-only)
 ![Two lanes to a top-hat pupil of sigma 0.9: a CO2 laser hits 25 to 30 micrometre Sn droplets, the plasma emits into 2 pi sr and a collector focuses it at the intermediate focus; a capacitor bank pinches Xe or Sn, grazing shells collect it and an etendue cut sets the IF power.](../assets/images/diagrams/sources-cluster-plasma-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> LPP: a CO₂ (or 1–2 µm solid-state) drive laser hits 25–30 µm tin droplets 50 000 times a second, the Sn⁸⁺–Sn¹⁴⁺ plasma emits in band into 2π sr, and a normal-incidence Mo/Si collector brings the light to the intermediate focus where the model states its power. DPP/LDP: a capacitor bank pinches Xe gas or Sn vapour into a millimetre column, grazing shells with a debris trap collect it, and the étendue cut f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the spatially incoherent top-hat pupil (σ 0.9). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Log-power waterfall of the Sn LDP and Xe DPP chains from electrical input through in-band emission into 2π, collected power and power at intermediate focus to the wafer: 360 W into 2π becomes 34 W at IF for tin, 10 W becomes 0.7 W for xenon.](../assets/images/sim/sources-power-chain-dpp-light.png#gh-light-mode-only)
-![Log-power waterfall of the Sn LDP and Xe DPP chains from electrical input through in-band emission into 2π, collected power and power at intermediate focus to the wafer: 360 W into 2π becomes 34 W at IF for tin, 10 W becomes 0.7 W for xenon.](../assets/images/sim/sources-power-chain-dpp-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Where a discharge plasma's watts go.</strong> The two planes the literature quotes are both on the chart: the in-band emission into 2π sr at the source (the DPP convention, anchored on the TRINITI 360 W and Energetiq 10 W reports) and the power at intermediate focus after the collector and the étendue cut. The pinch size, collector solid angle and throughput and the illuminator étendue are assumptions, as is the optics train to the wafer. <em>Model: Discharge-produced plasma 🔶 · Dose-limited wafer throughput 🔶.</em></figcaption>
+<figcaption><strong>Both plasma sources deliver at the intermediate focus.</strong> LPP: a CO₂ (or 1–2 µm solid-state) laser hits 25–30 µm tin droplets 50 000 times a second and a normal-incidence Mo/Si collector brings the Sn⁸⁺–Sn¹⁴⁺ in-band emission to IF; DPP/LDP: a capacitor bank pinches Xe gas or Sn vapour into a millimetre column, grazing shells with a debris trap collect it, and the étendue cut f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the spatially incoherent top-hat pupil (σ 0.9). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -36,11 +28,7 @@ description: "Discharge-produced and laser-assisted discharge plasma sources at 
 | Wafers per hour from the IF power | 🔶 Simplified | ten 0.70 mirrors and a 0.65 mask, lumped overheads | [throughput](index.md#dose-limited-throughput) |
 | Discharge dynamics, out-of-band emission, debris, electrode lifetime | not modelled | out of scope | [What the model does](#what-the-model-does) |
 
-**Same thing elsewhere:** Python `SourceConfig.dpp_sn_13nm5(sigma=0.9)` · TOML `[source] type = "dpp"` · CLI `highuvlith sources --family dpp` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead">It lost the high-volume race on two counts this model makes explicit: nearly all the electrical input ends as electrode heat (conversion efficiency a few percent), capping the input at tens of kilowatts, and a sub-mm-to-mm pinch is far larger than a ~0.1 mm LPP plasma, so less of the collected light fits the illuminator's étendue. Discharge sources remain in use at lower power for actinic metrology, where brightness matters more than watts. <strong>Two power conventions:</strong> DPP outputs are customarily quoted into 2π sr at the source; scanner requirements are at intermediate focus (IF), several times lower; the model reports both and never mixes them.</p>
 
 <div class="huv-glance" markdown>
 
@@ -48,11 +36,12 @@ description: "Discharge-produced and laser-assisted discharge plasma sources at 
 |---|---|
 | Wavelength | 13.5 nm (Xe DPP, Sn DPP/LDP) — the mirror band |
 | Band / class | 2 % ≈ 270 pm Gaussian inside the Mo/Si band; capacitor-bank pinch, optionally laser-assisted |
-| Coherence → pupil | incoherent plasma, trait default 0 → top-hat σ 0.9 |
+| Coherence → pupil | spatially incoherent plasma → uniform disk fill, σ 0.9 |
 | Power | Sn 360 W **into 2π sr at the source** (TRINITI anchor) → 34.4 W **at intermediate focus**; Xe 10 W into 2π → 0.70 W at IF |
 | Presets | `dpp_sn_13nm5(sigma)`, `dpp_xe_13nm5(sigma)` |
-| Grade | 🔶 Simplified |
 | Compare with | [LPP](lpp.md) (the HVM winner) · [Synchrotron](synchrotron.md) · history: [The road to EUV](../history/euv.md#the-source-problem-20012013) |
+
+**Same thing elsewhere:** Python `SourceConfig.dpp_sn_13nm5(sigma=0.9)` · TOML `[source] type = "dpp"` · CLI `highuvlith sources --family dpp` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -73,6 +62,8 @@ flowchart LR
 
 ## Key equations
 
+**Two power conventions:** DPP outputs are customarily quoted into 2π sr at the source; scanner requirements are at intermediate focus (IF), several times lower; the model reports both and never mixes them. DPP lost the high-volume race on two counts the chain below makes explicit: nearly all the electrical input ends as electrode heat (conversion efficiency a few percent), capping the input at tens of kilowatts, and a sub-mm-to-mm pinch is far larger than a ~0.1 mm LPP plasma, so less of the collected light fits the illuminator's étendue.
+
 In-band power into the 2π half-space at the source, with CE the conversion efficiency from electrical input to in-band (2 % bandwidth at 13.5 nm) radiation, and the power collected by a collector subtending Ω_c with throughput η_c (mirror reflectivity × debris-mitigation transmission):
 
 ```math
@@ -92,6 +83,16 @@ L = \frac{P_{2\pi}}{d\,l\;2\pi}\quad[\mathrm{W\,mm^{-2}\,sr^{-1}}]
 ```
 
 ## Real machines
+
+<figure markdown="span">
+
+![Log-power waterfall of the Sn LDP and Xe DPP chains from electrical input through in-band emission into 2π, collected power and power at intermediate focus to the wafer: 360 W into 2π becomes 34 W at IF for tin, 10 W becomes 0.7 W for xenon.](../assets/images/sim/sources-power-chain-dpp-light.png#gh-light-mode-only)
+![Log-power waterfall of the Sn LDP and Xe DPP chains from electrical input through in-band emission into 2π, collected power and power at intermediate focus to the wafer: 360 W into 2π becomes 34 W at IF for tin, 10 W becomes 0.7 W for xenon.](../assets/images/sim/sources-power-chain-dpp-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Where a discharge plasma's watts go.</strong> The two planes the literature quotes are both on the chart: the in-band emission into 2π sr at the source (the DPP convention, anchored on the TRINITI 360 W and Energetiq 10 W reports) and the power at intermediate focus after the collector and the étendue cut. The pinch size, collector solid angle and throughput and the illuminator étendue are assumptions, as is the optics train to the wafer. <em>Model: Discharge-produced plasma 🔶 · Dose-limited wafer throughput 🔶.</em></figcaption>
+</figure>
+
+The current pinches the column and heats it to tens of eV, and Xe¹⁰⁺ or Sn⁸⁺–Sn¹⁴⁺ ions radiate into the 2 % band that Mo/Si mirrors reflect. The laser-assisted variant (LDP) vaporises tin from a rotating electrode with a laser pulse to trigger and localise the discharge. With no multi-kilowatt drive laser, DPP was the leading low-cost alternative during EUV development, and a laser-assisted Sn source lit the pre-production ASML NXE:3100. Discharge sources remain in use at lower power for actinic metrology, where brightness matters more than watts.
 
 Reported in-band 13.5 nm powers — note the plane of each number:
 

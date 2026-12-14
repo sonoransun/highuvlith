@@ -6,19 +6,7 @@ description: "LIGA deep X-ray lithography in highuvlith: the bending-magnet or t
 
 **Status:** ✅ Implemented (🔶 thin-screen absorber) — spectral depth dose, exposure time and Fresnel shadow printing; no electron transport, divergence or beamline mirrors · [matrix](../capability-matrix.md#deep-layer-and-non-projection-processes)
 
-<p class="huv-lead">LIGA exposes 10–1000 µm of PMMA through a 1:1 proximity mask with a synchrotron white beam; hard X-rays barely diffract or scatter, so aspect ratios beyond 100:1 are routine. This is shadow printing, not projection: <code>deep_xray.rs</code> computes the hardened spectrum, the depth dose, the absolute exposure time and the Fresnel-diffracted dose at every edge, and stops at the developed resist.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | spectrum, depth dose (NIST μ, μ_en), exposure time, Fresnel shadow over gap + depth |
-| Does not | electron or fluorescence transport; divergence; beamline mirrors; electroforming |
-| Default scene | 500 µm PMMA, 20 µm Au on 2 µm Ti, 100 µm gap, 2.5 GeV bending magnet |
-| Grade | ✅ Implemented (🔶 thin-screen absorber) |
-| Compare with | [Synchrotron](../sources/synchrotron.md) · [X-ray tube](../sources/xray-tube.md) · [Betatron](../sources/betatron.md) |
-
-</div>
+<p class="huv-lead">LIGA (lithography, electroplating, moulding) exposes 10–1000 µm of acrylic resist (PMMA) through a 1:1 proximity mask with synchrotron X-rays, which barely diffract: aspect ratios beyond 100:1 are routine. <code>deep_xray.rs</code> computes the hardened spectrum, depth dose, absolute exposure time and Fresnel edge diffraction, stopping at the developed resist. Use it for filters, dose and exposure time, not photoelectrons or electroforming.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "LIGA deep X-ray lithography in highuvlith: the bending-magnet or t
 ![Beam path of LIGA shadow printing from a storage-ring bending magnet through a Be window and filters to a Ti-membrane mask with 20 µm Au absorbers, a gap g and a 10–1000 µm PMMA resist on its substrate, with the spectrum hardening at each station and the scan direction marked.](../assets/images/diagrams/liga-geometry-light.svg#gh-light-mode-only)
 ![Beam path of LIGA shadow printing from a storage-ring bending magnet through a Be window and filters to a Ti-membrane mask with 20 µm Au absorbers, a gap g and a 10–1000 µm PMMA resist on its substrate, with the spectrum hardening at each station and the scan direction marked.](../assets/images/diagrams/liga-geometry-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, then a Ti-membrane mask with Au absorbers casts a 1:1 shadow across a gap g into 10–1000 µm of PMMA while mask and substrate scan through the fan; there is no optic, and the dose at depth z is set by the hardened spectrum at d = g + z. Simulation ends at the developed resist: electroforming and molding are not modelled. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- liga-depth-dose -> processes/liga-deep-xray.md -->
-<figure markdown="span">
-
-![Log-scale depth-dose curves through 500 micrometres of PMMA for no filter and Be, Kapton and Al filters; unfiltered the top dose is about 62 kJ/cm3, far above the 20 kJ/cm3 damage ceiling, while the aluminium filter keeps it near 9 kJ/cm3 at the cost of a longer exposure.](../assets/images/sim/liga-depth-dose-light.png#gh-light-mode-only)
-![Log-scale depth-dose curves through 500 micrometres of PMMA for no filter and Be, Kapton and Al filters; unfiltered the top dose is about 62 kJ/cm3, far above the 20 kJ/cm3 damage ceiling, while the aluminium filter keeps it near 9 kJ/cm3 at the cost of a longer exposure.](../assets/images/sim/liga-depth-dose-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>A harder beam flattens the depth dose.</strong> 500 µm PMMA exposed through 20 µm Au on 2 µm Ti, every curve scaled so the bottom receives 3 kJ/cm³: a filtered beam keeps the top below the 20 kJ/cm³ damage ceiling at the price of exposure time, which is absolute (bending-magnet flux at 200 mA, 15 m, 50 mm scan). <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ (NIST μ and μ<sub>en</sub>, bending-magnet photons per ln E; scan-averaged collimated beam, no beamline mirrors).</em></figcaption>
+<figcaption><strong>No optic: a 1:1 shadow cast deep into PMMA.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, then a Ti-membrane mask with Au absorbers casts a 1:1 shadow across a gap g into 10–1000 µm of PMMA while mask and substrate scan through the fan; there is no optic, and the dose at depth z is set by the hardened spectrum at d = g + z. Simulation ends at the developed resist: electroforming and molding are not modelled. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,12 +26,15 @@ description: "LIGA deep X-ray lithography in highuvlith: the bending-magnet or t
 | LIGA proximity diffraction | ✅ Implemented (🔶 thin-screen absorber, no electron transport) | scalar angular spectrum per energy bin | [Proximity diffraction](#proximity-diffraction) |
 | Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) | 🔶 Simplified | Kramers continuum, empirical line yields | [Spectrum](#spectrum-and-absolute-flux) |
 | Laser-wakefield betatron X-rays | 🧪 Theoretical | relative synchrotron-like spectrum only | [Betatron](../sources/betatron.md) |
+| Not modelled | — | electron or fluorescence transport; divergence; beamline mirrors; electroforming | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `api.liga_edge_profile(dx_nm=10.0)` · CLI `deep --config examples/liga.toml` · TOML `[[deep.filters]]` · GUI LIGA depth dose · physics → [pipeline](../pipeline.md)
 
 </div>
 
 ## How it works
+
+This is shadow printing, not projection: the bending-magnet white beam is hardened by the window and filters, shadowed by the gold absorbers of the mask and attenuated with depth in the resist, by default PMMA (poly(methyl methacrylate), acrylic glass); the dose at every edge is propagated as a diffracted field over the gap and the depth.
 
 ```mermaid
 flowchart TD
@@ -65,6 +47,15 @@ flowchart TD
     C --> H["Depth dose /<br/>dose rate<br/>→ exposure time"]
     G --> I["Threshold develop,<br/>edge profile, sidewall angle"]
 ```
+
+<!-- liga-depth-dose -> processes/liga-deep-xray.md -->
+<figure markdown="span">
+
+![Log-scale depth-dose curves through 500 micrometres of PMMA for no filter and Be, Kapton and Al filters; unfiltered the top dose is about 62 kJ/cm3, far above the 20 kJ/cm3 damage ceiling, while the aluminium filter keeps it near 9 kJ/cm3 at the cost of a longer exposure.](../assets/images/sim/liga-depth-dose-light.png#gh-light-mode-only)
+![Log-scale depth-dose curves through 500 micrometres of PMMA for no filter and Be, Kapton and Al filters; unfiltered the top dose is about 62 kJ/cm3, far above the 20 kJ/cm3 damage ceiling, while the aluminium filter keeps it near 9 kJ/cm3 at the cost of a longer exposure.](../assets/images/sim/liga-depth-dose-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>A harder beam flattens the depth dose.</strong> 500 µm PMMA exposed through 20 µm Au on 2 µm Ti, every curve scaled so the bottom receives 3 kJ/cm³: a filtered beam keeps the top below the 20 kJ/cm³ damage ceiling at the price of exposure time, which is absolute (bending-magnet flux at 200 mA, 15 m, 50 mm scan). <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ (NIST μ and μ<sub>en</sub>, bending-magnet photons per ln E; scan-averaged collimated beam, no beamline mirrors).</em></figcaption>
+</figure>
 
 ### Spectrum and absolute flux
 
@@ -88,7 +79,7 @@ Any other source can supply $\Phi(E)$ directly as an `(E_keV, value)` table (con
 ![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-light.png#gh-light-mode-only)
 ![Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.](../assets/images/sim/sources-xray-tube-spectra-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> of the four anode presets: Kramers bremsstrahlung ending at each Duane–Hunt limit, K lines where the tube voltage exceeds the K edge (Mo, Cu, Rh) and only L lines for tungsten at 60 kV (K edge 69.5 keV), the soft end cut by the 250 µm Be window. (b) The window transmission, obtained from the engine as the filtered over the unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and absolute flux are simplified: no anode self-absorption, heel effect or backscatter).</em></figcaption>
+<figcaption><strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> of the four anodes: Kramers bremsstrahlung to each Duane–Hunt limit, K lines above the K edge (Mo, Cu, Rh), only L lines for tungsten at 60 kV (K edge 69.5 keV). (b) The 250 µm Be window's transmission, the engine's filtered over unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and absolute flux are simplified: no anode self-absorption, heel effect or backscatter).</em></figcaption>
 </figure>
 
 ### Depth dose and exposure time
@@ -125,7 +116,7 @@ The same filtered scene as an exposure in time: the absorbed dose grows linearly
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/liga-exposure-sequence-still-light.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/liga-exposure-sequence-anim-light.png#gh-light-mode-only" alt="Animation of a LIGA exposure of 500 micrometre PMMA through 100 micrometre lines: the filtered depth dose, the dose building up over the 996 s scan as the clearing-dose contour descends to the substrate, the developed openings, then a labelled schematic electroforming and strip." data-huv-still="../assets/images/sim/anim/liga-exposure-sequence-still-light.png"></picture>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/liga-exposure-sequence-still-dark.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/liga-exposure-sequence-anim-dark.png#gh-dark-mode-only" alt="Animation of a LIGA exposure of 500 micrometre PMMA through 100 micrometre lines: the filtered depth dose, the dose building up over the 996 s scan as the clearing-dose contour descends to the substrate, the developed openings, then a labelled schematic electroforming and strip." data-huv-still="../assets/images/sim/anim/liga-exposure-sequence-still-dark.png"></picture>
 
-<figcaption><strong>LIGA from exposure to developed PMMA.</strong> A 2.5 GeV / 1.5 T bending magnet at 15 m, 50 mm vertical scan, 20 µm Al filter, 20 µm Au absorbers on 2 µm Ti: (a) the depth dose (top 8.6 kJ/cm³, below the 20 kJ/cm³ ceiling; 996 s to put 3 kJ/cm³ at the bottom of 500 µm); (b) the dose accumulating over the scan — the engine's absolute dose scaled by t/T — and the clearing-dose contour descending; (c) the engine's threshold-developed depth (a threshold, not development kinetics; lateral dose pixel-averaged at 3.1 µm); (d, e) electroforming and strip are a schematic, not computed. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber; pixel-averaged here) · Etch and pattern transfer 🗺️ (electroforming and strip schematic).</em></figcaption>
+<figcaption><strong>LIGA from exposure to developed PMMA: the clearing-dose contour descends to the substrate.</strong> A 2.5 GeV / 1.5 T bending magnet at 15 m with a 50 mm scan, a 20 µm Al filter and 20 µm Au absorbers: (a) the depth dose (top 8.6 kJ/cm³, under the 20 kJ/cm³ ceiling; 996 s to put 3 kJ/cm³ at the bottom of 500 µm); (b) the engine's absolute dose scaled by t/T as the scan proceeds; (c) the threshold-developed depth (a threshold, not development kinetics). Electroforming and strip (d, e) are a schematic, not computed. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber; pixel-averaged here) · Etch and pattern transfer 🗺️ (electroforming and strip schematic).</em></figcaption>
 </figure>
 
 ### Proximity diffraction
@@ -156,7 +147,7 @@ with the Fresnel integrals $C$, $S$; for an opaque edge $|U|^2 = 1/4$ at the geo
 ![Left: dose across an absorber edge at 8 keV, where Fresnel diffraction gives the knife-edge 0.25 at the edge and ringing up to 1.37, unlike the smooth legacy Gaussian blur; right: dose across the edge at five depths of the polychromatic beam, the developed edge moving about 300 nm over 500 µm.](../assets/images/sim/liga-fresnel-edge-light.png#gh-light-mode-only)
 ![Left: dose across an absorber edge at 8 keV, where Fresnel diffraction gives the knife-edge 0.25 at the edge and ringing up to 1.37, unlike the smooth legacy Gaussian blur; right: dose across the edge at five depths of the polychromatic beam, the developed edge moving about 300 nm over 500 µm.](../assets/images/sim/liga-fresnel-edge-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Proximity diffraction at a LIGA absorber edge.</strong> (a) Monochromatic 8 keV straight edge, 100 µm gap: the default Fresnel (angular-spectrum) model gives the knife-edge pattern — 0.25 at the geometric edge, a 1.37 maximum and ringing — while the legacy <code>gaussian</code> option smooths the step with σ = ½√(λg); both curves are simulator output. (b) Polychromatic bending-magnet beam, no filter: absorbed dose across the edge at five depths and the developed edge at a 2.5 kJ/cm³ threshold. <em>Model: LIGA proximity diffraction ✅ (🔶 thin-screen absorber; no photo- or secondary-electron transport).</em></figcaption>
+<figcaption><strong>At a LIGA absorber edge the dose rings: Fresnel diffraction, not a Gaussian blur.</strong> (a) A monochromatic 8 keV straight edge at a 100 µm gap: the default Fresnel (angular-spectrum) model gives the knife-edge pattern (0.25 at the geometric edge, a 1.37 maximum, ringing), the legacy <code>gaussian</code> option a step smoothed with σ = ½√(λg). (b) An unfiltered bending-magnet beam: the absorbed dose across the edge at five depths and the developed edge at a 2.5 kJ/cm³ threshold. <em>Model: LIGA proximity diffraction ✅ (🔶 thin-screen absorber; no photo- or secondary-electron transport).</em></figcaption>
 </figure>
 
 ## Process regime
@@ -168,11 +159,11 @@ with the Fresnel integrals $C$, $S$; for an opaque edge $|U|^2 = 1/4$ at the geo
 | Aspect ratio | > 100:1 (e.g. 500 µm / 5 µm) | [2] |
 | Bottom (clearing) dose, PMMA | 2–4 kJ/cm³ | GG developer window [3, 7] |
 | Damage ceiling (top dose) | ~20 kJ/cm³ (foaming, T-topping) | [3, 7] |
-| Spectrum | Bending-magnet white beam, $E_c$ = 2–10 keV | e.g. 2.5 GeV / 1.5 T → $E_c$ = 6.23 keV |
+| Spectrum | Bending-magnet white beam, E_c = 2–10 keV | e.g. 2.5 GeV / 1.5 T → E_c = 6.23 keV |
 | Real beamlines (KIT/KARA) | 2.2–3.3 keV (X-ray mask making), 2.5–12.4 keV (deep XRL), 2.2–20 keV (ultra-deep) | [10] |
 | Mask absorber | 10–25 µm electroplated Au | [2, 7] |
 | Mask membrane | 1–3 µm Ti or 100–500 µm Be | [7] |
-| Proximity gap | ~10–500 µm; semiconductor proximity XRL used "tens of µm, shrinking with feature size" (10–15 µm for 100 nm features, 40–50 µm in IBM's early stepper) [9] | Fresnel scale $\sqrt{\lambda g}$ ≈ 0.1–0.4 µm at 100 µm |
+| Proximity gap | ~10–500 µm; semiconductor proximity XRL used "tens of µm, shrinking with feature size" (10–15 µm for 100 nm features, 40–50 µm in IBM's early stepper) [9] | Fresnel scale √(λg) ≈ 0.1–0.4 µm at 100 µm |
 | Downstream | Ni/NiFe electroforming, injection molding | not simulated |
 
 LIGA was developed at Kernforschungszentrum Karlsruhe in the early 1980s to mass-produce separation nozzles for uranium enrichment — first published by Becker et al. in 1982 [1] — and became the canonical route to metal and polymer microstructures with extreme aspect ratios [2]; KIT's Institute of Microstructure Technology runs three LIGA beamlines at the KARA storage ring and makes structures from a few µm to several mm tall [10]. Sidewall runout of < 0.1 µm over 500 µm of depth is routine [2, 3].
@@ -198,11 +189,11 @@ Everything lives in [`crates/highuvlith-core/src/deep_xray.rs`](../../crates/hig
 |---|---|---|---|
 | `DeepXrayConfig.spectrum` | keV bins | `spectral_bins` → every dose path | live |
 | `DeepXrayConfig.filters` | µm layers | beam transmission (hardening) | live |
-| `DeepXrayConfig.absorber` | µm Au | complex transmission $a_j$ (Fresnel), $T_{\mathrm{abs}}$ (Gaussian) | live |
+| `DeepXrayConfig.absorber` | µm Au | complex transmission a_j (Fresnel), T_abs (Gaussian) | live |
 | `DeepXrayConfig.membrane` | µm Ti/Be | beam transmission | live |
-| `DeepXrayConfig.resist` | `Compound` | $\mu$ (attenuation) and $\mu_{en}$ (deposition) | live |
+| `DeepXrayConfig.resist` | `Compound` | μ (attenuation) and μ_en (deposition) | live |
 | `DeepXrayConfig.resist_thickness_um` | µm | depth grid, propagation distance, aspect ratio | live |
-| `DeepXrayConfig.proximity_gap_um` | µm | Fresnel distance $g+z$ / Gaussian σ | live |
+| `DeepXrayConfig.proximity_gap_um` | µm | Fresnel distance g + z / Gaussian σ | live |
 | `DeepXrayConfig.target_bottom_dose_kj_cm3` | kJ/cm³ | dose scaling, exposure time | live |
 | `DeepXrayConfig.damage_dose_kj_cm3` | kJ/cm³ | `exceeds_damage_ceiling` | live |
 | `DeepXrayConfig.photoelectron_blur` | bool | Grün Gaussian (both models) | live |
@@ -214,6 +205,8 @@ Everything lives in [`crates/highuvlith-core/src/deep_xray.rs`](../../crates/hig
 | Multislice absorber, electron transport, mirrors, divergence | — | — | planned |
 
 ## Usage
+
+**Default scene:** 500 µm PMMA, 20 µm Au on 2 µm Ti, 100 µm gap, 2.5 GeV bending magnet.
 
 ### Python
 
@@ -301,10 +294,10 @@ let edge = fresnel_edge_profile_1d(&config, -2000.0, 2000.0, 10.0, &[0.0, 250.0,
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_fresnel_integrals_fixture` | $C$, $S$ vs quadrature/tables | 1e-11 |
-| `test_knife_edge_intensity_fixtures` | 0.25 at the edge, maximum 1.370443 at $v$ = 1.2172, minimum 0.778251 at 1.8725 | — |
+| `test_fresnel_integrals_fixture` | C, S vs quadrature/tables | 1e-11 |
+| `test_knife_edge_intensity_fixtures` | 0.25 at the edge, maximum 1.370443 at v = 1.2172, minimum 0.778251 at 1.8725 | — |
 | `test_knife_edge_field_matches_fft_propagation_including_phase` | FFT angular-spectrum propagation of a wide slit reproduces the complex analytic edge field (pins the absorber phase sign) | — |
-| `test_edge_profile_opaque_monochromatic_matches_analytic`, `test_fresnel_edge_width_vs_gaussian_blur_scale`, `test_edge_blur_grows_with_depth_in_fresnel_volume` | the analytic edge; 10–90 %: 0.82878 $\sqrt{\lambda d}$ vs 1.28155 $\sqrt{\lambda g}$; blur ∝ $\sqrt{g+z}$ | — |
+| `test_edge_profile_opaque_monochromatic_matches_analytic`, `test_fresnel_edge_width_vs_gaussian_blur_scale`, `test_edge_blur_grows_with_depth_in_fresnel_volume` | the analytic edge; 10–90 %: 0.82878 √(λd) vs 1.28155 √(λg); blur ∝ √(g + z) | — |
 | `test_fresnel_2d_matches_1d_periodic_profile` | 2D FFT = 1D FFT | 1e-9 |
 | `test_fresnel_propagation_conserves_mean_intensity`, `test_fresnel_open_field_is_unity_and_absorber_floor_exact`, `test_volumetric_fresnel_slices_match_shadow_image`, `test_photoelectron_blur_smooths_but_preserves_open_field`, `test_fresnel_sampling_check` | Parseval; open field 1 and absorber floor; slices ↔ shadow; Grün blur; the sampling diagnostic | — |
 | `test_bm_flux_constant_fixture`, `test_bm_power_matches_radiated_power_formula` | 2.457e13; 14.08 E⁴I/ρ W/mrad | — |

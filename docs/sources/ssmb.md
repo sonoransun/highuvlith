@@ -4,9 +4,9 @@ description: "The steady-state microbunching storage-ring source: integer-harmon
 
 # SSMB
 
-**Status:** 🧪 Theoretical — the integer-harmonic check is live and the coherent power is derived (∝ N·Q₁·b²·I²), but the 1 kW design point needs a bunching factor b ≈ 0.146 (≈ 4 nm microbunches every turn), undemonstrated at any EUV harmonic · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🧪 Theoretical — the integer-harmonic check is live and the coherent power at the radiator is derived, but the 1 kW design point needs a bunching factor of 0.146 (≈ 4 nm microbunches every turn), undemonstrated at any EUV harmonic · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Storage rings carry amperes of average current but radiate incoherently at short wavelengths, because their bunches are vastly longer than the light; free-electron lasers radiate coherently (power ∝ N_e²) but throw the beam away after one pass. Steady-state microbunching proposes both at once: a modulation laser phase-locked to the ring imprints and sustains microbunching on the stored beam, so that every turn radiates coherently at a harmonic of the laser. If it worked at scale, kW-class average EUV power would remove the source-power bottleneck — several times the 250 W of production Sn LPP sources, with high coherence as a bonus.</p>
+<p class="huv-lead">Steady-state microbunching would make a storage ring radiate coherently on every turn, as a free-electron laser does once, by locking a modulation laser to the stored beam. The design point projects 1 kW of coherent EUV power at the radiator, a design value at a different plane from the 250–500 W the tin presets deliver at intermediate focus. <code>SsmbSource</code> derives that power from current, bunching factor and radiator, but never shows the needed bunching is reachable. Use it to see how steeply power depends on bunching, not as a source forecast.</p>
 
 <div class="huv-physics" markdown>
 
@@ -23,7 +23,7 @@ description: "The steady-state microbunching storage-ring source: integer-harmon
 ![Log-log coherent power versus bunching factor for the SSMB design point: a b-squared line from 47 kW at full bunching, crossing 250 W at b 0.073 and 1 kW at b 0.146 (4.2 nm rms microbunches), above a 1.67 W spontaneous floor, with the whole range marked undemonstrated.](../assets/images/sim/sources-ssmb-bunching-light.png#gh-light-mode-only)
 ![Log-log coherent power versus bunching factor for the SSMB design point: a b-squared line from 47 kW at full bunching, crossing 250 W at b 0.073 and 1 kW at b 0.146 (4.2 nm rms microbunches), above a 1.67 W spontaneous floor, with the whole range marked undemonstrated.](../assets/images/sim/sources-ssmb-bunching-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Every watt of the SSMB projection is a bunching factor nobody has sustained.</strong> <code>ssmb(bunching_factor=b).average_power_w</code> for the 400 MeV, 1 A design point with its 100-period K = 1.6 radiator: the power is P(b = 1)·b² exactly, so the 1 kW projection is the statement b ≈ 0.146 — 4.2 nm rms microbunches at harmonic 78, every turn — and 250 W needs b ≈ 0.073. The top axis is the Gaussian microbunch length that gives each b; the hatched range has no demonstration at any EUV harmonic (one-turn microbunching has been shown at 1064 nm). <em>Model: SSMB storage ring 🧪.</em></figcaption>
+<figcaption><strong>Every watt of the SSMB projection is a bunching factor nobody has sustained.</strong> <code>ssmb(bunching_factor=b).average_power_w</code> for the 400 MeV, 1 A design point (100-period K = 1.6 radiator) is P(b = 1)·b², so 1 kW means b ≈ 0.146 every turn (4.2 nm rms microbunches at harmonic 78) and 250 W b ≈ 0.073. The hatched range has no EUV demonstration; one-turn microbunching was shown at 1064 nm. <em>Model: SSMB storage ring 🧪.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +37,6 @@ description: "The steady-state microbunching storage-ring source: integer-harmon
 
 </div>
 
-<p class="huv-lead">`SsmbSource` enforces the one hard constraint the concept imposes — the radiated wavelength must be an integer harmonic of the modulation wavelength — and derives the coherent power from current, bunching factor and radiator, so the quadratic sensitivity to the bunching factor is explicit instead of hidden inside a projected number. The microbunching dynamics that would set an achievable b are not modeled: the model derives what a given b radiates, never that a b is reachable.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +46,6 @@ description: "The steady-state microbunching storage-ring source: integer-harmon
 | Coherence → pupil | coherent Gaussian σ ≈ 0.056 from ζ = 0.8 (projected) through σ_core/√ζ |
 | Power | 1 kW coherent power **at the radiator** = the stored projection, reached only with b = 0.146 (assumed); no collector or IF chain is modeled |
 | Presets | `ssmb_euv_13nm5()` (Tsinghua design class), `ssmb(...)` (own radiator / b / stored power) |
-| Grade | 🧪 Theoretical |
 | Compare with | [Sn LPP](lpp.md) (the 250 W baseline) · [XFEL](xfel.md) (ERL, another kW-class projection) · [Inverse Compton](inverse-compton.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.ssmb_euv_13nm5()` · TOML `[source] type = "ssmb"` · CLI `highuvlith sources --family ssmb` · GUI Source panel
@@ -70,6 +67,8 @@ flowchart LR
 </details>
 
 ## Key equations
+
+Storage rings carry amperes of average current but radiate incoherently at short wavelengths, because their bunches are vastly longer than the light; free-electron lasers radiate coherently (power ∝ N_e²) but throw the beam away after one pass. Steady-state microbunching proposes both at once: a modulation laser phase-locked to the ring imprints and sustains microbunching on the stored beam, so that every turn radiates coherently at a harmonic of the laser. If it worked at scale, kW-class average EUV power would remove the source-power bottleneck — several times the 250 W of production Sn LPP sources, with high coherence as a bonus.
 
 The stored beam passes the modulator every revolution; the lattice converts the energy modulation into density microbunching that is re-formed each turn — the "steady state". Radiation occurs at integer harmonics of the modulation wavelength, and the radiator must be resonant there, which fixes its period from the ring energy and K:
 
@@ -133,6 +132,8 @@ Both experiments are one-turn **mechanism** tests at 1064 nm. Steady-state opera
 </figure>
 
 ## What the model does
+
+`SsmbSource` enforces the one hard constraint the concept imposes — the radiated wavelength must be an integer harmonic of the modulation wavelength — and derives the coherent power from current, bunching factor and radiator, so the quadratic sensitivity to the bunching factor is explicit instead of hidden inside a projected number. The microbunching dynamics that would set an achievable b are not modeled: the model derives what a given b radiates, never that a b is reachable.
 
 `SsmbSource` ([`source_models/ssmb.rs`](../../crates/highuvlith-core/src/source_models/ssmb.rs)) implements `LithographySource`:
 
@@ -206,7 +207,7 @@ print(f"{src.wafer_throughput(dose_mj_cm2=30.0)['wafers_per_hour']:.3g} wph")  #
     183 wph
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); a `wavelength_nm` that is not an integer harmonic of `modulation_wavelength_nm` is rejected before any simulation runs. Example: [`examples/sim_ssmb.toml`](../../examples/sim_ssmb.toml).
 

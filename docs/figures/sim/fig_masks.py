@@ -65,8 +65,8 @@ def pw_compute(fast: bool):
 
 
 def pw_draw(d, th: S.Theme):
-    fig, axes = plt.subplots(1, 3, figsize=(S.WIDE_WIDTH + 0.6, 4.0),
-                             gridspec_kw={"wspace": 0.4, "width_ratios": [1.15, 1.15, 0.9]})
+    fig, axes = plt.subplots(1, 3, figsize=S.page_figsize(4.4),
+                             gridspec_kw={"wspace": 0.42, "width_ratios": [1.1, 1.1, 0.9]})
     s = d["summary"]
     dts = s["dose_to_size_mj_cm2"]
     # (a) Bossung curves: ordered doses -> the ordinal one-hue ramp
@@ -84,10 +84,10 @@ def pw_draw(d, th: S.Theme):
     ax.set_xlabel("Focus (nm)")
     ax.set_ylabel("Printed line CD (nm)")
     ax.set_title("(a) Bossung curves")
-    ax.text(298, PW_CD * (1 + PW_TOL / 100) + 1, "±10 % CD", color=th.ink2, fontsize=S.SMALL_PT, ha="right",
-            va="bottom")
-    ax.legend(handles, labels, title="Dose (mJ/cm²)", title_fontsize=S.SMALL_PT, loc="upper center",
-              bbox_to_anchor=(0.5, -0.2), ncol=2, columnspacing=1.0)
+    handles.append(plt.Rectangle((0, 0), 1, 1, facecolor=th.band, edgecolor=th.axis, linewidth=S.HAIR_PT))
+    labels.append("±10 % CD band")  # in the key, not on the plot: every dose curve crosses the band
+    ax.legend(handles, labels, title="Dose (mJ/cm²)", title_fontsize=S.SMALL_PT, loc="upper left",
+              bbox_to_anchor=(-0.25, -0.2), ncol=2, columnspacing=0.8, fontsize=S.SMALL_PT, alignment="left")
     # (b) process window in focus-dose space
     ax2 = axes[1]
     S.style_axes(ax2, th, grid="both")
@@ -108,13 +108,13 @@ def pw_draw(d, th: S.Theme):
     ax2.set_ylim(np.floor(np.nanmin(lo[finite]) - 0.5), np.ceil(np.nanmax(hi[finite]) + 0.5))
     ax2.set_xlabel("Focus (nm)")
     ax2.set_ylabel("Dose (mJ/cm²)")
-    ax2.set_title("(b) Exposure-defocus window")
+    ax2.set_title("(b) Process window")
     ax2.legend([plt.Rectangle((0, 0), 1, 1, facecolor=th.s(1), alpha=0.35, edgecolor=th.s(1)),
                 plt.Line2D([], [], color=th.s(2)), plt.Line2D([], [], color=th.s(3))],
                ["CD within ±10 %",
-                f"largest DOF at 5 % EL: {r5['dof_nm']:.0f} nm",
-                f"max DOF × EL: {ma['dof_nm']:.0f} nm, {ma['exposure_latitude_pct']:.1f} % EL"],
-               loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
+                f"largest DOF at 5 % EL:\n{r5['dof_nm']:.0f} nm",
+                f"max DOF × EL: {ma['dof_nm']:.0f} nm,\n{ma['exposure_latitude_pct']:.1f} % EL"],
+               loc="upper left", bbox_to_anchor=(-0.12, -0.2), ncol=1, fontsize=S.SMALL_PT)
     # (c) EL vs DOF
     ax3 = axes[2]
     S.style_axes(ax3, th)
@@ -124,10 +124,11 @@ def pw_draw(d, th: S.Theme):
     ax3.set_ylim(0, float(np.ceil(el.max() / 2) * 2))
     ax3.set_xlabel("Depth of focus (nm)")
     ax3.set_ylabel("Exposure latitude (%)")
-    ax3.set_title("(c) EL versus DOF")
+    ax3.set_title("(c) EL vs DOF")
     S.dot(ax3, [r5["dof_nm"]], [5.0], th.s(2), th)
-    S.end_label(ax3, r5["dof_nm"], 5.0, f"{r5['dof_nm']:.0f} nm at 5 %", th, dy_px=-1)
-    fig.subplots_adjust(bottom=0.33)
+    S.end_label(ax3, r5["dof_nm"], 5.0, f"{r5['dof_nm']:.0f} nm\nat 5 %", th, dx_px=7, dy_px=14, ha="left",
+                linespacing=1.2)
+    fig.subplots_adjust(left=0.085, right=0.985, top=0.93, bottom=0.36)
     return fig
 
 
@@ -139,12 +140,12 @@ register(FigureSpec(
     alt="Three panels for 65 nm lines on a 180 nm pitch: Bossung curves of printed CD versus focus for five "
         "doses; the focus-dose window where the CD stays within ten percent, with the 5 percent "
         "exposure-latitude and maximum-area rectangles; and exposure latitude versus depth of focus.",
-    caption="<strong>The dose-aware process window of 65 nm lines on a 180 nm pitch.</strong> F<sub>2</sub> "
-            "157.63 nm, NA 0.75, σ 0.7, 2 % flare, from <code>BatchSimulator.process_window</code>: printed CD per "
-            "(dose, focus) with a constant-threshold resist, Bossung curves around the dose-to-size, the continuous "
-            "dose limits, the largest-DOF window at 5 % exposure latitude, the max-area rectangle and the EL–DOF "
-            "curve. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, diffusion or "
-            "development; CD on the y = 0 cut).</em>",
+    caption="<strong>65 nm lines on a 180 nm pitch: Bossung curves, the process window they bound, and EL against "
+            "DOF.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 2 % flare, from "
+            "<code>BatchSimulator.process_window</code>: printed CD per (dose, focus) with a constant-threshold "
+            "resist; the window shows the continuous dose limits, the largest-DOF window at 5 % exposure latitude and "
+            "the max-area rectangle. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, "
+            "diffusion or development; CD on the y = 0 cut).</em>",
     pages=("metrics-and-process-window.md", "python-api.md"),
     hero_on=("metrics-and-process-window.md",),
     extra=_EXTRA,
@@ -188,7 +189,7 @@ def meef_compute(fast: bool):
 
 
 def meef_draw(d, th: S.Theme):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.0), gridspec_kw={"wspace": 0.3})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=S.page_figsize(4.4), gridspec_kw={"wspace": 0.32})
     for ax in (ax1, ax2):
         S.style_axes(ax, th)
     handles, labels = [], []
@@ -221,8 +222,8 @@ def meef_draw(d, th: S.Theme):
     ax2.annotate("180 nm: the space closes,\nMEEF climbs past 4", xy=(16.2, 3.5), xytext=(13, 3.5),
                  color=th.ink2, fontsize=S.SMALL_PT, ha="right", va="center",
                  arrowprops=dict(arrowstyle="-", color=th.axis, lw=S.HAIR_PT, shrinkA=1, shrinkB=1))
-    fig.legend(handles, labels, loc="lower center", ncol=1, bbox_to_anchor=(0.5, 0.0))
-    fig.subplots_adjust(bottom=0.3)
+    fig.legend(handles, labels, loc="lower left", ncol=1, bbox_to_anchor=(0.06, 0.0))
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.93, bottom=0.295)
     return fig
 
 
@@ -296,7 +297,7 @@ def _periodic_steps(profile, pixel, field, x_lo, x_hi):
 
 def geometry_draw(d, th: S.Theme):
     x_lo, x_hi = -400.0, 400.0
-    fig, axes = plt.subplots(3, 1, figsize=(S.FULL_WIDTH, 4.6), sharex=True, gridspec_kw={"hspace": 0.95})
+    fig, axes = plt.subplots(3, 1, figsize=S.page_figsize(4.8), sharex=True, gridspec_kw={"hspace": 1.0})
     rows = [
         ("Intended: 65 nm opaque lines on a 180 nm pitch", None),
         ("v1 (re-drawn from the v1 source, commit 8f46982): absorber = pitch − CD, laid on the 256 nm default "
@@ -337,12 +338,11 @@ register(FigureSpec(
     alt="Three mask transmission strips for 65 nm lines on a 180 nm pitch: the intended pattern; the v1 raster "
         "with 115 nm absorbers repeating every 256 nm and a thin sliver at the field seam; and the v2 raster "
         "that repeats the 180 nm unit cell exactly.",
-    caption="<strong>What v1 got wrong and v2 fixed.</strong> Top: the intended 65 nm lines on a 180 nm pitch; "
-            "middle: what v1 rasterized for <code>line_space(65, 180)</code> on the old 256 nm default field, re-drawn "
-            "from the v1 source and not simulated — the absorber was the 115 nm space width and the FFT's one-period "
-            "field made it a 256 nm pattern with a 12 nm sliver at the seam; bottom: v2 rasterizes one 180 nm unit "
-            "cell on a commensurate grid (antialiased; imaging uses the exact analytic spectrum). <em>Model: exact "
-            "thin-mask spectra ✅ · mask model 🔶 (Kirchhoff thin mask).</em>",
+    caption="<strong>v1 repeated the field, not the pitch; v2 repeats the 180 nm unit cell.</strong> Top, the "
+            "intended 65 nm lines on a 180 nm pitch; middle, v1's <code>line_space(65, 180)</code> on the old 256 nm "
+            "default field, re-drawn from the v1 source and not simulated: a 115 nm absorber (the space width) and a "
+            "12 nm sliver at the seam; bottom, v2's one-cell commensurate raster (antialiased; imaging uses the exact "
+            "analytic spectrum). <em>Model: exact thin-mask spectra ✅ · mask model 🔶 (Kirchhoff thin mask).</em>",
     pages=("masks.md",),
     extra=_EXTRA,
 ))
@@ -426,8 +426,11 @@ def primitives_compute(fast: bool):
 
 
 def primitives_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.4, 6.0))
-    gs = fig.add_gridspec(2, 5, height_ratios=[0.8, 1.45], hspace=0.55, wspace=0.42, top=0.95, bottom=0.08)
+    fig = plt.figure(figsize=S.page_figsize(8.6))
+    # three rows for the 688 px column: (a)–(c) rasters, (d)–(e) the AttPSM pair and (g) the 2-D spectrum, (f) full width
+    gs = fig.add_gridspec(3, 6, height_ratios=[1.0, 1.0, 1.0], hspace=0.75, wspace=1.1, left=0.085, right=0.92,
+                          top=0.96, bottom=0.075)
+    slots = {"ls": gs[0, 0:2], "contacts": gs[0, 2:4], "serif": gs[0, 4:6], "att_amp": gs[1, 0:2], "att_phase": gs[1, 2:4]}
     cmap = S.field_cmap()
     half = d["field"] / 2
     ext = [-half, half, -half, half]
@@ -436,7 +439,7 @@ def primitives_draw(d, th: S.Theme):
     order = ("ls", "contacts", "serif", "att_amp", "att_phase")
     letters = "abcde"
     for k, key in enumerate(order):
-        ax = fig.add_subplot(gs[0, k])
+        ax = fig.add_subplot(slots[key])
         p = d["panels"][key]
         e = ext if key in ("ls", "contacts") else sext
         if key == "att_phase":
@@ -450,18 +453,18 @@ def primitives_draw(d, th: S.Theme):
         S.image_axes(ax, th)
         ax.set_title(f"({letters[k]}) {p['title']}", fontsize=S.SMALL_PT + 0.5, loc="left")
         ax.set_xlabel("x (nm)")
-        if k == 0:
+        if k in (0, 3):
             ax.set_ylabel("y (nm)")
         else:
             ax.tick_params(labelleft=False)
-        ax.text(0.5, -0.42, f"spectrum: {p['method']}", transform=ax.transAxes, ha="center", va="top",
-                color=th.ink2, fontsize=S.SMALL_PT - 0.5)
+        ax.text(0.5, -0.3, f"spectrum: {p['method']}", transform=ax.transAxes, ha="center", va="top",
+                color=th.ink2, fontsize=S.SMALL_PT)
         if k in (3, 4):
             cb = S.colorbar(fig, im, ax, th, "", fraction=0.05, pad=0.04)
             if k == 4:
                 cb.set_ticks([-180, 0, 180])
     # (f) the grating's exact spectrum on the two-period field
-    axf = fig.add_subplot(gs[1, 0:3])
+    axf = fig.add_subplot(gs[2, :])
     S.style_axes(axf, th, grid="y")
     m, s = d["ls_spectrum"]
     nonzero = s > 0
@@ -473,8 +476,8 @@ def primitives_draw(d, th: S.Theme):
              zorder=4)
     axf.plot(m[~nonzero], np.full((~nonzero).sum(), floor * 1.25), linestyle="none", marker="o",
              markersize=S.MARKER_PT * 0.75, markerfacecolor="none", markeredgecolor=th.s(2), zorder=4)
-    axf.text(-12.3, floor * 1.9, "odd m: exactly 0 (off-harmonic bins)", color=th.s(2), fontsize=S.SMALL_PT,
-             ha="left", va="bottom")
+    axf.text(12.4, 0.9, "hollow: odd m, exactly 0\n(off-harmonic bins)", color=th.s(2), fontsize=S.SMALL_PT,
+             ha="right", va="top", linespacing=1.3)
     bins_per_um = d["field"] / 1000.0  # bin m ↔ m / field cycles per nm
     for f_, lab, side in ((d["f_na"], "NA/λ", "left"), (d["f_support"], "(1+σ)·NA/λ", "right")):
         mb = f_ * bins_per_um
@@ -487,7 +490,7 @@ def primitives_draw(d, th: S.Theme):
     axf.set_title("(f) line_space(65, 180): |S| along f$_x$ on the two-period field", fontsize=S.SMALL_PT + 0.5,
                   loc="left")
     # (g) the serif pattern's 2-D spectrum inside the pupil circles
-    axg = fig.add_subplot(gs[1, 3:5])
+    axg = fig.add_subplot(gs[1, 4:6])
     sp = d["serif_spectrum"]
     f = sp["f"]
     logs = np.log10(np.maximum(sp["s"], 1e-7))
@@ -497,18 +500,17 @@ def primitives_draw(d, th: S.Theme):
     for r, lab in ((d["f_na"], "NA/λ"), (d["f_support"], "(1+σ)NA/λ")):
         axg.add_patch(Circle((0, 0), r, fill=False, edgecolor=th.ink2, linewidth=S.HAIR_PT * 1.3,
                              linestyle=(0, (4, 3))))
-        axg.text(0.0, r + 0.25, lab, color=th.ink2, fontsize=S.SMALL_PT - 0.5, ha="center", va="bottom",
+        axg.text(0.0, r + 0.25, lab, color=th.ink2, fontsize=S.SMALL_PT, ha="center", va="bottom",
                  bbox=dict(boxstyle="round,pad=0.1", facecolor=th.surface, edgecolor="none", alpha=0.8))
     axg.set_xlim(-lim, lim)
     axg.set_ylim(-lim, lim)
     axg.set_aspect("equal")
     S.image_axes(axg, th)
     axg.set_xlabel("f$_x$ (cycles/µm)")
-    axg.set_ylabel("f$_y$ (cycles/µm)")
-    axg.set_title("(g) serif line: log₁₀ |S| / N² and the pupil".replace("₁₀", "$_{10}$"),
-                  fontsize=S.SMALL_PT + 0.5, loc="left")
+    axg.set_title("(g) serif line: log₁₀ |S| / N²\nand the pupil".replace("₁₀", "$_{10}$"),
+                  fontsize=S.SMALL_PT + 0.5, loc="left", linespacing=1.3)
     S.colorbar(fig, im, axg, th, "log₁₀ |S| / N²".replace("₁₀", "$_{10}$"), fraction=0.05, pad=0.04)
-    axg.set_xlabel(f"f$_x$ (cycles/µm) — F$_2$ {d['lambda']:.2f} nm, NA {d['na']:.2f}, σ {d['sigma']:.1f}")
+    axg.set_xlabel(f"f$_x$, f$_y$ (cycles/µm)\nF$_2$ {d['lambda']:.2f} nm, NA {d['na']:.2f}, σ {d['sigma']:.1f}", linespacing=1.4)
     return fig
 
 
@@ -521,15 +523,13 @@ register(FigureSpec(
         "same line as an attenuated PSM (amplitude 0.24, phase 180 degrees). Bottom: the grating's spectrum "
         "with exactly zero off-harmonic orders, and the serif pattern's 2-D spectrum inside the pupil circles."
     ,
-    caption="<strong>Mask primitives and their exact spectra.</strong> Rasterized transmittance from "
-            "<code>MaskConfig.rasterize</code> for the canonical 65/180 nm grating on a two-period commensurate "
-            "field, a 90/180 nm contact-hole array, a line with two overlapping hammerhead serifs (features painted "
-            "in order) and the same serif line as an attenuated PSM (|t| = √0.06, phase 180°); each panel names the "
-            "<code>spectrum_method</code> the engine uses. Below, |S| from <code>MaskConfig.spectrum</code>: the "
-            "grating's off-harmonic orders are exactly zero and its first orders sit outside NA/λ but inside the "
-            "(1+σ)NA/λ support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, which is why the canonical run images "
-            "them only through off-axis source points. <em>Model: exact thin-mask spectra ✅ · antialiased "
-            "rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; alternating-PSM phase regions not modelled).</em>",
+    caption="<strong>Mask primitives have exact spectra; the grating's off-harmonic orders are exactly zero.</strong> "
+            "Top, <code>MaskConfig.rasterize</code> of the 65/180 nm grating, a 90/180 nm contact array, a serifed "
+            "line and that line as an attenuated PSM (|t| = √0.06, phase 180°), each with its "
+            "<code>spectrum_method</code>. Below, the grating's first orders lie outside NA/λ, inside the (1+σ)NA/λ "
+            "support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7: only off-axis source points image them. <em>Model: "
+            "exact thin-mask spectra ✅ · antialiased rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; "
+            "alternating-PSM phase regions not modelled).</em>",
     pages=("masks.md", "python-api.md"),
     extra=_EXTRA,
 ))
@@ -627,9 +627,12 @@ def commensurate_draw(d, th: S.Theme):
         ax2.vlines(f[sel], floor, s[sel], color=th.s(slot), linewidth=S.LINE_PT * 0.8, zorder=3)
         ax2.plot(f[sel], s[sel], linestyle="none", marker="o", markersize=S.MARKER_PT * 0.55, color=th.s(slot),
                  zorder=4)
-        for f_, lab, side in ((d["f_na"], "NA/λ", "left"), (d["f_support"], "(1+σ)NA/λ", "right")):
-            S.limit_line(ax2, f_, th, lab, where=0.95, side=side)
+        # the limit labels sit above the frame, upright, clear of the stems
+        for f_, lab, ha in ((d["f_na"], "NA/λ", "right"), (d["f_support"], "(1+σ)NA/λ", "left")):
+            S.limit_line(ax2, f_, th, None)
             S.limit_line(ax2, -f_, th, None)
+            ax2.text(f_ + (0.3 if ha == "right" else -0.3), 1.02, lab, transform=ax2.get_xaxis_transform(), ha=ha,
+                     va="bottom", color=th.ink2, fontsize=S.SMALL_PT)
         for q in range(-2, 3):  # where the grating's orders belong: multiples of 1/180 nm
             if q:
                 ax2.plot([q * 1000 / 180.0], [floor * 1.6], marker="^", markersize=S.MARKER_PT * 0.7,
@@ -642,7 +645,7 @@ def commensurate_draw(d, th: S.Theme):
         n_bins = int((r["s"] > 1e-6).sum())
         ax2.set_title((f"spectrum: all {r['s'].size} bins non-zero,\nnone of them on a grating order" if key == "inc"
                        else f"spectrum: every bin is a grating order\n({n_bins} of {r['s'].size} non-zero)"),
-                      fontsize=S.SMALL_PT + 0.5, loc="left")
+                      fontsize=S.SMALL_PT + 0.5, loc="left", pad=16)
         # row 3: the aerial image
         ax3 = axes[2, j]
         S.style_axes(ax3, th, grid="both")
@@ -676,13 +679,12 @@ register(FigureSpec(
         "1.42 periods, the spectrum leaks into every bin and the image has the wrong period and contrast; on "
         "the commensurate 0.703 nm pixel only the harmonics remain and the contrast is 0.454."
     ,
-    caption="<strong>Commensurate versus incommensurate.</strong> Left, the canonical grating on the old 256 nm "
-            "default field (1.42 periods): the FFT's periodic copy inserts a defect at the field edge, the spectrum "
-            "leaks into every bin and the aerial image has the wrong period and contrast; right, the field "
-            "<code>commensurate_grid(256, 1.0)</code> picks (0.703 nm pixel, one period) gives the harmonics only "
-            "and the canonical run's contrast. The engine warns on the left-hand case and the CLI auto-adjusts, so it "
-            "occurs only when a user opts out. <em>Model: commensurate grids ✅ · exact thin-mask spectra ✅ · "
-            "Hopkins imaging ✅.</em>",
+    caption="<strong>Whole periods give clean harmonics; a truncated field leaks into every bin.</strong> Left, the "
+            "canonical grating on the old 256 nm default field (1.42 periods): a defect at the field edge, and the "
+            "image gets the wrong period and contrast; right, <code>commensurate_grid(256, 1.0)</code> picks a 0.703 "
+            "nm pixel (one period): harmonics only, the canonical contrast. The engine warns on the left-hand case "
+            "and the CLI auto-adjusts; it occurs only when a user opts out. <em>Model: commensurate grids ✅ · exact "
+            "thin-mask spectra ✅ · Hopkins imaging ✅.</em>",
     pages=("masks.md",),
     extra=_EXTRA,
 ))

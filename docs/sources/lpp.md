@@ -4,9 +4,9 @@ description: "The tin laser-produced plasma that lights production EUV scanners,
 
 # Laser-produced plasma
 
-**Status:** ✅ Implemented (🔶 CE defaults, étendue; 🧪 Gd/Tb power) — in-band spectrum, pupil fill and the drive → CE → intermediate-focus power chain are live and tested on the published NXE:3400B numbers; 250 W in band at intermediate focus; no plasma dynamics, debris or collector degradation · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🔶 CE defaults, étendue; 🧪 Gd/Tb power) — the drive-laser-to-intermediate-focus power chain is live and calibrated on the published NXE:3400B source: 250 W in band at intermediate focus; plasma dynamics, debris and collector degradation are not modelled · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Laser-produced plasma is the light source of production EUV lithography: tin droplets of around 25–30 µm leave a generator at 70 m/s, a pre-pulse flattens each one and the main pulse of a ~10 µm CO₂ laser heats it, 50 000 times a second, into a plasma whose Sn⁸⁺–Sn¹⁴⁺ transition arrays emit into the 2 % band that Mo/Si mirrors reflect. The NXE:3400B source ran a 21.5 kW drive at 6 % conversion efficiency and delivered 250 W in band at the intermediate focus — the hand-off to the scanner's illuminator and the plane every HVM figure is quoted at.</p>
+<p class="huv-lead">Laser-produced plasma lights every production EUV scanner: a CO₂ laser heats tin droplets, 50 000 times a second, into a plasma that emits in the mirror band. The NXE:3400B source turned a 21.5 kW drive at 6 % conversion efficiency into 250 W in band at intermediate focus, the plane HVM figures use. The model keeps that chain live and calibrated, and projects it to gadolinium and terbium at 6.x nm. Use it for source-power and dose budgets, not plasma physics: hydrodynamics, debris and collector degradation are out of scope.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The tin laser-produced plasma that lights production EUV scanners,
 ![Two lanes to a top-hat pupil of sigma 0.9: a CO2 laser hits 25 to 30 micrometre Sn droplets, the plasma emits into 2 pi sr and a collector focuses it at the intermediate focus; a capacitor bank pinches Xe or Sn, grazing shells collect it and an etendue cut sets the IF power.](../assets/images/diagrams/sources-cluster-plasma-light.svg#gh-light-mode-only)
 ![Two lanes to a top-hat pupil of sigma 0.9: a CO2 laser hits 25 to 30 micrometre Sn droplets, the plasma emits into 2 pi sr and a collector focuses it at the intermediate focus; a capacitor bank pinches Xe or Sn, grazing shells collect it and an etendue cut sets the IF power.](../assets/images/diagrams/sources-cluster-plasma-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> LPP: a CO₂ (or 1–2 µm solid-state) drive laser hits 25–30 µm tin droplets 50 000 times a second, the Sn⁸⁺–Sn¹⁴⁺ plasma emits in band into 2π sr, and a normal-incidence Mo/Si collector brings the light to the intermediate focus where the model states its power. DPP/LDP: a capacitor bank pinches Xe gas or Sn vapour into a millimetre column, grazing shells with a debris trap collect it, and the étendue cut f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the spatially incoherent top-hat pupil (σ 0.9). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Log-power waterfall of six laser-produced-plasma chains from drive laser through in-band emission into 2π and power at intermediate focus to the wafer: the tin CO₂ chain lands on 250 W at IF, the NXE:3800E class on 500 W, the Gd and Tb 6.x nm projections near 12 W.](../assets/images/sim/sources-power-chain-lpp-light.png#gh-light-mode-only)
-![Log-power waterfall of six laser-produced-plasma chains from drive laser through in-band emission into 2π and power at intermediate focus to the wafer: the tin CO₂ chain lands on 250 W at IF, the NXE:3800E class on 500 W, the Gd and Tb 6.x nm projections near 12 W.](../assets/images/sim/sources-power-chain-lpp-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>From the drive laser to the wafer, six LPP chains.</strong> Each bar is a number the code reports: drive power × conversion efficiency gives the in-band emission into 2π sr, × η₂π→IF × f_étendue the power at intermediate focus, × the model's Mo/Si (or La/B) column the power on the wafer. η = 250/1290 is calibrated so the NXE:3400B chain lands on its published 250 W; the 2 µm conversion efficiency and the Gd/Tb powers are projections, the 500 W chain assumes a doubled drive. <em>Model: Laser-produced plasma ✅ (🔶 CE defaults, étendue; 🧪 Gd/Tb power) · Dose-limited wafer throughput 🔶.</em></figcaption>
+<figcaption><strong>Both plasma sources deliver at the intermediate focus.</strong> LPP: a CO₂ (or 1–2 µm solid-state) laser hits 25–30 µm tin droplets 50 000 times a second and a normal-incidence Mo/Si collector brings the Sn⁸⁺–Sn¹⁴⁺ in-band emission to IF; DPP/LDP: a capacitor bank pinches Xe gas or Sn vapour into a millimetre column, grazing shells with a debris trap collect it, and the étendue cut f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the spatially incoherent top-hat pupil (σ 0.9). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -35,11 +27,7 @@ description: "The tin laser-produced plasma that lights production EUV scanners,
 | Wafers per hour from the IF power | 🔶 Simplified | ten 0.70 mirrors and a 0.65 mask, lumped overheads | [throughput](index.md#dose-limited-throughput) |
 | Pulse-to-pulse jitter, plasma hydrodynamics, debris, collector lifetime | not modelled | out of scope (`shot_to_shot_rms = 0`) | [What the model does](#what-the-model-does) |
 
-**Same thing elsewhere:** Python `SourceConfig.lpp_sn_13nm5(sigma=0.9)` · TOML `[source] type = "lpp"` · CLI `highuvlith sources --family lpp` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead">The model keeps that chain live and calibrated to the published 250 W, keeps the étendue check explicit, and extrapolates the same architecture to gadolinium and terbium plasmas at 6.x nm — where the usable band collapses to ~0.6 %, the best measured conversion efficiency is 0.54–0.8 % and no watt-level in-band source has been demonstrated, so the Gd/Tb powers are projections and are labelled so. Plasma hydrodynamics, debris and collector degradation are out of scope.</p>
 
 <div class="huv-glance" markdown>
 
@@ -47,11 +35,12 @@ description: "The tin laser-produced plasma that lights production EUV scanners,
 |---|---|
 | Wavelength | 13.5 nm (Sn), 6.7 nm (Gd), 6.5 nm (Tb) — emission bands fixed by the fuel |
 | Band / class | the mirror-selected band: 2 % ≈ 270 pm (Mo/Si), ~0.6 % ≈ 40 / 39 pm (La/B); laser-driven droplet plasma |
-| Coherence → pupil | incoherent plasma, trait default 0 → top-hat σ 0.9 |
+| Coherence → pupil | spatially incoherent plasma → uniform disk fill, σ 0.9 |
 | Power | Sn 250 W in band **at intermediate focus** (NXE:3400B chain: 21.5 kW CO₂ × 6 % × η 250/1290); 500 W (NXE:3800E class, assumed doubled drive); Gd 13.6 W, Tb 11.6 W at IF — projections |
 | Presets | `lpp_sn_13nm5(sigma, drive_laser=…)`, `lpp_sn_13nm5_500w()`, `lpp_gd_6nm7()`, `lpp_tb_6nm5()` |
-| Grade | ✅ Implemented (🔶 CE defaults, étendue; 🧪 Gd/Tb power) |
 | Compare with | [DPP](dpp.md) · [XFEL](xfel.md) · [SSMB](ssmb.md) · history: [The road to EUV](../history/euv.md#the-source-problem-20012013) · future: [Beyond EUV](../future/beyond-euv.md) |
+
+**Same thing elsewhere:** Python `SourceConfig.lpp_sn_13nm5(sigma=0.9)` · TOML `[source] type = "lpp"` · CLI `highuvlith sources --family lpp` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -72,14 +61,14 @@ flowchart LR
 
 ## Key equations
 
-The plasma emits broadband unresolved-transition-array radiation; the **multilayer mirror train, not the plasma, defines the usable band**: 2 % ≈ 270 pm around 13.5 nm for Mo/Si, ~0.6 % ≈ 40 pm for La/B near 6.65 nm, just longward of the boron K edge (188 eV = 6.595 nm) — the 6.7 nm Gd preset sits slightly off that peak.
+Tin droplets of around 25–30 µm leave a generator at 70 m/s; a pre-pulse flattens each one and the main pulse of a ~10 µm CO₂ laser heats it into a plasma whose Sn⁸⁺–Sn¹⁴⁺ transition arrays emit into the 2 % band that Mo/Si mirrors reflect. The intermediate focus is the hand-off to the scanner's illuminator. The plasma emits broadband unresolved-transition-array radiation; the **multilayer mirror train, not the plasma, defines the usable band**: 2 % ≈ 270 pm around 13.5 nm for Mo/Si, ~0.6 % ≈ 40 pm for La/B near 6.65 nm, just longward of the boron K edge (188 eV = 6.595 nm) — the 6.7 nm Gd preset sits slightly off that peak.
 
 <figure markdown="span">
 
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-light.png#gh-light-mode-only)
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Multilayer mirrors from Parratt recursion with CXRO/Henke constants.</strong> (a) Mo/Si 40 × 6.9 nm (Mo fraction 0.4, ideal interfaces) against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B with periods tuned to 6.7 / 6.65 nm sit well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) because interdiffusion and roughness are off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
+<figcaption><strong>Computed peaks sit above the measured records, because every interface here is ideal.</strong> Parratt recursion with CXRO/Henke constants: (a) Mo/Si, 40 × 6.9 nm, against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B tuned to 6.7 / 6.65 nm, well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) with interdiffusion and roughness off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
 </figure>
 
 In-band power at intermediate focus follows the live power chain, where η₂π→IF (the `transport_efficiency` field) lumps collector solid angle, collector reflectance and debris / buffer-gas / spectral-purity losses, and f_étendue is the étendue-limited usable fraction:
@@ -111,6 +100,14 @@ With the assumed NXE-like geometry (`LppGeometry::nxe_like()`: d = 200 µm, Ω =
 
 ## Real machines
 
+<figure markdown="span">
+
+![Log-power waterfall of six laser-produced-plasma chains from drive laser through in-band emission into 2π and power at intermediate focus to the wafer: the tin CO₂ chain lands on 250 W at IF, the NXE:3800E class on 500 W, the Gd and Tb 6.x nm projections near 12 W.](../assets/images/sim/sources-power-chain-lpp-light.png#gh-light-mode-only)
+![Log-power waterfall of six laser-produced-plasma chains from drive laser through in-band emission into 2π and power at intermediate focus to the wafer: the tin CO₂ chain lands on 250 W at IF, the NXE:3800E class on 500 W, the Gd and Tb 6.x nm projections near 12 W.](../assets/images/sim/sources-power-chain-lpp-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>From the drive laser to the wafer, six LPP chains.</strong> Each bar is a number the code reports: drive × conversion efficiency gives the in-band emission into 2π sr, × η₂π→IF × f_étendue the power at intermediate focus, × the Mo/Si (or La/B) column the power on the wafer. η = 250/1290 is calibrated (the ringed bar) so the NXE:3400B chain lands on its published 250 W; the 2 µm efficiency and the Gd/Tb powers are projections, and the 500 W chain assumes a doubled drive. <em>Model: Laser-produced plasma ✅ (🔶 CE defaults, étendue; 🧪 Gd/Tb power) · Dose-limited wafer throughput 🔶.</em></figcaption>
+</figure>
+
 <!-- huv-table: stack -->
 
 | Machine / measurement | Value | Plane / provenance | Reference |
@@ -124,7 +121,7 @@ With the assumed NXE-like geometry (`LppGeometry::nxe_like()`: d = 200 µm, Ω =
 | Gd plasma, 1064 nm drive (2010) | CE 1.3 %, bandwidth not stated | measured | Otsuka [9] |
 | Endo kW-class BEUV concept (2012) | 1 kW at IF from CE 1.5 % and a 160 kW CO₂ drive | design | 2012 EUVL workshop |
 
-The HVM band for charts is therefore ~250 W → ~1 kW at IF. Each 13.5 nm photon carries 91.84 eV against 6.42 eV at 193 nm — 14.3× fewer photons per mJ/cm², which is what couples source power to stochastics so tightly ([the stochastic frontier](../future/stochastic-frontier.md)). The preset chains — Sn CO₂, 500 W class, 1 µm, 2 µm, Gd, Tb — are the Physics Strip figure above; Russia's separate 11.2 nm programme (Xe plasma, Ru/Be mirrors) is on [Beyond EUV](../future/beyond-euv.md).
+For gadolinium and terbium the usable band collapses to ~0.6 %, the best measured conversion efficiency is 0.54–0.8 % and no watt-level in-band source has been demonstrated, so the Gd/Tb powers are projections and are labelled so; the tin chain is the one calibrated to the published 250 W. The HVM band for charts is therefore ~250 W → ~1 kW at IF. Each 13.5 nm photon carries 91.84 eV against 6.42 eV at 193 nm — 14.3× fewer photons per mJ/cm², which is what couples source power to stochastics so tightly ([the stochastic frontier](../future/stochastic-frontier.md)). The preset chains — Sn CO₂, 500 W class, 1 µm, 2 µm, Gd, Tb — are the figure above; Russia's separate 11.2 nm programme (Xe plasma, Ru/Be mirrors) is on [Beyond EUV](../future/beyond-euv.md).
 
 ## What the model does
 
@@ -248,9 +245,13 @@ Examples: [`sim_lpp_sn.toml`](../../examples/sim_lpp_sn.toml), [`sim_lpp_gd.toml
 ## References
 
 1. O. O. Versolato, "Physics of laser-driven tin plasma sources of EUV radiation for nanolithography," *Plasma Sources Sci. Technol.* **28**, 083001 (2019), doi:10.1088/1361-6595/ab3302.
-2. I. Fomenkov, NXE:3400B source parameters, 2017 Source Workshop, https://www.euvlitho.com/2017/S1.pdf; I. Fomenkov et al., *Adv. Opt. Technol.* **6**, 173 (2017), doi:10.1515/aot-2017-0029; Miyazaki & Yen (2019), doi:10.2494/photopolymer.32.195 [3].
-3. ASML Investor Day, 14 November 2024 (SEC exhibit 99.4): NXE:3800E "500W EUV Source", 740 W demonstrated [4]; ASML Annual Report 2025, p. 31 — 1 kW EUV source demonstrated (April 2025) [5].
-4. Gd/Tb emission optima (6.775 nm / 6.515 nm), doi:10.1063/1.3506520 [6]; T. Higashiguchi et al., *Appl. Phys. Lett.* **99**, 191502 (2011), doi:10.1063/1.3660275 — 0.54 % CE in the 0.6 % band [7].
-5. CO₂-laser-driven Gd plasma, 0.7 % CE in the 0.6 % band, *Opt. Express* **21**, 31837 (2013) [8]; T. Otsuka et al., *Appl. Phys. Lett.* **97**, 111503 (2010) — 1.3 % CE with a 1064 nm drive [9].
+2. I. Fomenkov, NXE:3400B source parameters, 2017 Source Workshop, https://www.euvlitho.com/2017/S1.pdf; I. Fomenkov et al., *Adv. Opt. Technol.* **6**, 173 (2017), doi:10.1515/aot-2017-0029.
+3. Miyazaki & Yen (2019), doi:10.2494/photopolymer.32.195.
+4. ASML Investor Day, 14 November 2024 (SEC exhibit 99.4): NXE:3800E "500W EUV Source", 740 W demonstrated.
+5. ASML Annual Report 2025, p. 31 — 1 kW EUV source demonstrated (April 2025).
+6. Gd/Tb emission optima (6.775 nm / 6.515 nm), doi:10.1063/1.3506520.
+7. T. Higashiguchi et al., *Appl. Phys. Lett.* **99**, 191502 (2011), doi:10.1063/1.3660275 — 0.54 % CE in the 0.6 % band.
+8. CO₂-laser-driven Gd plasma, 0.7 % CE in the 0.6 % band, *Opt. Express* **21**, 31837 (2013).
+9. T. Otsuka et al., *Appl. Phys. Lett.* **97**, 111503 (2010) — 1.3 % CE with a 1064 nm drive.
 
 **Where next:** ← [VUV excimer](vuv-excimer.md) · [Discharge-produced plasma](dpp.md) → · Related: [The road to EUV](../history/euv.md) · [Beyond EUV](../future/beyond-euv.md) · [Capability matrix](../capability-matrix.md#light-sources)

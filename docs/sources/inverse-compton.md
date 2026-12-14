@@ -4,26 +4,18 @@ description: "The inverse-Compton-scattering source: exact kinematics and a phot
 
 # Inverse Compton
 
-**Status:** 🧪 Theoretical — kinematics exact; photon yield derived (Thomson luminosity × exact collection fraction); even the aggressive design point puts only ≈ 71 µW into the 2 % band at the source, 3.5 million times short of 250 W at IF · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🧪 Theoretical — the collision kinematics are exact and the photon yield is derived, not stored; even the aggressive design point puts only ≈ 71 µW into the 2 % band at the source, 3.5 million times short of 250 W at intermediate focus · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Inverse Compton scattering collides a laser pulse head-on with a relativistic electron bunch; each scattered photon is upshifted by about 4γ². The selling point is compactness: because the upshift is quadratic in γ, MeV-class electrons turn an optical photon into EUV — 1.73 MeV reaches 13.5 nm from a 1030 nm Yb laser, a benchtop accelerator against hundreds of MeV for an FEL or a storage ring.</p>
+<p class="huv-lead">Inverse Compton scattering collides a laser pulse head-on with a relativistic electron bunch and upshifts each scattered photon by about 4γ², so 1.73 MeV electrons turn 1030 nm light into 13.5 nm. Even the aggressive design point puts only ≈ 71 µW into the 2 % band at the source. The model keeps the kinematics exact and derives the yield rather than storing it. Use it to size the flux gap, not as a candidate production source.</p>
 
 <div class="huv-physics" markdown>
 
 <figure markdown="span">
 
-![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.72 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-light.svg#gh-light-mode-only)
-![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.72 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-dark.svg#gh-dark-mode-only)
+![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.73 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-light.svg#gh-light-mode-only)
+![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.73 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.72 MeV electrons (γ ≈ 4.4) gives 13.5 nm on axis inside a cone of half-angle 1/γ ≈ 13°, and the wavelength changes across the cone. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Two log-log panels for the 13.5 nm inverse-Compton design point at gamma 4.378: the collected photon fraction rises from 0.003 percent at 1 mrad to 2.8 percent at the 32.4 mrad band edge and half at 1 over gamma; the off-axis red-shift crosses the 2 percent Mo/Si band at the same 32.4 mrad.](../assets/images/sim/sources-ics-collection-light.png#gh-light-mode-only)
-![Two log-log panels for the 13.5 nm inverse-Compton design point at gamma 4.378: the collected photon fraction rises from 0.003 percent at 1 mrad to 2.8 percent at the 32.4 mrad band edge and half at 1 over gamma; the off-axis red-shift crosses the 2 percent Mo/Si band at the same 32.4 mrad.](../assets/images/sim/sources-ics-collection-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Why only 2.8 % of the scattered photons are usable.</strong> (a) The exact collection fraction of the Thomson dipole pattern boosted to the lab (<code>ics(collection_half_angle_mrad=θ)</code>) for the 1.73 MeV electrons that reach 13.5 nm from a 1030 nm laser: half the photons lie inside 1/γ ≈ 228 mrad. (b) But a photon at angle θ is red-shifted by γ²θ², so staying inside the 2 % multilayer band caps the half-angle at 32.4 mrad and the fraction at 2.8 % — the number behind the design point's 71 µW. <em>Model: Inverse Compton scattering 🧪 (✅ exact kinematics; 🔶 quadrature bandwidth).</em></figcaption>
+<figcaption><strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.73 MeV electrons (γ ≈ 4.4) gives 13.5 nm on axis inside a cone of half-angle 1/γ ≈ 13°, and the wavelength changes across the cone. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "The inverse-Compton-scattering source: exact kinematics and a phot
 
 </div>
 
-<p class="huv-lead">The catch is flux, and the model derives it rather than storing it. The Thomson cross-section times the laser photon areal density gives ≈ 3×10⁻³ scattered photons per electron even for a 10 mJ pulse focused to 10 µm, and at MeV energies the 1/γ emission cone is ~230 mrad wide, so only a few percent of those photons stay inside the 2 % reflectance band of Mo/Si mirrors. `IcsSource` keeps the kinematics exact, derives the yield from the collision luminosity and reports the shortfall against HVM power as a derived quantity instead of hiding it.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "The inverse-Compton-scattering source: exact kinematics and a phot
 | Coherence → pupil | coherent Gaussian σ ≈ 0.071 from ζ = 0.5 (assumed) through σ_core/√ζ |
 | Power | 71 µW **in the 2 % band at the source** (collected inside 32.4 mrad), derived at 100 MHz; the legacy `for_wavelength` source stores 10 µW |
 | Presets | `ics_compact_euv_13nm5()` (aggressive design point), `ics(...)` (own collision or stored yield) |
-| Grade | 🧪 Theoretical |
 | Compare with | [SSMB](ssmb.md) · [Sn LPP](lpp.md) (the 250 W benchmark) · [XFEL](xfel.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.ics_compact_euv_13nm5()` · TOML `[source] type = "ics"` · CLI `highuvlith sources --family ics` · GUI Source panel
@@ -69,6 +58,8 @@ flowchart LR
 </details>
 
 ## Key equations
+
+The catch is flux, and the model derives it rather than storing it. The Thomson cross-section times the laser photon areal density gives ≈ 3×10⁻³ scattered photons per electron even for a 10 mJ pulse focused to 10 µm, and at MeV energies the 1/γ emission cone is ~230 mrad wide, so only a few percent of those photons stay inside the 2 % reflectance band of Mo/Si mirrors. `IcsSource` reports the shortfall against HVM power as a derived quantity instead of hiding it.
 
 **Kinematics.** For a head-on collision observed at angle θ from the electron direction, with a₀ the normalized laser vector potential (a₀ ≪ 1: linear Compton; larger a₀ red-shifts the line) and γ = 1 + E_kin/m_ec²:
 
@@ -109,7 +100,7 @@ Assumptions stated in the code: linear Thomson regime (a₀ ≪ 1; the recoil pa
 
 ## Real machines
 
-No EUV ICS lithography source exists, and no production-scale EUV-lithography ICS proposal is known. Operating compact ICS machines are hard X-ray imaging sources delivering ~10¹⁰ photons/s (µW class); the model's EUV rows are design points.
+The selling point is compactness: because the upshift is quadratic in γ, MeV-class electrons turn an optical photon into EUV — a benchtop accelerator against hundreds of MeV for an FEL or a storage ring. No EUV ICS lithography source exists, and no production-scale EUV-lithography ICS proposal is known. Operating compact ICS machines are hard X-ray imaging sources delivering ~10¹⁰ photons/s (µW class); the model's EUV rows are design points.
 
 <!-- huv-table: stack -->
 
@@ -133,6 +124,14 @@ No EUV ICS lithography source exists, and no production-scale EUV-lithography IC
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Two log-log panels for the 13.5 nm inverse-Compton design point at gamma 4.378: the collected photon fraction rises from 0.003 percent at 1 mrad to 2.8 percent at the 32.4 mrad band edge and half at 1 over gamma; the off-axis red-shift crosses the 2 percent Mo/Si band at the same 32.4 mrad.](../assets/images/sim/sources-ics-collection-light.png#gh-light-mode-only)
+![Two log-log panels for the 13.5 nm inverse-Compton design point at gamma 4.378: the collected photon fraction rises from 0.003 percent at 1 mrad to 2.8 percent at the 32.4 mrad band edge and half at 1 over gamma; the off-axis red-shift crosses the 2 percent Mo/Si band at the same 32.4 mrad.](../assets/images/sim/sources-ics-collection-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Only 2.8 % of the scattered photons are usable.</strong> (a) The exact collection fraction of the boosted Thomson dipole pattern (<code>ics(collection_half_angle_mrad=θ)</code>) for 1.73 MeV electrons on a 1030 nm laser: half the photons lie inside 1/γ ≈ 228 mrad. (b) Off-axis photons are red-shifted by γ²θ², so the 2 % multilayer band caps the half-angle at 32.4 mrad and the fraction at 2.8 %, behind the design point's 71 µW. <em>Model: Inverse Compton scattering 🧪 (✅ exact kinematics; 🔶 quadrature bandwidth).</em></figcaption>
+</figure>
 
 `IcsSource` ([`source_models/ics.rs`](../../crates/highuvlith-core/src/source_models/ics.rs); shared formulas in [`physics.rs`](../../crates/highuvlith-core/src/source_models/physics.rs)) implements `LithographySource`:
 
@@ -208,7 +207,7 @@ print(f"{src.wafer_throughput(dose_mj_cm2=30.0)['wafers_per_hour']:.3g} wph")
     0.000205 wph
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); `wavelength_nm` is the *target* and the electron energy is derived from it. Example: [`examples/sim_ics.toml`](../../examples/sim_ics.toml).
 

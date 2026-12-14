@@ -1,10 +1,10 @@
 ---
-description: "The simulator section: the Rust engine stage by stage, the canonical run on every front end, and the wings (sources, processes, research modules)."
+description: "The simulator section: the Rust engine stage by stage, the canonical run on every front end, and the wings (sources, processes, optimization and research)."
 ---
 
 # Simulator
 
-<p class="huv-lead">highuvlith is a Rust lithography engine with four front ends. This section walks the engine stage by stage — source, optics, mask, Hopkins image, film, resist, metrics — and states the exactness of every stage as the capability matrix grades it. Read it in nav order to understand the physics, or jump to the canonical run below to see the same numbers come out of Python, the CLI, a TOML file and the GUI.</p>
+<p class="huv-lead">This section walks the engine stage by stage — source, optics, mask, aerial image, film, resist, metrics — and grades each stage from the capability matrix. Imaging from source to aerial image is ✅ Implemented for a thin mask, except flare and the EUV scanner pupil (🔶) and scalar imaging above NA ≈ 0.8, where vector mode applies; the resist stage is 🔶 Simplified, and the strip below grades each stage.</p>
 
 <figure markdown="span">
 
@@ -23,76 +23,28 @@ description: "The simulator section: the Rust engine stage by stage, the canonic
 | I want to … | Go to | Grade of what you will use |
 |---|---|---|
 | Print my first aerial image in five lines of Python | [Getting started](../getting-started.md) | ✅ Implemented |
+| See one image built, from pupil fill to developed resist | [From photon to pattern](../pipeline.md#from-photon-to-pattern) | ✅ Implemented (🔶 resist stages) |
 | Understand what the engine computes at each stage | [Simulation pipeline](../pipeline.md) | ✅ Implemented |
 | Pick an optic — dry, immersion, EUV, Schwarzschild, zone plate | [Optical systems](../optics.md) | ✅ Implemented (🔶 EUV projection) |
-| Image at NA ≳ 0.8 or inside a resist | [Vector imaging](../vector-imaging.md) | ✅ Implemented |
+| Image at high NA (polarization shows from NA ≈ 0.7) or inside a resist | [Vector imaging](../vector-imaging.md) | ✅ Implemented |
 | Draw a mask and get its exact spectrum | [Masks](../masks.md) | ✅ Implemented (🔶 mask model) |
 | Measure CD, NILS and a process window | [Metrics & process window](../metrics-and-process-window.md) | 🔶 Simplified (✅ CD / ILS / NILS / MEEF metrics) |
 | Look up n, k, δ, β or a Mo/Si mirror | [Materials](../materials.md) | 🔶 Simplified (✅ CXRO/Henke constants, NIST attenuation, multilayer mirrors) |
 | Expose a resist in depth and develop it | [Processes](../processes/index.md) | 🔶 Simplified |
 | Choose a light source and see what is live in its model | [Sources](../sources/index.md) | ✅ Implemented (per family) |
-| Try OPC, ILT, SRAF, multiple patterning, stochastics | [Research modules](../research-modules.md) | 🔶 Simplified |
+| Correct a mask with OPC or ILT | [Optimization & research](../research-modules.md#optimization) | ✅ Implemented |
+| Try SRAF, multiple patterning or stochastics | [Optimization & research](../research-modules.md#patterning) | 🔶 Simplified (✅ photon shot noise) |
 | See where the physics lives in the code | [Architecture](../architecture.md) | ✅ Implemented |
 
-Every grade in this table is copied from the [capability matrix](../capability-matrix.md); a page's own **Status** line is the authority for that page.
-
-### Reading order
-
-<div class="grid cards huv-cards" markdown>
-
--   **[Getting started](../getting-started.md)** · ✅ Implemented
-
-    ---
-
-    Install, run the canonical 65 nm / 180 nm case, and see the same image from Python, the CLI and the GUI.
-
--   **[Simulation pipeline](../pipeline.md)** · ✅ Implemented
-
-    ---
-
-    The seven stages in order: source sampling, pupil, exact mask spectrum, Hopkins/SOCS imaging, film, resist, metrics.
-
--   **[Optical systems](../optics.md)** · ✅ Implemented
-
-    ---
-
-    One pupil contract, four optics: refractive dry and immersion, EUV projection 🔶, Schwarzschild, Fresnel zone plate.
-
--   **[Vector imaging](../vector-imaging.md)** · ✅ Implemented
-
-    ---
-
-    TE/TM per diffraction order, the radiometric factor, the immersion index and the film-entrance Fresnel transmission.
-
--   **[Masks](../masks.md)** · ✅ Implemented
-
-    ---
-
-    Thin-mask primitives with closed-form spectra, commensurate grids, antialiased rasterization; mask model 🔶.
-
--   **[Metrics & process window](../metrics-and-process-window.md)** · 🔶 Simplified
-
-    ---
-
-    Sub-pixel CD, ILS, NILS and MEEF are ✅ Implemented; the dose-aware process window and ED analysis are 🔶 Simplified.
-
--   **[Materials](../materials.md)** · 🔶 Simplified
-
-    ---
-
-    CXRO/Henke constants, NIST attenuation, Sellmeier and VUV tables with a stated range policy, Mo/Si and La/B mirrors.
-
--   **[Architecture](../architecture.md)** · ✅ Implemented
-
-    ---
-
-    Under the hood: the crate layout, the factorized TCC data flow and the validation layering — read it last.
-
-</div>
+<a id="reading-order"></a>
+Read top to bottom, the rows are a reading order: the pipeline first, then the optics, mask and
+metrics stages, and the architecture last. Every grade is copied from the
+[capability matrix](../capability-matrix.md); a page's own **Status** line is the authority for
+that page.
 
 ## The canonical run
 
-One case threads this whole section: **65 nm lines on a 180 nm pitch, F₂ 157.63 nm, NA 0.75, σ 0.7** — the contents of `examples/sim.toml`. Python, the CLI, the TOML file and the GUI run it below; `tests/docs/test_rosetta.py` asserts that the Python numbers equal the CLI transcript on the [CLI page](../cli.md).
+One case threads this whole section: **65 nm lines on a 180 nm pitch, F₂ 157.63 nm, NA 0.75, σ 0.7** — the contents of `examples/sim.toml`. It is F₂ at 157.63 nm because highuvlith began as a 157 nm simulator ([the 157 nm detour](../history/157nm-detour.md)); the same engine at 193 nm immersion and 13.5 nm EUV is in [README examples 2–3](../../README.md#quick-start). Below, [Python](../python-api.md), the [CLI](../cli.md), its [TOML file](../configuration.md) and the [GUI](../gui.md) run it, and `tests/docs/test_rosetta.py` asserts that the Python numbers equal the CLI transcript on the CLI page. The [notebooks](../getting-started.md#notebooks) run the same engine on their own cases.
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -101,17 +53,8 @@ One case threads this whole section: **65 nm lines on a 180 nm pitch, F₂ 157.6
 ![The canonical first run drawn: a two-period aerial image of 65 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75, and its cross-section with the 0.3 threshold, a 41.2 nm printed line, contrast 0.454 and NILS 0.65.](../assets/images/sim/start-first-image-light.png#gh-light-mode-only)
 ![The canonical first run drawn: a two-period aerial image of 65 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75, and its cross-section with the 0.3 threshold, a 41.2 nm printed line, contrast 0.454 and NILS 0.65.](../assets/images/sim/start-first-image-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Your first image: the numbers printed above, drawn.</strong> 65 nm lines at 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 — the same run as <code>examples/sim.toml</code>; contrast, NILS and the printed CD at the 0.3 threshold are computed at figure time by the same call. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅; thin mask, 2 % uniform flare, no resist.</em></figcaption>
+<figcaption><strong>Your first image: the numbers the examples below print, drawn.</strong> 65 nm lines at 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 — the same run as <code>examples/sim.toml</code>; contrast, NILS and the printed CD at the 0.3 threshold are computed at figure time by the same call. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅; thin mask, 2 % uniform flare, no resist.</em></figcaption>
 </figure>
-
-| Front end | One command | Where it is documented |
-|---|---|---|
-| Python | `huv.simulate_line_space(65.0, 180.0, na=0.75)` | [Python API](../python-api.md) |
-| CLI | `highuvlith simulate --config examples/sim.toml` | [CLI](../cli.md) · [TOML configuration](../configuration.md) |
-| GUI | `cargo run --release -p highuvlith-gui -- --preset f2 --cd 65 --pitch 180` | [GUI](../gui.md) |
-| Notebooks | `examples/notebooks/01_quickstart_aerial.ipynb` | six notebooks, executed headlessly in CI |
-
-**Same thing elsewhere:** Python `simulate_line_space(65.0, 180.0, na=0.75)` · CLI `highuvlith simulate --config examples/sim.toml` · TOML `examples/sim.toml` · GUI `--preset f2 --cd 65 --pitch 180` · physics → [Simulation pipeline](../pipeline.md)
 
 </div>
 
@@ -181,7 +124,7 @@ The Python wrapper and the CLI both snap the 256-pixel grid to a commensurate 0.
 
 ## The wings
 
-The imaging chain above is the trunk. Two wings hang off it, and a third holds the research modules.
+The imaging chain above is the trunk. Two wings hang off it — sources and processes — and a third holds optimization and research.
 
 <div class="grid cards huv-cards" markdown>
 
@@ -195,18 +138,20 @@ The imaging chain above is the trunk. Two wings hang off it, and a third holds t
 
     ---
 
-    Thin-film standing waves, 3-D development, LIGA and interference are ✅ Implemented (with 🔶 parts: the level-set front, LIGA's thin-screen absorber, the interference model's scalar absorption and two-photon kinetics); the 2-D and volumetric resist models, grayscale and Talbot are 🔶 Simplified — the stages after the aerial image, and the paths that bypass the optics. Heralded ghost lithography, a projection of an electron-beam writer that does not exist, is 🧪 Theoretical and uses none of the chain but the mask.
+    What happens after the aerial image — film, resist, bake, development — and the deep-layer paths that bypass the lens. Thin film is ✅ Implemented. Heralded ghost lithography, a projection of an electron-beam writer that does not exist, is 🧪 Theoretical. Each page states its own grade, and the [process index](../processes/index.md) lists them side by side.
 
--   **[Research modules](../research-modules.md)** · ILT · OPC · SRAF · patterning · stochastics
+-   **[Optimization & research](../research-modules.md)** · ILT · OPC · SRAF · patterning · stochastics
 
     ---
 
-    ILT, OPC and photon shot noise are ✅ Implemented; SRAF, multiple patterning and LER/LWR are 🔶 Simplified; the quantum and MNSL models are 🧪 Theoretical — every one graded in the matrix.
+    ILT, OPC and photon shot noise are ✅ Implemented. SRAF, multiple patterning and LER/LWR are 🔶 Simplified. The quantum and MNSL models are 🧪 Theoretical. Each has its own row in the matrix.
 
 </div>
 
 ## Check what is real
 
 Nothing in this section claims more than the [capability matrix](../capability-matrix.md), the single source of truth for the four grades — ✅ Implemented, 🔶 Simplified, 🧪 Theoretical, 🗺️ Planned (defined in its [status taxonomy](../capability-matrix.md#status-taxonomy)). Every technical page opens with a **Status** line copied from its matrix rows, every figure caption ends with the model grades it rests on, and every Python example on these pages is run in CI with its printed output checked. When a page and the matrix disagree, the matrix wins and the page is the bug.
+
+A ✅ grade means the code computes its stated model and is validated against closed forms and independent numerical references. It does not mean the model is calibrated to wafers: resist parameters are illustrative, the mask is thin, and the engine stops at the developed resist.
 
 **Where next:** [Getting started](../getting-started.md) · [Simulation pipeline](../pipeline.md) · [Capability matrix](../capability-matrix.md)

@@ -46,7 +46,7 @@ HEADLINE_WORD = {"simulate": "contrast", "liga": "sidewall", "volumetric": "side
 
 #: Pixel box (x, y, w, h) of the ``simulate`` panel in the 2× PNG, measured in ``draw()``; the render refuses
 #: to write when the layout has moved more than CROP_TOL px from it (update the constant and re-render).
-SIMULATE_CROP_BOX = (4, 52, 389, 563)
+SIMULATE_CROP_BOX = (32, 94, 382, 533)
 CROP_TOL = 6
 
 
@@ -111,11 +111,15 @@ def _measure_crop(fig, artists, pad_in: float = 0.08) -> tuple[int, int, int, in
 def cli_draw(d, th: S.Theme):
     panels = d["panels"]
     n = len(panels)
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.8, 3.3))
-    gs = fig.add_gridspec(1, n, wspace=0.14, left=0.012, right=0.988, top=0.80, bottom=0.21)
+    # two rows for the 688 px column (three panels, then two centred under them)
+    fig = plt.figure(figsize=S.page_figsize(6.3))
+    gs = fig.add_gridspec(2, 6, wspace=0.5, hspace=0.62, left=0.012, right=0.988, top=0.86, bottom=0.115)
+    cells = [gs[0, 0:2], gs[0, 2:4], gs[0, 4:6], gs[1, 1:3], gs[1, 3:5]]
+    if n != len(cells):
+        raise AssertionError(f"cli-output-gallery lays out {len(cells)} panels, got {n}")
     axes = []
     for k, p in enumerate(panels):
-        ax = fig.add_subplot(gs[0, k])
+        ax = fig.add_subplot(cells[k])
         ax.imshow(p["rgb"], interpolation="nearest", aspect="equal")
         ax.set_anchor("N")  # the image hugs its title; a 4:1 strip leaves air below, never above
         ax.set_xticks([])
@@ -127,14 +131,14 @@ def cli_draw(d, th: S.Theme):
         ax.set_title(f"{p['command']}\n{p['config']}", fontsize=S.SMALL_PT + 0.5, color=th.ink, family="monospace",
                      linespacing=1.35, pad=5)
         h, w = p["rgb"].shape[:2]
-        cell = gs[0, k].get_position(fig)
+        cell = cells[k].get_position(fig)
         cx = (cell.x0 + cell.x1) / 2
         line1 = f"{p['what']} · {w} × {h} px"
         line2 = p["cmap"] + (f" · {HEADLINE_WORD[p['key']]} {p['headline']}" if p["headline"] else "")
-        t1 = fig.text(cx, cell.y0 - 0.035, line1, ha="center", va="top", fontsize=S.SMALL_PT - 0.5, color=th.ink2)
-        t2 = fig.text(cx, cell.y0 - 0.095, line2, ha="center", va="top", fontsize=S.SMALL_PT - 0.5, color=th.muted)
+        t1 = fig.text(cx, cell.y0 - 0.018, line1, ha="center", va="top", fontsize=S.SMALL_PT, color=th.ink2)
+        t2 = fig.text(cx, cell.y0 - 0.05, line2, ha="center", va="top", fontsize=S.SMALL_PT, color=th.muted)
         axes.append([ax, t1, t2])
-    fig.text(0.012, 0.975, "What the CLI writes with --output <file>.png — its own files, shown pixel for pixel",
+    fig.text(0.012, 0.985, "What the CLI writes with --output <file>.png — its own files, shown pixel for pixel",
              ha="left", va="top", fontsize=S.SMALL_PT + 0.5, color=th.ink2)
     box = _measure_crop(fig, axes[0])  # the simulate panel with its title and footers
     if any(abs(a - b) > CROP_TOL for a, b in zip(box, SIMULATE_CROP_BOX)):
@@ -153,12 +157,12 @@ register(FigureSpec(
     alt="Five PNGs the highuvlith command line wrote, pixel for pixel: the aerial image of simulate examples/sim.toml "
         "(contrast 0.4545), the LIGA developed-depth map, the volumetric x–z developed profile, the Talbot wafer-plane "
         "image (contrast 0.457) and the ILT mask of optimize examples/optimize_ilt.toml.",
-    caption="<strong>What the CLI writes.</strong> Its own PNGs for five bundled configs, untouched (its own colormap and "
-            "min–max normalisation); each panel names the command, its config, what the image is and the size the binary "
-            "wrote. <code>simulate</code> saves the aerial image, <code>deep</code> the mode's characteristic map "
-            "(LIGA developed depth, volumetric x–z profile, Talbot wafer-plane image) and <code>optimize</code> the "
-            "optimized mask; the headline number under each panel is the one the command prints. "
-            "<em>Grades per command as in the At-a-glance table below; the CLI's own files.</em>",
+    caption="<strong>The CLI's own PNGs for five bundled configs, untouched.</strong> Each keeps the CLI's colormap "
+            "and min–max normalisation, and each panel names the command, its config, what the image is and the size "
+            "the binary wrote: <code>simulate</code> saves the aerial image, <code>deep</code> the mode's "
+            "characteristic map (LIGA developed depth, volumetric x–z profile, Talbot wafer-plane image) and "
+            "<code>optimize</code> the optimized mask. The headline number under each panel is the one the command "
+            "prints. <em>Grades per command as in the At-a-glance table below; the CLI's own files.</em>",
     pages=("cli.md",),
     hero_on=("cli.md",),
     extra={
@@ -169,11 +173,12 @@ register(FigureSpec(
                 box=SIMULATE_CROP_BOX,
                 alt="The 256 × 256 px aerial-image PNG that highuvlith simulate --config examples/sim.toml --output writes "
                     "for 65 nm lines on a 180 nm pitch, through the CLI's Inferno colormap, with its printed contrast.",
-                caption="<strong>The PNG the command line writes.</strong> <code>highuvlith simulate --config "
-                        "examples/sim.toml --output aerial.png</code> saves the aerial image of the canonical run "
-                        "(65 nm lines, 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7) as a min–max normalised "
-                        "RGB PNG through its own Inferno colormap; the contrast under the panel is the one it prints. "
-                        "<em>The CLI's own file; the same run as the Python example above.</em>",
+                caption="<strong>The aerial image as the command line saves it, in its own colormap.</strong> "
+                        "<code>highuvlith simulate --config examples/sim.toml --output aerial.png</code> saves the "
+                        "aerial image of the canonical run (65 nm lines, 180 nm pitch, F<sub>2</sub> 157.63 nm, NA "
+                        "0.75, σ 0.7) as a min–max normalised RGB PNG through its own Inferno colormap; the contrast "
+                        "under the panel is the one it prints. <em>The CLI's own file; the same run as the Python "
+                        "example above.</em>",
             ),
         },
     },

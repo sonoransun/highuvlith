@@ -253,7 +253,7 @@ PITCH_CAPTION = ("<strong>Gate and metal pitch against the node name.</strong> B
 
 def chart_pitch_scaling(theme: style.Theme) -> Path:
     with style.use(theme):
-        fig, ax = plt.subplots(figsize=(8.6, 4.9))
+        fig, ax = plt.subplots(figsize=(8.4, 4.8))
         series = (("Contacted gate pitch (CPP)", theme.s(1), -0.16, 2, 3), ("Minimum metal pitch (MMP)", theme.s(2), 0.16, 4, 5))
         for lab, col, off, lo_i, hi_i in series:
             hvm_x, hvm_mid = [], []
@@ -318,7 +318,7 @@ IRDS_CAPTION = ("<strong>IRDS ground-rule targets, 2022 versus 2024 edition.</st
 
 def chart_irds(theme: style.Theme) -> Path:
     with style.use(theme):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.8), sharex=True)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.3, 3.6), sharex=True)
         for data, col, lab in ((IRDS_2022, theme.s(1), "IRDS 2022 edition"), (IRDS_2024, theme.s(2), "IRDS 2024 edition")):
             yrs = [d[0] for d in data]
             for ax, idx in ((ax1, 1), (ax2, 2)):
@@ -358,12 +358,12 @@ K1_ALT = ("Required k1 against line/space pitch for ArF immersion (NA 1.35), EUV
 K1_CAPTION = ("<strong>The k₁ a single exposure needs, pitch by pitch.</strong> Where a tool's line enters the shaded "
               "band below 0.25 that tool needs multipatterning; dots are the vendor half-pitch resolution specs (ASML "
               "product pages), ticks the tightest metal pitches of the processes named. "
-              "<em>Closed form; not the engine. No model badge.</em>")
+              "<em>Closed form; not the engine.</em>")
 
 
 def chart_k1(theme: style.Theme) -> Path:
     with style.use(theme):
-        fig, ax = plt.subplots(figsize=(8.6, 4.8))
+        fig, ax = plt.subplots(figsize=(8.4, 4.8))
         pitch = np.linspace(4.0, 100.0, 600)
         cols = [theme.s(2), theme.s(1), theme.s(3)]
         ax.axhspan(0.0, K1_FLOOR, color=theme.band, zorder=0, lw=0)
@@ -406,12 +406,12 @@ PHOTONS_ALT = ("Two panels. Left: incident photons on a 20 nm by 20 nm area agai
                "3-sigma photon-count noise, 3.3 and 2.6 percent for EUV at those doses, under 1 percent for ArF.")
 PHOTONS_CAPTION = ("<strong>Photon shot noise at ArF and EUV doses.</strong> Incident photons on a (20 nm)² area from "
                    "E = hc/λ and Poisson statistics; dots mark the doses at which ASML quotes NXE and EXE throughput. "
-                   "<em>Closed form; not the engine. No model badge.</em>")
+                   "<em>Closed form; not the engine.</em>")
 
 
 def chart_photons(theme: style.Theme) -> Path:
     with style.use(theme):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 4.0))
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.3, 3.9))
         dose = np.linspace(10, 100, 400)
         area = 20.0 * 20.0
         series = [("EUV 13.5 nm", 13.5, theme.s(1)), ("ArF 193 nm", 193.0, theme.s(2))]
@@ -547,7 +547,7 @@ def draw_node_ladder(theme: str, highlight: tuple[int, int] | None = None) -> st
         s.text(x + dx, ypitch(math.sqrt(lo * hi)) + 4, label, size=K.SMALL, anchor=anchor, color="ink2", halo=True)
     s.text(_xy(2030), ypitch(12.6), "IRDS 2024 roadmap", size=K.SMALL, color="ink2", halo=True)
     # lane 3: node names on their own log scale (100 → 1 nm) as a descending dotted line of squares
-    na_, nb_ = 282, 322
+    na_, nb_ = 294, 326  # below the lane's eyebrow, so the 100 tick never meets NODE NAME
 
     def yname(nm: float) -> float:
         return nb_ - (math.log10(nm) - 0) / 2 * (nb_ - na_)
@@ -558,7 +558,7 @@ def draw_node_ladder(theme: str, highlight: tuple[int, int] | None = None) -> st
         x, y = _xy(yr), yname(v)
         _mark(s, x, y, 4, s.c("muted"), "announced" if status != "hvm" else "reported", shape="square")
         s.text(x, y + 15 if v > 3.5 else y - 8, name, size=K.SMALL, color="ink2", halo=True)
-    s.text(X0 - 10, na_ + 8, "100", size=K.SMALL, anchor="end", color="muted")
+    s.text(X0 - 10, na_ + 5, "100", size=K.SMALL, anchor="end", color="muted")
     s.text(X0 - 10, nb_ + 4, "1", size=K.SMALL, anchor="end", color="muted")
     # lane 4: critical-layer tool bands
     rows = [366, 388, 410, 432]
@@ -580,6 +580,15 @@ def draw_node_ladder(theme: str, highlight: tuple[int, int] | None = None) -> st
         s.line(x, 456, x, 460 if yr % 10 else 463, "axis", 1.0)
         if yr % 5 == 0 or yr == 2033:
             s.text(x, 476, str(yr), size=K.SMALL, color="ink2")
+    # the era highlight: dim everything outside the span (not the legend), bracket it at the top
+    if highlight is not None:
+        ya, yb = highlight
+        xa, xb = _xy(ya), _xy(yb)
+        s.rect(0, 0, xa, 482, fill="surface", stroke="none", opacity=0.62)
+        s.rect(xb, 0, LADDER_W - xb, 482, fill="surface", stroke="none", opacity=0.62)
+        s.rect(xa, 30, xb - xa, 428, fill="none", stroke="hue:nodes", sw=1.2, rx=4)
+        s.line(xa, 22, xb, 22, "hue:nodes", 2.0)
+        s.text((xa + xb) / 2, 14, f"You are here: {ya}–{yb}", size=K.LABEL, weight=600, color="ink", halo=True)
     # legend
     lx, ly = X0 - 6, 494
     s.circle(lx + 6, ly - 4, 4.2, fill=col, stroke="surface", sw=1.2)
@@ -593,15 +602,6 @@ def draw_node_ladder(theme: str, highlight: tuple[int, int] | None = None) -> st
     lx += 18 + K.text_width("announced name", K.SMALL) + 18
     s.rect(lx, ly - 10, 14, 12, fill=s.hatch("hna2", s.c("magenta"), 4, 0.9), stroke="magenta", sw=0.9, rx=2)
     s.text(lx + 20, ly, "selected layers, reported", size=K.SMALL, anchor="start", color="ink2")
-    # the era highlight: dim everything outside the span, bracket it at the top
-    if highlight is not None:
-        ya, yb = highlight
-        xa, xb = _xy(ya), _xy(yb)
-        s.rect(0, 0, xa, LADDER_H, fill="surface", stroke="none", opacity=0.62)
-        s.rect(xb, 0, LADDER_W - xb, LADDER_H, fill="surface", stroke="none", opacity=0.62)
-        s.rect(xa, 30, xb - xa, 428, fill="none", stroke="hue:nodes", sw=1.2, rx=4)
-        s.line(xa, 22, xb, 22, "hue:nodes", 2.0)
-        s.text((xa + xb) / 2, 14, f"You are here: {ya}–{yb}", size=K.LABEL, weight=600, color="ink", halo=True)
     return s.render()
 
 
@@ -611,7 +611,7 @@ LADDER_ALT = ("Four lanes against the years 2003 to 2033: transistor type (plana
 LADDER_CAPTION = ("<strong>Twenty years of nodes on one ruler.</strong> A node name is a label, the pitch is the "
                   "dimension, and the tool follows the pitch; rounded reported values for the tightest layers, "
                   "company-specific where sources differ; hollow and hatched marks are announced or roadmap items. "
-                  "Sources in make_node_figures.py. <em>Data chart; no model badge.</em>")
+                  "<em>Data chart from make_node_figures.py; no model badge.</em>")
 
 
 def gen_node_ladder() -> list[Path]:
@@ -631,8 +631,8 @@ HEAT_ALT = ("A matrix of the k1 each tool would need for the tightest metal pitc
             "hatched (impossible in one exposure), the three IRDS rows are marked as projections.")
 HEAT_CAPTION = ("<strong>The k₁ each tool would need, node by node.</strong> k₁ = (pitch/2)·NA/λ for the tightest "
                 "reported metal pitch on 193i (NA 1.35), EUV (NA 0.33) and High-NA EUV (NA 0.55); hatched cells sit "
-                "below the 0.25 floor, where one exposure cannot print the pitch. "
-                "<em>Reported, rounded pitches; IRDS rows are projections. Data chart; no model badge.</em>")
+                "below the 0.25 floor, where one exposure cannot print the pitch. Pitches are reported and rounded; "
+                "IRDS rows are projections. <em>Data chart from make_node_figures.py; no model badge.</em>")
 HEAT_BINS = (0.50, 0.40, 0.33, 0.28, K1_FLOOR)  # k1 at or above the i-th value -> ramp step i (0 = lightest)
 
 
@@ -643,12 +643,28 @@ def _heat_step(k1: float) -> int:
     return -1
 
 
-def draw_k1_heatmap(theme: str) -> str:
-    s = K.Svg(960, 470, theme, "The k1 each tool would need, node by node", HEAT_ALT, generator=GENERATOR)
+#: Dark theme: the ramp step is mixed into the page surface at a strength that grows with the step (the chip-tint
+#: grammar of the matrix map, graded so the cells still read as a heat-map), with a border in the step colour and the
+#: value in the strong ink — 4.7–12.9:1 on every fill instead of near-black type on full-strength blue.
+HEAT_TINT_DARK = (0.16, 0.22, 0.29, 0.36, 0.44)
+HEAT_BORDER_DARK = 0.75
+
+
+def _heat_paint(s: K.Svg, theme: str, step: int) -> tuple[str, str | None, str]:
+    """(fill, stroke, text colour) of a heat-map cell of ramp ``step`` in ``theme``."""
     ramp = tokens.ORDINAL[theme]
+    if theme == "dark":
+        surf = s.t["surface"]
+        return (tokens.mix(ramp[step], surf, HEAT_TINT_DARK[step]), tokens.mix(ramp[step], surf, HEAT_BORDER_DARK),
+                s.c("ink"))
+    return ramp[step], None, tokens.text_on(ramp[step])
+
+
+def draw_k1_heatmap(theme: str) -> str:
+    s = K.Svg(960, 494, theme, "The k1 each tool would need, node by node", HEAT_ALT, generator=GENERATOR)
     x_label, x_cols, cw, rh = 20, (360, 555, 750), 190, 27
     y_head = 50
-    s.text(x_label, 24, "Required k₁ for the tightest metal pitch, one exposure", size=15, anchor="start", weight=600)
+    s.text(x_label, 24, "Required k₁ for the tightest metal pitch, one exposure", size=15.5, anchor="start", weight=600)
     s.text(x_label, y_head + 18, "Generation (tightest metal pitch)", size=K.SMALL, anchor="start", color="muted", weight=600)
     for (label, _lam, _na), x in zip(K1_COLUMNS, x_cols):
         s.text(x + cw / 2, y_head + 18, label, size=K.LABEL, weight=600, color="ink")
@@ -671,27 +687,27 @@ def draw_k1_heatmap(theme: str) -> str:
                 s.rect(x + 2, y + 2, cw - 4, rh - 4, fill=hatch, stroke="axis", sw=0.8, rx=3)
                 s.text(x + cw / 2, y + 18, txt, size=K.LABEL, color="ink2", halo=True)
             else:
-                step = _heat_step(a)
-                fill = ramp[step]
-                s.rect(x + 2, y + 2, cw - 4, rh - 4, fill=fill, stroke="none", rx=3)
-                s.text(x + cw / 2, y + 18, txt, size=K.LABEL, color=tokens.text_on(fill), weight=600)
+                fill, stroke, ink = _heat_paint(s, theme, _heat_step(a))
+                s.rect(x + 2, y + 2, cw - 4, rh - 4, fill=fill, stroke=stroke or "none", sw=1.0, rx=3)
+                s.text(x + cw / 2, y + 18, txt, size=K.LABEL, color=ink, weight=600)
         y += rh
-    # legend
+    # legend: the ramp and the floor on one line, the projection box and the dash note under it
     ly = y + 28
     s.text(x_label, ly, "k₁ needed", size=K.SMALL, anchor="start", color="ink2")
     lx = x_label + K.text_width("k₁ needed", K.SMALL) + 12
     labels = ("≥ 0.50", "0.40", "0.33", "0.28", "0.25")
     for i, lab in enumerate(labels):
-        s.rect(lx, ly - 11, 46, 14, fill=ramp[i], stroke="none", rx=2)
-        s.text(lx + 23, ly, lab, size=K.SMALL, color=tokens.text_on(ramp[i]))
-        lx += 48
-    lx += 14
-    s.rect(lx, ly - 11, 30, 14, fill=hatch, stroke="axis", sw=0.8, rx=2)
+        fill, stroke, ink = _heat_paint(s, theme, i)
+        s.rect(lx, ly - 13, 54, 18, fill=fill, stroke=stroke or "none", sw=1.0, rx=2)
+        s.text(lx + 27, ly + 1, lab, size=K.SMALL, color=ink, weight=600)
+        lx += 57
+    lx += 16
+    s.rect(lx, ly - 13, 30, 18, fill=hatch, stroke="axis", sw=0.8, rx=2)
     s.text(lx + 38, ly, "below 0.25: impossible in one exposure", size=K.SMALL, anchor="start", color="ink2")
-    lx += 38 + K.text_width("below 0.25: impossible in one exposure", K.SMALL) + 18
-    s.rect(lx, ly - 11, 30, 14, fill="none", stroke="muted", sw=0.9, dash="4 3", rx=2)
-    s.text(lx + 38, ly, "IRDS rows: projections, not announcements", size=K.SMALL, anchor="start", color="ink2")
-    s.text(x_label, ly + 24, "— : the tool was not in production for that generation. "
+    ly2 = ly + 26
+    s.rect(x_label, ly2 - 13, 30, 18, fill="none", stroke="muted", sw=0.9, dash="4 3", rx=2)
+    s.text(x_label + 38, ly2, "IRDS rows: projections, not announcements", size=K.SMALL, anchor="start", color="ink2")
+    s.text(x_label, ly2 + 24, "— : the tool was not in production for that generation. "
            "Pitches are rounded reported values; sources on the litho-math page.", size=K.SMALL, anchor="start", color="muted")
     return s.render()
 
@@ -737,7 +753,7 @@ for _era, (_page, _ya, _yb) in ERAS.items():
         alt=f"The node ruler of the section index with the years {_ya}–{_yb} highlighted and the rest dimmed: "
             "transistor type, tightest metal pitch, node name and critical-layer tool against the year.",
         caption=f"<strong>You are here: {_ya}–{_yb}.</strong> This chapter's years on the node ruler of the "
-                "section index. <em>Data chart; no model badge.</em>",
+                "section index. <em>Data chart from make_node_figures.py; no model badge.</em>",
         pages=(_page,), generator=gen_node_ladder, platform_independent=True,
     ), module="make_node_figures.py")
 
@@ -759,7 +775,9 @@ def check() -> list[str]:
     for line in page.read_text(encoding="utf-8").splitlines():
         if not line.startswith("| ") or "|---" in line:
             continue
-        cells = [c.strip().replace("**", "") for c in line.strip().strip("|").split("|")]
+        # cells as text: bold dropped and a linked row name ("[22 nm (Intel)](22-to-10nm.md)") read as its label
+        cells = [re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", c.strip().replace("**", ""))
+                 for c in line.strip().strip("|").split("|")]
         if len(cells) == 6:
             rows[cells[0]] = cells[1:5]
     for gen, lo, hi, cols, _prov in K1_ROWS:

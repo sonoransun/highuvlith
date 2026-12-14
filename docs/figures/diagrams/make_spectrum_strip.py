@@ -2,7 +2,7 @@
 """D1 — the Spectrum Strip: one generator, one axis of light, five variants (DESIGN §5.1).
 
 A horizontal log-λ axis 500 → 0.05 nm (piecewise: the decade above 100 nm, where every
-lamp and laser line sits, takes 36 % of the width and the 3.3 decades below it the rest;
+lamp and laser line sits, takes 40 % of the width and the 3.3 decades below it the rest;
 the break is marked on the band and every decade is ticked and labelled, so the ruler
 stays honest while the lines stay legible). The band is coloured by wavelength through
 the brand gradient (``tokens.SPECTRUM`` mapped 436 → 13.5 nm, fading to the muted ink
@@ -67,6 +67,15 @@ TOOLS_CSV = REPO / "docs" / "figures" / "history" / "litho_tools.csv"
 READINESS_CSV = REPO / "docs" / "figures" / "future" / "readiness.csv"
 GENERATOR = "docs/figures/diagrams/make_spectrum_strip.py"
 HC_EV_NM = 1239.84193
+#: Label size: the 960-unit strips sit at the full 688 px page column (scale 0.72), so labels take the
+#: small token (14 units -> 10 px); the 400-unit narrow twins keep 12.5 units (11 px at a 358 px phone column).
+TS = K.SMALL
+NTS = 12.5
+
+
+def _ts(s: K.Svg) -> float:
+    """The label size for this canvas: TS on the wide strips, NTS on the phone twins."""
+    return NTS if s.w <= 400 else TS
 
 # ---------------------------------------------------------------------------
 # Data tables
@@ -301,7 +310,7 @@ def load_rungs() -> list[tuple]:
 class Axis:
     """Piecewise log-λ axis: ``segments`` = [(left_nm, right_nm, width fraction), …], left to right."""
 
-    def __init__(self, x0: float, x1: float, segments=((500.0, 100.0, 0.36), (100.0, 0.05, 0.64))):
+    def __init__(self, x0: float, x1: float, segments=((500.0, 100.0, 0.40), (100.0, 0.05, 0.60))):
         self.x0, self.x1 = x0, x1
         self.segments = []
         xa = x0
@@ -377,6 +386,7 @@ def ruler(s: K.Svg, ax: Axis, y: float, *, labels=(500, 200, 100, 10, 1, 0.1, 0.
           opacity: float = 1.0, halo: bool = False) -> None:
     """A thin ruler under the band: decade ticks with nm labels and, below, the photon-energy scale
     (``halo=True`` when the ruler is drawn after leader lines that may cross its labels)."""
+    ts = _ts(s)
     s.line(ax.x0, y, ax.x1, y, "axis", 1.0, opacity=opacity)
     for lam in DECADE_TICKS:
         if not ax.inside(lam):
@@ -386,14 +396,14 @@ def ruler(s: K.Svg, ax: Axis, y: float, *, labels=(500, 200, 100, 10, 1, 0.1, 0.
         s.line(x, y, x, y + (6 if major else 3), "axis", 1.0, opacity=opacity)
         if major:
             txt = f"{lam:g} nm" if lam in (500, 0.05) else f"{lam:g}"
-            fit_text(s, x, y + 18, txt, size=12.5, color="ink2", opacity=opacity, halo=halo)
+            fit_text(s, x, y + 5.5 + ts, txt, size=ts, color="ink2", opacity=opacity, halo=halo)
     if energy:
         for ev, label in ((10, "10 eV"), (100, "100 eV"), (1000, "1 keV"), (10000, "10 keV")):
             lam = HC_EV_NM / ev
             if ax.inside(lam):
                 x = ax.x(lam)
-                s.line(x, y + 22, x, y + 26, "axis", 0.8, opacity=opacity)
-                fit_text(s, x, y + 38, label, size=12.5, color="muted", opacity=opacity, halo=halo)
+                s.line(x, y + 9.5 + ts, x, y + 13.5 + ts, "axis", 0.8, opacity=opacity)
+                fit_text(s, x, y + 13 + 2 * ts, label, size=ts, color="muted", opacity=opacity, halo=halo)
 
 
 def fit_text(s: K.Svg, x: float, y: float, txt: str, *, size: float = 12.5, **kw) -> None:
@@ -413,8 +423,10 @@ def _clamp_nm(ax: Axis, v: float) -> float:
 
 
 def line_labels(s: K.Svg, ax: Axis, y_band: float, h_band: float, *, lit: set[str] | None = None,
-                y_lane0: float, lane_h: float = 15.0) -> None:
+                y_lane0: float, lane_h: float | None = None) -> None:
     """Exposure lines: ticks through the band and labels above it, in lanes (lane 0 nearest the band)."""
+    ts = _ts(s)
+    lane_h = lane_h if lane_h is not None else ts + 3
     items = []
     for label, lam in LINES:
         if isinstance(lam, tuple):
@@ -430,7 +442,7 @@ def line_labels(s: K.Svg, ax: Axis, y_band: float, h_band: float, *, lit: set[st
             if label.startswith(("h ", "i ")):
                 items.append((None, x, lam, x, x))
                 continue
-            w = K.text_width(txt, 12.5)
+            w = K.text_width(txt, ts)
             items.append((txt, x, lam, x - w / 2, x + w / 2))
     labelled = [(i, it) for i, it in enumerate(items) if it[0]]
     lanes = allocate_lanes([(it[3], it[4]) for _i, it in labelled], gap=6, max_lanes=3)
@@ -449,7 +461,7 @@ def line_labels(s: K.Svg, ax: Axis, y_band: float, h_band: float, *, lit: set[st
             yy = y_lane0 - ln * lane_h
             if ln > 0:  # leader from the tick to the raised label (drawn first: labels sit on top of it)
                 s.line(x, yy + 3, x, y_band - 5, "axis", 0.8, opacity=op * 0.8)
-            s.text(x, yy, txt, size=12.5, color="ink2", opacity=op, halo=True)
+            s.text(x, yy, txt, size=ts, color="ink2", opacity=op, halo=True)
 
 
 def _lit_covers(lit_label: str, lam) -> bool:
@@ -480,19 +492,20 @@ def optic_icon(s: K.Svg, kind: str, cx: float, cy: float, *, opacity: float = 1.
 
 
 def optics_row(s: K.Svg, ax: Axis, y_icon: float, *, dim: dict | None = None, caption_y: float, note: bool = False) -> None:
+    ts = _ts(s)
     items = []
     for kind, lam, cap, nt in OPTICS:
         x = ax.x(lam)
-        w = K.text_width(cap, 12.5)
+        w = K.text_width(cap, ts)
         items.append((kind, lam, cap, nt, x, w))
     lanes = allocate_lanes([(it[4] - it[5] / 2, it[4] + it[5] / 2) for it in items], gap=6, max_lanes=2)
     for (kind, lam, cap, nt, x, w), ln in zip(items, lanes):
         op = 1.0 if dim is None or any(hi <= lam <= lo for lo, hi in dim["spans"]) else 0.35
         optic_icon(s, kind, x, y_icon, opacity=op)
-        yy = caption_y + ln * 15
-        s.text(x, yy, cap, size=12.5, color="ink2", opacity=op)
+        yy = caption_y + ln * (ts + 3)
+        s.text(x, yy, cap, size=ts, color="ink2", opacity=op)
         if note:
-            s.text(x, yy + 15 * (2 - ln), nt, size=12.5, color="muted", opacity=op)
+            s.text(x, yy + (ts + 3) * (2 - ln), nt, size=ts, color="muted", opacity=op)
 
 
 def optics_grid(s: K.Svg, x0: float, x1: float, y: float, *, dim: dict | None = None, cols: int = 3,
@@ -511,16 +524,19 @@ def optics_grid(s: K.Svg, x0: float, x1: float, y: float, *, dim: dict | None = 
 
 
 def era_pills(s: K.Svg, ax: Axis, y: float, years: dict[str, int], *, lit: set[str] | None = None,
-              cls_prefix: str | None = None, dim_opacity: float = 0.35, lane_h: float = 23.0,
+              cls_prefix: str | None = None, dim_opacity: float = 0.35, lane_h: float | None = None,
               max_lanes: int = 3, x_min: float | None = None, x_max: float | None = None) -> dict[str, tuple[float, float, float, int]]:
     """Era pills at their λ in greedy lanes; returns {label: (x, y, w, lane)}. With ``x_min``/``x_max`` a pill
     that would cross the canvas edge is shifted inside and its leader runs from the λ to the pill."""
+    ts = _ts(s)
+    ph = ts + 7.5  # pill height
+    lane_h = lane_h if lane_h is not None else ph + 3
     items = []
     for i, (label, lam, _t) in enumerate(ERAS):
         if label not in years:
             continue
         txt = f"{label} · {years[label]}"
-        w = K.text_width(txt, 12.5, 600) + 16
+        w = K.text_width(txt, ts, 600) + (16 if ts < TS else 12)
         x = ax.x(lam)
         px = x
         if x_min is not None:
@@ -528,7 +544,8 @@ def era_pills(s: K.Svg, ax: Axis, y: float, years: dict[str, int], *, lit: set[s
         if x_max is not None:
             px = min(px, x_max - w / 2)
         items.append((i, label, txt, x, px, w))
-    lanes = allocate_lanes([(px - w / 2, px + w / 2) for (_i, _l, _t, _x, px, w) in items], gap=6, max_lanes=max_lanes)
+    lanes = allocate_lanes([(px - w / 2, px + w / 2) for (_i, _l, _t, _x, px, w) in items], gap=6 if ts < TS else 4,
+                           max_lanes=max_lanes)
     placed: dict[str, tuple[float, float, float, int]] = {}
     rows = []
     for (i, label, txt, x, px, w), ln in zip(items, lanes):
@@ -542,8 +559,8 @@ def era_pills(s: K.Svg, ax: Axis, y: float, years: dict[str, int], *, lit: set[s
             s.line(x, y - 10, px, py, "axis", 1.0)
     for cls, op, _x, px, py, w, txt in rows:  # … then the pills, whose opaque fill hides any leader crossing them
         with s.group(cls, opacity=None if cls else op):
-            s.rect(px - w / 2, py, w, 20, fill=s.tint("hue:history", 0.10), stroke="hue:history", sw=1.0, rx=10)
-            s.text(px, py + 14, txt, size=12.5, color="ink", weight=600)
+            s.rect(px - w / 2, py, w, ph, fill=s.tint("hue:history", 0.10), stroke="hue:history", sw=1.0, rx=ph / 2)
+            s.text(px, py + ph / 2 + ts * 0.32, txt, size=ts, color="ink", weight=600)
     return placed
 
 
@@ -554,7 +571,8 @@ def era_pills(s: K.Svg, ax: Axis, y: float, years: dict[str, int], *, lit: set[s
 W = 960
 NW, NM = 400, 16  # the narrow twins: phone-scale canvas and its side margin (12.5 units = 11 px in a 358 px column)
 NARROW_SEGMENTS = ((500.0, 100.0, 0.42), (100.0, 0.05, 0.58))  # a little more room for the crowded UV decade
-Y_LANE0, Y_BAND, H_BAND, Y_RULER, Y_ICON, Y_CAPTION, Y_PILLS = 36, 44, 14, 62, 128, 158, 190
+Y_LANE0, Y_BAND, H_BAND, Y_RULER, Y_ICON, Y_CAPTION, Y_PILLS = 48, 56, 14, 74, 146, 178, 214
+PILL_LANE = TS + 10.5  # pill height (TS + 7.5) + 3
 
 
 def _lit_sets(dim: dict | None):
@@ -570,7 +588,7 @@ def _lit_sets(dim: dict | None):
 
 def draw_hero(theme: str, *, animate: bool = True, dim: dict | None = None, here: str | None = None) -> str:
     """The hero (animated or the static resting frame) and, through ``dim``/``here``, the ribbons."""
-    H = 292 if dim is not None else 264
+    H = Y_PILLS + 3 * PILL_LANE + 2  # the ribbons grow only if their "You are here" chip needs a fourth lane
     s = K.Svg(W, H, theme, "One axis of light", HERO_ALT, generator=GENERATOR)
     years = era_years()
     ax = Axis(60, 900)
@@ -591,10 +609,25 @@ def draw_hero(theme: str, *, animate: bool = True, dim: dict | None = None, here
     if here and dim is not None:
         xs = [placed[e][0] for e in lit_eras if e in placed] or [(ax.x(min(lo, ax.left_nm)) + ax.x(max(hi, ax.right_nm))) / 2 for lo, hi in dim["spans"]]
         cx = sum(xs) / len(xs)
-        yl = Y_PILLS + 3 * 23 + 2
-        cw = K.text_width(f"You are here: {here}", 13 * 0.9, 600) + 30
+        csize = TS / tokens.CHIP["font_scale"]  # the chip text lands on TS
+        cw = K.text_width(f"You are here: {here}", TS, 600) + 2 * tokens.CHIP["pad_x"] * TS
         cx = min(max(cx, 60 + cw / 2), 900 - cw / 2)
-        K.chip(s, cx, yl + 8, f"You are here: {here}", size=13.5, anchor="middle", outlined=True)
+        # the chip takes the free spot in the three pill lanes nearest the lit eras (a lower lane costs 40 units)
+        def free(x_try: float, ln: int) -> bool:
+            return all(p_ln != ln or p_x + p_w / 2 + 8 < x_try - cw / 2 or p_x - p_w / 2 - 8 > x_try + cw / 2
+                       for p_x, _p_y, p_w, p_ln in placed.values())
+
+        lo_x, hi_x = 60 + cw / 2, 900 - cw / 2
+        spots = [(abs(x_try - cx) + 40 * ln, ln, x_try) for ln in range(3)
+                 for x_try in [lo_x + k * (hi_x - lo_x) / 84 for k in range(85)] + [cx] if free(x_try, ln)]
+        lane = None
+        if spots:
+            _cost, lane, cx = min(spots)
+        if lane is None:
+            lane = 3
+            s.h = Y_PILLS + 4 * PILL_LANE + 2
+        yl = Y_PILLS + lane * PILL_LANE
+        K.chip(s, cx, yl + (TS + 7.5) / 2, f"You are here: {here}", size=csize, anchor="middle", outlined=True)
     if anim is None:
         return s.render()
     # --- the animation: the photon marker 436 → 13.5 nm over 9 s (linear per decade on each axis segment),
@@ -615,7 +648,7 @@ def draw_hero(theme: str, *, animate: bool = True, dim: dict | None = None, here
             continue
         delay = T * (ax.x(lam) - x_start) / (x_end - x_start)
         anim.animate(f".era{i}", "lit", 0.5, delay_s=max(0.0, delay), iterations=1)
-    counter_x, counter_y = ax.x1, Y_PILLS + 18
+    counter_x, counter_y = ax.x1, Y_PILLS + 20
     ordered = sorted(((T * (ax.x(lam) - x_start) / (x_end - x_start), years[label]) for label, lam, _t in order), key=lambda d: d[0])
     for j, (t0, yr) in enumerate(ordered):
         last = j + 1 == len(ordered)
@@ -763,6 +796,7 @@ def _ruler_rows(s: K.Svg, ax: Axis, presets: dict, *, y_top: float, lane_h: floa
     if band_y is None:
         band_y = Y_BAND + H_BAND + 2 if y_top > 100 else 62
     color = s.t["hues"]["simulator"]
+    ts = _ts(s)
     cursors = [-1e9] * max_lanes
     gap = 14
     y_glyph = y_top - 14
@@ -771,18 +805,22 @@ def _ruler_rows(s: K.Svg, ax: Axis, presets: dict, *, y_top: float, lane_h: floa
         label = FAMILY_LABEL[g["family"]]
         row = matrix_parse.find(g["row"])
         slug = row.slug if row else "implemented"
-        lw = K.text_width(label, 12.5, 600)
-        chip_w = 0.4 * 12.5 + 12.5 * 0.9 + 0.55 * 12.5 + (0 if compact else 0.3 * 12.5 + K.text_width(tokens.GRADES[slug][1], 12.5, 600))
+        lw = K.text_width(label, ts, 600)
+        csize = ts if ts < TS else ts / tokens.CHIP["font_scale"]  # wide strips: chip text on TS
+        f = csize * tokens.CHIP["font_scale"]
+        chip_w = 0.4 * f + f * 0.9 + tokens.CHIP["pad_x"] * f + (0 if compact else 0.3 * f + K.text_width(tokens.GRADES[slug][1], f, 600))
         total = lw + 8 + chip_w
         x_mid = ax.x(g["mid"])
-        want = x_mid - total / 2
+        x_max = s.w - 8 - total  # a label never runs past the right edge (the X-ray tube at 0.05 nm)
+        want = max(ax.x0 - 24, 8, min(x_mid - total / 2, x_max))
         free = [i for i in range(max_lanes) if cursors[i] + gap <= want]
         if free:  # a lane where the label sits exactly under its glyph
             lane = free[0]
-        else:  # every lane is occupied there: take the least advanced lane and fan out to the right
-            lane = min(range(max_lanes), key=lambda i: cursors[i])
-        left = max(cursors[lane] + gap, want)
-        left = max(ax.x0 - 24, 8, left)
+            left = want
+        else:  # every lane is occupied there: the lane where it lands nearest its glyph without running off
+            fits = [(max(cursors[i] + gap, want) - want, i) for i in range(max_lanes) if cursors[i] + gap <= x_max]
+            lane = min(fits)[1] if fits else min(range(max_lanes), key=lambda i: cursors[i])
+            left = max(cursors[lane] + gap, want)
         cursors[lane] = left + total
         y = y_top + lane * lane_h
         for lam, prov in g["lams"]:
@@ -799,35 +837,35 @@ def _ruler_rows(s: K.Svg, ax: Axis, presets: dict, *, y_top: float, lane_h: floa
             s.line(x_mid, y_glyph + 7, left + 2, y + 3, "axis", 0.8, opacity=0.9)
         labels.append((left, y, label, slug, lw))
     for left, y, label, slug, lw in labels:  # labels after every leader, haloed, so no leader cuts a name
-        s.text(left, y + 11, label, size=12.5, anchor="start", color="ink", weight=600, halo=True)
-        K.chip(s, left + lw + 8, y + 7, slug, size=12.5, word=not compact)
+        s.text(left, y + 7 + ts * 0.32, label, size=ts, anchor="start", color="ink", weight=600, halo=True)
+        K.chip(s, left + lw + 8, y + 7, slug, size=ts if ts < TS else ts / tokens.CHIP["font_scale"], word=not compact)
     for i, (name, lo, hi, _note, _kind) in enumerate(OPTICS_BANDS):
         if lo <= ax.right_nm or hi >= ax.left_nm:  # entirely outside this axis range
             continue
         x1, x2 = ax.x(min(lo, ax.left_nm)), ax.x(max(hi, ax.right_nm))
         s.rect(x1, bands_y, max(x2 - x1, 3), 10, fill=s.tint("hue:simulator", 0.18), stroke="none", rx=2)
         wide = x2 - x1 > 90
-        s.text((x1 + x2) / 2 if wide else x1 + 2, bands_y + 24 + (0 if wide else 14 * (i % 2)), name, size=12.5,
+        s.text((x1 + x2) / 2 if wide else x1 + 2, bands_y + 12 + ts + (0 if wide else (ts + 2) * (i % 2)), name, size=ts,
                color="ink2", anchor="middle" if wide else "start")
 
 
 def draw_ruler(theme: str) -> str:
     presets = load_presets()
-    H = 372
+    H = 420
     s = K.Svg(W, H, theme, "Every source preset by wavelength", RULER_ALT, generator=GENERATOR)
     ax = Axis(60, 900)
     band(s, ax, Y_BAND, H_BAND)
     line_labels(s, ax, Y_BAND, H_BAND, y_lane0=Y_LANE0)
-    _ruler_rows(s, ax, presets, y_top=126, lane_h=30, max_lanes=5, bands_y=296)
+    _ruler_rows(s, ax, presets, y_top=138, lane_h=30, max_lanes=6, bands_y=338)
     ruler(s, ax, Y_RULER, energy=False, halo=True)  # after the rows: the scale sits over the glyph leaders
     yl = H - 14
     x = 60
     for kind in ("derived", "set-point", "fixed", "representative"):
         _glyph(s, kind, x, yl - 4, True, s.t["hues"]["simulator"])
-        s.text(x + 10, yl, SETTING_TEXT[kind], size=12.5, anchor="start", color="ink2")
-        x += K.text_width(SETTING_TEXT[kind], 12.5) + 36
+        s.text(x + 10, yl, SETTING_TEXT[kind], size=TS, anchor="start", color="ink2")
+        x += K.text_width(SETTING_TEXT[kind], TS) + 20
     _glyph(s, "set-point", x, yl - 4, False, s.t["hues"]["simulator"])
-    s.text(x + 10, yl, "hollow = projection / design point", size=12.5, anchor="start", color="ink2")
+    s.text(x + 10, yl, "hollow = projection / design point", size=TS, anchor="start", color="ink2")
     return s.render()
 
 
@@ -835,17 +873,20 @@ def draw_bands(theme: str) -> str:
     presets = load_presets()
     rows = [(n, lo, hi, note) for n, lo, hi, note, _k in OPTICS_BANDS if lo > 1.0] + [(n, lo, hi, "CLI auto-pick band") for n, lo, hi in SCHWARZSCHILD_BANDS]
     rows.append(("Fresnel zone plate (diffractive)", 250.0, 1.0, "any wavelength; chromatic defocus applied once"))
-    y0, step = 90, 28
-    H = y0 + len(rows) * step + 62
+    y0, step = 100, 30
+    foot = ("Ticks above the band are the source presets' wavelengths. Pick the optic that is physical for your source; "
+            "the math will image anything.")
+    foot_lines = _wrap_words(foot, TS, 900 - 60)
+    H = y0 + len(rows) * step + 50 + 18 * len(foot_lines)
     s = K.Svg(W, H, theme, "Conventional optics bands", BANDS_ALT, generator=GENERATOR)
     ax = Axis(60, 900, segments=((250.0, 1.0, 1.0),))
-    yb, hb = 40, 10
-    s.eyebrow(60, 18, "Which optic is physical where — conventional use, not enforced by the engine", size=12.5)
+    yb, hb = 44, 10
+    s.eyebrow(60, 20, "Which optic is physical where — conventional use, not enforced by the engine", size=TS)
     band(s, ax, yb, hb, breaks=False)
     for lam, lab in ((250, "250 nm"), (100, "100"), (50, "50"), (20, "20"), (10, "10"), (5, "5"), (2, "2"), (1, "1 nm")):
         x = ax.x(lam)
         s.line(x, yb + hb + 2, x, yb + hb + 6, "axis", 1.0)
-        s.text(x, yb + hb + 18, lab, size=12.5, color="muted")
+        s.text(x, yb + hb + 20, lab, size=TS, color="muted")
     for p in presets["presets"]:
         lam = p["wavelength_nm"]
         if 1.0 <= lam <= 250.0:
@@ -855,8 +896,8 @@ def draw_bands(theme: str) -> str:
     for k, (lam, label, col) in enumerate(((GUI_SWITCH_NM, "GUI switches to EUV optics below 110 nm", "hue:future"),
                                             (CLI_WARN_NM, "CLI warns: refractive below 50 nm", "hue:history"))):
         x = ax.x(lam)
-        s.line(x, yb - 8, x, y_end - 6 + 16 * k, col, 1.4, dash="5 3")
-        s.text(x + 5, y_end + 6 + 16 * k, label, size=12.5, anchor="start", color=col, halo=True)
+        s.line(x, yb - 8, x, y_end - 6 + 18 * k, col, 1.4, dash="5 3")
+        s.text(x + 5, y_end + 7 + 18 * k, label, size=TS, anchor="start", color=col, halo=True)
     y = y0
     for name, lo, hi, note in rows:
         x1, x2 = ax.x(min(lo, 250.0)), ax.x(max(hi, 1.0))
@@ -864,72 +905,72 @@ def draw_bands(theme: str) -> str:
         s.rect(x1, y, max(x2 - x1, 3), 12, fill="none" if hollow else s.tint("hue:simulator", 0.25), stroke="hue:simulator",
                sw=1.0, rx=3, dash="4 3" if hollow else None)
         text = f"{name} — {note}"
-        tw = K.text_width(text, 12.5)
+        tw = K.text_width(text, TS)
         tx = max(x1, ax.x0 + 2)
         if tx + tw > ax.x1:  # a bar near the right edge: hang the label from the bar's right end instead
-            s.text(min(x2, ax.x1), y - 4, text, size=12.5, anchor="end", color="ink2", halo=True)
+            s.text(min(x2, ax.x1), y - 5, text, size=TS, anchor="end", color="ink2", halo=True)
         else:
-            s.text(tx, y - 4, text, size=12.5, anchor="start", color="ink2", halo=True)
+            s.text(tx, y - 5, text, size=TS, anchor="start", color="ink2", halo=True)
         y += step
-    s.text(60, H - 10, "Ticks above the band are the source presets' wavelengths. Pick the optic that is physical for your source; the math will image anything.",
-           size=12.5, anchor="start", color="ink2")
+    for k, ln in enumerate(foot_lines):
+        s.text(60, H - 10 - 18 * (len(foot_lines) - 1 - k), ln, size=TS, anchor="start", color="ink2")
     return s.render()
 
 
 def draw_ladder(theme: str) -> str:
     rungs = load_rungs()
     years = era_years()
-    H = 296
+    H = 330
     s = K.Svg(W, H, theme, "From 436 nm to 1 nm", LADDER_ALT, generator=GENERATOR)
     ax = Axis(60, 900, segments=((500.0, 100.0, 0.40), (100.0, 0.8, 0.60)))
-    yb, hb = 58, 10
+    yb, hb = 70, 10
     band(s, ax, yb, hb)
     ruler(s, ax, yb + hb + 6, labels=(500, 100, 10, 1), energy=True)
     year_of = {"g-line": years.get("g-line"), "i-line": years.get("i-line"), "KrF": years.get("KrF")}
-    items = [(label, ax.x(lam), K.text_width(label, 12.5, 600)) for label, lam, *_ in rungs]
+    items = [(label, ax.x(lam), K.text_width(label, TS, 600)) for label, lam, *_ in rungs]
     lanes = allocate_lanes([(x - w / 2, x + w / 2) for _l, x, w in items], gap=8, max_lanes=3)
     chip_items = []
     for (label, lam, optic, rung, style, _src), (_l, x, w), ln in zip(rungs, items, lanes):
-        yy = 38 - ln * 14
+        yy = yb - 16 - ln * (TS + 3)
         s.line(x, yb - 4, x, yb + hb + 3, "ink", 1.2, dash="3 2" if style == "dashed" else None)
         if ln > 0:
             s.line(x, yy + 3, x, yb - 5, "axis", 0.8, opacity=0.8)
         chip_items.append((label, x, optic, rung, style, yy))
     for label, x, _optic, _rung, _style, yy in chip_items:  # labels over every leader
-        s.text(x, yy, label, size=12.5, color="ink", weight=600, halo=True)
+        s.text(x, yy, label, size=TS, color="ink", weight=600, halo=True)
     # optics under the rungs (one icon per distinct position)
     seen_x: list[float] = []
     for label, x, optic, rung, style, _yy in chip_items:
         if any(abs(x - sx) < 16 for sx in seen_x):
             continue
         seen_x.append(x)
-        optic_icon(s, optic, x, 150, opacity=0.5 if style == "dashed" else 1.0)
+        optic_icon(s, optic, x, 166, opacity=0.5 if style == "dashed" else 1.0)
     # rung chips / years in lanes
     texts = []
     for label, x, optic, rung, style, _yy in chip_items:
         if rung:
-            w = K.text_width(rung, 12.5 * 0.9, 600) + 16
+            w = K.text_width(rung, TS, 600) + 2 * tokens.CHIP["pad_x"] * TS
             texts.append((label, x, w, rung, True, style))
         elif year_of.get(label):
             t = f"first tool {year_of[label]}"
-            texts.append((label, x, K.text_width(t, 12.5), t, False, style))
+            texts.append((label, x, K.text_width(t, TS), t, False, style))
         elif label.startswith("F₂"):
             t = "no production tool"
-            texts.append((label, x, K.text_width(t, 12.5), t, False, style))
+            texts.append((label, x, K.text_width(t, TS), t, False, style))
     lanes2 = allocate_lanes([(x - w / 2, x + w / 2) for _l, x, w, _t, _c, _s in texts], gap=8, max_lanes=4)
     for (label, x, w, t, is_chip, style), ln in zip(texts, lanes2):
         if ln > 0:
-            s.line(x, 168, x, 190 + ln * 22 - 10, "axis", 0.8, opacity=0.8)
+            s.line(x, 184, x, 206 + ln * 25 - 11, "axis", 0.8, opacity=0.8)
     for (label, x, w, t, is_chip, style), ln in zip(texts, lanes2):
-        y = 190 + ln * 22
+        y = 206 + ln * 25
         if is_chip:
-            K.chip(s, x, y, t, size=12.5, anchor="middle", outlined=True)
+            K.chip(s, x, y, t, size=TS / tokens.CHIP["font_scale"], anchor="middle", outlined=True)
         else:
-            s.text(x, y + 4, t, size=12.5, color="ink2", italic=not t.startswith("first"), halo=True)
-    s.text(60, H - 22, "Rung words follow the Future section's readiness ladder (September 2026): hollow = announced, dashed = speculative.",
-           size=12.5, anchor="start", color="ink2")
+            s.text(x, y + 5, t, size=TS, color="ink2", italic=not t.startswith("first"), halo=True)
+    s.text(60, H - 26, "Rung words follow the Future section's readiness ladder (September 2026): hollow = announced, dashed = speculative.",
+           size=TS, anchor="start", color="ink2")
     s.text(60, H - 8, "Years are first tool models in litho_tools.csv; the log axis is expanded above 100 nm (break marked).",
-           size=12.5, anchor="start", color="ink2")
+           size=TS, anchor="start", color="ink2")
     return s.render()
 
 

@@ -2,7 +2,7 @@
 description: "Nanoimprint, directed self-assembly, electron beams, area-selective deposition, interference and Talbot lithography, atom-by-atom STM patterning and volumetric 3D printing: what each can do, how ready it is, and what highuvlith models."
 ---
 
-# Alternatives to projection lithography
+# Alternatives to projection
 
 <p class="huv-lead">Nearly every leading-edge chip is patterned by a scanner projecting a demagnified mask image onto a thin resist at 193 nm or 13.5 nm. Projection owns that job because it alone combines arbitrary layouts, nanometre overlay, hundreds of wafers per hour and a defect rate low enough for billions of transistors; every alternative here gives up at least one of those for something else — no optics, atomic precision, true 3D shapes or a cheaper tool. For each technology the page gives the principle and its governing equation, the best verified results, what stops it, and what highuvlith does and does not model.</p>
 
@@ -54,21 +54,6 @@ Rung words follow the [readiness ladder](index.md#readiness-ladder); chips are t
 
 </details>
 
-## What each method gives up
-
-Qualitative, as argued on this page; a blank cell means the text makes no claim.
-
-<!-- huv-table: stack -->
-| Method | Arbitrary layouts | Overlay | Throughput | Defectivity | Rung |
-|---|---|---|---|---|---|
-| Projection (EUV, ArF immersion) | yes | nanometre | hundreds of wafers per hour | fab-grade | **In production** |
-| Nanoimprint | yes, from a 1× template | by mechanics, the named obstacle | 80–90 wafers per hour reported (2019) | template and particle defects print | **Announced** |
-| Directed self-assembly | periodic, on a lithographic guide | set by the guide | — | above the < 1/cm² target | **Demonstrated** |
-| Electron beam on wafers | yes | nanometre placement | ~1 wafer per hour (MAPPER) | — | **Demonstrated** |
-| Interference, Talbot, DTL | periodic lattices only | — | — | — | **Demonstrated**; DTL **In production** |
-| STM lithography | yes, one lattice site at a time | atomic | one tip, one pattern | — | **Demonstrated** |
-| Two-photon and volumetric printing | free-form 3D objects | — | seconds to hours per part | — | 2PP **In production** |
-
 ## Choosing a method
 
 A decision tree for the question every alternative answers differently: what has to be patterned, and how many of them?
@@ -90,6 +75,21 @@ flowchart TD
     T3D --> VAM["Tomographic or xolographic printing<br/>fast, tens to hundreds of micrometres"]
     ATOM --> STM["STM hydrogen-depassivation lithography<br/>one lattice site, one tip"]
 ```
+
+## What each method gives up
+
+Qualitative, as argued on this page; a blank cell means the text makes no claim.
+
+<!-- huv-table: stack -->
+| Method | Arbitrary layouts | Overlay | Throughput | Defectivity | Rung |
+|---|---|---|---|---|---|
+| Projection (EUV, ArF immersion) | yes | nanometre | hundreds of wafers per hour | fab-grade | **In production** |
+| Nanoimprint | yes, from a 1× template | by mechanics, the named obstacle | 80–90 wafers per hour reported (2019) | template and particle defects print | **Announced** |
+| Directed self-assembly | periodic, on a lithographic guide | set by the guide | — | above the < 1/cm² target | **Demonstrated** |
+| Electron beam on wafers | yes | nanometre placement | ~1 wafer per hour (MAPPER) | — | **Demonstrated** |
+| Interference, Talbot, DTL | periodic lattices only | — | — | — | **Demonstrated**; DTL **In production** |
+| STM lithography | yes, one lattice site at a time | atomic | one tip, one pattern | — | **Demonstrated** |
+| Two-photon and volumetric printing | free-form 3D objects | — | seconds to hours per part | — | 2PP **In production** |
 
 ## Nanoimprint: printing with a stamp
 
@@ -130,7 +130,7 @@ it.)
 
 </details>
 
-As of September 2026 we found no public confirmation that NIL is running in volume production of NAND or of leading-edge logic; Canon describes itself as "the first in the world to commercialize" a NIL semiconductor manufacturing system, and the one delivery it has announced is for R&D and prototyping [7]. A 2019 article says Toshiba "has used Canon's NIL system for the production of planar NAND," which contradicts the 2018 report and Canon's own wording; we found no primary confirmation of it [8, 48].
+By September 2026 we had found no public confirmation that NIL is running in volume production of NAND or of leading-edge logic; Canon describes itself as "the first in the world to commercialize" a NIL semiconductor manufacturing system, and the one delivery it has announced is for R&D and prototyping [7]. A 2019 article says Toshiba "has used Canon's NIL system for the production of planar NAND," which contradicts the 2018 report and Canon's own wording; we found no primary confirmation of it [8, 48].
 
 What limits NIL follows from the missing optics:
 
@@ -143,11 +143,6 @@ What limits NIL follows from the missing optics:
   ASML specifies for its 0.33 NA NXE:3400C at 20 mJ/cm² [46]. Why dose, and therefore
   throughput, matters so much at EUV is the subject of
   [the stochastic frontier](stochastic-frontier.md).
-
-As of September 2026 we found no public confirmation that NIL is running in volume production
-of NAND or of leading-edge logic. Canon describes itself as "the first in the world to commercialize" a
-NIL semiconductor manufacturing system, and the one delivery it has announced is for R&D and
-prototyping [7].
 
 **NIL has no optical limit; the limit moves to a 1× template that must stay defect-free and to overlay set by mechanics.**
 
@@ -247,7 +242,7 @@ nanometre placement. That target is far beyond anything shown for wafer writing.
 ![Electron-beam write time per 300 mm wafer, minutes to days, versus delivered current from 1 nA to 10 mA at 10, 50 and 200 µC/cm²: 50 µC/cm² at 1 µA takes about 10 hours and 100 wafers per hour needs about 1 mA; guides at 1 and 100 wafers per hour and MAPPER's reported 1 wafer per hour.](../assets/images/future/ebeam-write-time-light.svg#gh-light-mode-only)
 ![Electron-beam write time per 300 mm wafer, minutes to days, versus delivered current from 1 nA to 10 mA at 10, 50 and 200 µC/cm²: 50 µC/cm² at 1 µA takes about 10 hours and 100 wafers per hour needs about 1 mA; guides at 1 and 100 wafers per hour and MAPPER's reported 1 wafer per hour.](../assets/images/future/ebeam-write-time-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Electron-beam write time is charge divided by current.</strong> t = D·A/I for a 300 mm wafer at 10, 50 and 200 µC/cm² against delivered current from 1 nA to 10 mA, with guides at 1 and 100 wafers per hour and MAPPER's reported ~1 wph; 50 µC/cm² at 1 µA is about 10 hours, and 100 wph needs about 1 mA. <em>Doses are assumed round numbers; the MAPPER current is not public.</em></figcaption>
+<figcaption><strong>Electron-beam write time is charge divided by current.</strong> t = D·A/I for a 300 mm wafer at 10, 50 and 200 µC/cm² against delivered current from 1 nA to 10 mA, with guides at 1 and 100 wafers per hour and MAPPER's reported ~1 wph; 50 µC/cm² at 1 µA is about 10 hours, and 100 wph needs about 1 mA. Doses are assumed round numbers; the MAPPER current is not public. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 **Masks: in production.** A photomask is written once and printed thousands of times, at 4×
@@ -352,10 +347,10 @@ z_T = \frac{2p^2}{\lambda} \quad \text{(paraxial)}.
 
 <figure markdown="span">
 
-![Animation: a cursor sweeps through the Talbot carpet behind a 100 nm grating (25 percent open) at 13.5 nm, its intensity profile drawn at right; it pauses where the period halves, where the image shifts by half a period and at the Talbot length, then a gap average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-light.svg#gh-light-mode-only)
-![Animation: a cursor sweeps through the Talbot carpet behind a 100 nm grating (25 percent open) at 13.5 nm, its intensity profile drawn at right; it pauses where the period halves, where the image shifts by half a period and at the Talbot length, then a gap average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-dark.svg#gh-dark-mode-only)
+![Animation: a cursor sweeps the Talbot carpet of a 100 nm grating, 25 percent open, at 13.5 nm, its profile drawn at right, pausing where the period halves, shifts by half and re-images; then a gap scanned from the Talbot length grows and its running average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-light.svg#gh-light-mode-only)
+![Animation: a cursor sweeps the Talbot carpet of a 100 nm grating, 25 percent open, at 13.5 nm, its profile drawn at right, pausing where the period halves, shifts by half and re-images; then a gap scanned from the Talbot length grows and its running average becomes the half-period DTL image.](../assets/images/sim/anim/talbot-flythrough-anim-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Flying through a Talbot carpet.</strong> Intensity behind a 100 nm binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact angular-spectrum propagation; 128 × 240 engine samples); the cursor's row is drawn at right and pauses at z<sub>T</sub>/4, z<sub>T</sub>/2 and z<sub>T</sub>, where the paraxial carpet halves its period (a 50 % open grating would be uniform there), shifts by p/2 and re-images the grating (z<sub>T</sub> = 1475 nm exact for the ±1 orders, 1481 nm paraxial) — at λ/p = 0.135 the higher orders are non-paraxial, so the exact revivals are approximate; past 3z<sub>T</sub>/2 the running average over the scanned gap converges to the displacement-Talbot image with half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients); computed, not measured.</em></figcaption>
+<figcaption><strong>Fly through the carpet, then scan the gap: the running average converges to the half-period DTL image.</strong> Intensity behind a 100 nm binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact propagation; each drawn z step averages eight finer samples, display anti-aliasing); the cursor's row, drawn at right, pauses at z<sub>T</sub>/4, z<sub>T</sub>/2 and z<sub>T</sub>, where the paraxial carpet halves its period, shifts by p/2 and re-images (approximately, since at λ/p = 0.135 the high orders are non-paraxial); a 50 % open grating is uniform at z<sub>T</sub>/4. A gap scanned from z<sub>T</sub> then grows to one Talbot length while its average converges to the engine's displacement-Talbot image. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients); computed, not measured.</em></figcaption>
 </figure>
 
 <details markdown="1">
@@ -422,7 +417,7 @@ sources are described on [Quantum and exotic](quantum-and-exotic.md) and on the 
 ![The Talbot carpet behind a 100 nm grating at 13.5 nm from exact propagation and its difference from the paraxial carpet, which is large in the fine structure carried by the higher orders; beside them the DTL image with half the period and the coherent row.](../assets/images/sim/site/site-talbot-exact-vs-paraxial-light.png#gh-light-mode-only)
 ![The Talbot carpet behind a 100 nm grating at 13.5 nm from exact propagation and its difference from the paraxial carpet, which is large in the fine structure carried by the higher orders; beside them the DTL image with half the period and the coherent row.](../assets/images/sim/site/site-talbot-exact-vs-paraxial-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at 13.5 nm, ±10 orders — the alternative-patterning page's example: (a) exact angular-spectrum propagation, (b) its difference from the paraxial (Fresnel) carpet, both in units of the paraxial Talbot length 2p²/λ ≈ 1481 nm (dashed); with p/λ ≈ 7 the higher orders dephase in the exact propagation, so the fine structure differs strongly even though the 0/±1 self-image only moves to ≈ 1475 nm; (c) the stationary DTL image at half the period. <em>Model: Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
+<figcaption><strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at 13.5 nm, ±10 orders: (a) exact angular-spectrum propagation and (b) its difference from the paraxial carpet, in units of 2p²/λ ≈ 1481 nm (dashed); at p/λ ≈ 7 the higher orders dephase, so the fine structure differs although the self-image moves only to ≈ 1475 nm; (c) the stationary DTL image at half the period. <em>Model: Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
 </figure>
 
 ## Atomic precision with a scanning tunnelling microscope
@@ -569,10 +564,10 @@ for name in ("coherent_image", "stationary_image"):
 
 <figure markdown="span">
 
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](../assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Talbot self-imaging at 13.5 nm.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open (±10 orders, exact angular-spectrum propagation): the grating re-images at the Talbot length (2p²/λ ≈ 1481 nm paraxially, 1475 nm exactly for the ±1 orders) with the half-shifted and doubled images in between; a 50 % open grating is uniform at z<sub>T</sub>/4 and has no doubled image. (b) Averaging over a scanned gap (displacement Talbot lithography) gives a stationary image with half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
+<figcaption><strong>The grating re-images itself at the Talbot length, and averaging over the gap halves the period.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact angular-spectrum propagation): self-images at z<sub>T</sub> (1475 nm for the ±1 orders, 2p²/λ ≈ 1481 nm paraxially), shifted and period-halved images between, and a fine herringbone where the high orders beat; each drawn z step averages eight finer samples (display anti-aliasing); a 50 % open grating is uniform at z<sub>T</sub>/4. (b) The image averaged over a scanned gap (displacement Talbot lithography) has half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
 </figure>
 
 ### Two-grating EUV-IL is wavelength-independent

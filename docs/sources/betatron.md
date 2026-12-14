@@ -4,9 +4,9 @@ description: "The laser-wakefield betatron X-ray source: a planar-orbit, synchro
 
 # Betatron
 
-**Status:** 🧪 Theoretical — a planar-orbit, synchrotron-like model (ω_p, ω_β, K, E_c, photons per period, S(y)) that is textbook physics, fixture-tested; the source itself is a keV broadband ~10 Hz imaging source with 3.5 µW average X-ray power, not a lithography source · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🧪 Theoretical — textbook synchrotron-like formulas for the plasma wiggler, fixture-tested; the source is a keV, ~10 Hz imaging source with 3.5 µW average X-ray power at the source — not a lithography source · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">In a laser-wakefield accelerator an intense short pulse drives a plasma wave; in the blow-out ("bubble") regime the electrons are expelled from behind the pulse, leaving a column of ions. Electrons trapped in that cavity reach hundreds of MeV over millimetres and, because the ion column pulls them back towards the axis with a linear force, they oscillate transversely — betatron oscillations. The plasma is thereby a µm-amplitude, mm-long wiggler, and the electrons radiate a femtosecond, synchrotron-like burst of keV X-rays from a µm-size source into a ~10 mrad cone (Rousse et al. 2004).</p>
+<p class="huv-lead">A laser-wakefield accelerator turns a plasma into a µm-amplitude, mm-long wiggler: trapped electrons oscillate in an ion column and radiate femtosecond bursts of keV X-rays. The preset gives 3.5 µW of average X-ray power at the source. <code>BetatronSource</code> derives every number from the plasma density, electron energy, oscillation amplitude, interaction length and bunch charge. Use it to put numbers on LIGA-style shadow printing, not to plan a lithography source.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The laser-wakefield betatron X-ray source: a planar-orbit, synchro
 ![Two lanes ending in shadow printing with no pupil: electrons accelerated to the kVp hit a thick W, Mo, Cu or Rh anode, giving the Kramers continuum and K and L lines that a Be window hardens; a 100 TW laser drives a plasma bubble whose electrons oscillate and emit a femtosecond keV burst.](../assets/images/diagrams/sources-cluster-labxray-light.svg#gh-light-mode-only)
 ![Two lanes ending in shadow printing with no pupil: electrons accelerated to the kVp hit a thick W, Mo, Cu or Rh anode, giving the Kramers continuum and K and L lines that a Be window hardens; a 100 TW laser drives a plasma bubble whose electrons oscillate and emit a femtosecond keV burst.](../assets/images/diagrams/sources-cluster-labxray-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> X-ray tube: thermionic electrons accelerated through the kVp strike a thick anode where about 99 % of the power becomes heat and the rest the Kramers continuum up to E₀ = eV plus the K and L lines the anode's edges allow; the Be window removes the soft photons and the flux spreads as 1/(4πd²) to the LIGA mask. Betatron: a 100 TW pulse blows out a plasma bubble, trapped electrons reach γ ≈ 400 and oscillate in the ion cavity at ω_β = ω_p/√(2γ), radiating a synchrotron-like femtosecond keV burst. Both are shadow-printed: no projection pupil. <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Log-log betatron flux density against E/E_c for E_c = 8.07 keV: the engine's spectrum inside the 0.1–8 E_c window the LIGA module samples, holding 46 % of the photons, the universal synchrotron shape dashed outside it and the mean photon energy at 0.308 E_c.](../assets/images/sim/sources-betatron-spectrum-light.png#gh-light-mode-only)
-![Log-log betatron flux density against E/E_c for E_c = 8.07 keV: the engine's spectrum inside the 0.1–8 E_c window the LIGA module samples, holding 46 % of the photons, the universal synchrotron shape dashed outside it and the mean photon energy at 0.308 E_c.](../assets/images/sim/sources-betatron-spectrum-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>A synchrotron spectrum from a plasma wiggler.</strong> The preset's <code>spectral_flux_density(1000 mm)</code> on the log-energy bins of the [0.1, 8] E<sub>c</sub> window the LIGA module samples (E<sub>c</sub> = 8.07 keV, K = 8.3, 10 periods), with the universal S(y)/y shape continued outside it: the window holds 46 % of the photons and the mean photon energy is 0.308 E<sub>c</sub>, both evaluated from the K<sub>5/3</sub> integral and checked against the engine's bins. One electron energy, one amplitude, a flat-top cone of half-angle K/γ. <em>Model: Laser-wakefield betatron X-rays 🧪.</em></figcaption>
+<figcaption><strong>Hard X-rays have no lens: both are shadow-printed.</strong> X-ray tube: kVp electrons hit a thick anode, which turns about 99 % of the power into heat and the rest into the Kramers continuum up to E₀ = eV plus K and L lines; a Be window removes soft photons and the flux falls as 1/(4πd²). Betatron: a 100 TW pulse blows out a plasma bubble whose trapped electrons (γ ≈ 400) oscillate at ω_β = ω_p/√(2γ) and radiate a femtosecond keV burst. <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "The laser-wakefield betatron X-ray source: a planar-orbit, synchro
 
 </div>
 
-<p class="huv-lead">Betatron sources are compact and ultrafast, and their small source size gives excellent spatial resolution — they are used for phase-contrast imaging, not lithography. They deliver ~10⁸–10⁹ photons per shot at ≲ 10 Hz with 100-TW-class drivers, i.e. µW of average X-ray power; for lithography they are at most a curiosity for LIGA-style shadow printing, and `BetatronSource` exists to put numbers on that, deriving everything from the plasma density, electron energy, oscillation amplitude, interaction length and bunch charge. The betatron lane of the mechanism drawing is this page's; the tube lane has its own page.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "The laser-wakefield betatron X-ray source: a planar-orbit, synchro
 | Coherence → pupil | incoherent (ζ = 0; the 3.5×10⁻⁶ coherent fraction is reported, not used); shadow-printed, no projection pupil |
 | Power | 3.5 µW **average X-ray power into the K/γ cone at the source** (0.35 µJ per shot × 10 Hz); ×7×10⁷ short of 250 W |
 | Presets | `betatron()` = `lwfa_100tw` (200 MeV, 10¹⁹ cm⁻³, 1 µm, 3 mm, 50 pC, 10 Hz), any custom set of the six inputs |
-| Grade | 🧪 Theoretical |
 | Compare with | [X-ray tube](xray-tube.md) · [Synchrotron](synchrotron.md) (bending-magnet S(y)) · [LPA-FEL](lpa-fel.md) (the same accelerator driving an undulator) |
 
 **Same thing elsewhere:** Python `SourceConfig.betatron()` · TOML `[source] type = "betatron"` · CLI `highuvlith sources --family betatron` · GUI Source panel
@@ -70,6 +59,8 @@ flowchart LR
 </details>
 
 ## Key equations
+
+In a laser-wakefield accelerator an intense short pulse drives a plasma wave; in the blow-out ("bubble") regime the electrons are expelled from behind the pulse, leaving a column of ions. Electrons trapped in that cavity reach hundreds of MeV over millimetres and, because the ion column pulls them back towards the axis with a linear force, they oscillate transversely — betatron oscillations. They radiate a femtosecond, synchrotron-like burst of keV X-rays from a µm-size source into a ~10 mrad cone (Rousse et al. 2004).
 
 Plasma frequency (practical form ω_p ≈ 5.64×10⁴ √n_e[cm⁻³] rad/s), the betatron frequency in the ion channel (γ ≫ 1) and the strength parameter (K ≈ 1.33×10⁻¹⁰ √(γ n_e[cm⁻³]) r_β[µm]):
 
@@ -105,6 +96,8 @@ with divergence half-angle θ ≈ K/γ. A helical orbit of the same amplitude wo
 
 ## Real machines
 
+Betatron sources are compact and ultrafast, and their small source size gives excellent spatial resolution — they are used for phase-contrast imaging, not lithography. With 100-TW-class drivers they deliver ~10⁸–10⁹ photons per shot at ≲ 10 Hz, i.e. µW of average X-ray power; for lithography they are at most a curiosity for LIGA-style shadow printing. The table sets the published ranges beside the preset:
+
 <!-- huv-table: stack -->
 
 | Quantity | Typical range (Corde et al. 2013) | `lwfa_100tw` preset | provenance |
@@ -129,6 +122,14 @@ The preset is illustrative within the published ranges, not a specific machine; 
 
 ## What the model does
 
+<figure markdown="span">
+
+![Log-log betatron flux density against E/E_c for E_c = 8.07 keV: the engine's spectrum inside the 0.1–8 E_c window the LIGA module samples, holding 46 % of the photons, the universal synchrotron shape dashed outside it and the mean photon energy at 0.308 E_c.](../assets/images/sim/sources-betatron-spectrum-light.png#gh-light-mode-only)
+![Log-log betatron flux density against E/E_c for E_c = 8.07 keV: the engine's spectrum inside the 0.1–8 E_c window the LIGA module samples, holding 46 % of the photons, the universal synchrotron shape dashed outside it and the mean photon energy at 0.308 E_c.](../assets/images/sim/sources-betatron-spectrum-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>A synchrotron spectrum from a plasma wiggler.</strong> The preset's <code>spectral_flux_density(1000 mm)</code> on the log-energy bins of the [0.1, 8] E<sub>c</sub> window the LIGA module samples (E<sub>c</sub> = 8.07 keV, K = 8.3, 10 periods), with the universal S(y)/y shape continued outside it: the window holds 46 % of the photons and the mean photon energy is 0.308 E<sub>c</sub>, both evaluated from the K<sub>5/3</sub> integral and checked against the engine's bins. One electron energy, one amplitude, a flat-top cone of half-angle K/γ. <em>Model: Laser-wakefield betatron X-rays 🧪.</em></figcaption>
+</figure>
+
 `BetatronSource` ([`source_models/betatron.rs`](../../crates/highuvlith-core/src/source_models/betatron.rs)) implements `LithographySource`:
 
 - **Formula layer** — `plasma_frequency_rad_s`, `betatron_frequency_rad_s`, `betatron_strength`, `betatron_critical_energy_kev`, `photons_per_period_per_electron` are public free functions; the struct methods compose them (`strength_k()`, `critical_energy_kev()`, `num_periods()`, `photons_per_shot()`, `mean_photon_energy_kev()`, `xray_energy_per_shot_j()`, `divergence_mrad()`, `coherent_fraction()`).
@@ -137,6 +138,8 @@ The preset is illustrative within the published ranges, not a specific machine; 
 - **Trait mapping** — `wavelength_nm()` is hc/⟨E⟩ at the mean photon energy 0.3079 E_c (the photon-weighted mean *wavelength* of a synchrotron spectrum diverges); `bandwidth_pm()` is nominal Δλ/λ = 1; `spectral_weights()` the photon spectrum on 16 log bins; pulse metadata is live and `shot_to_shot_rms()` feeds the stochastic dose jitter; `transverse_coherence()` stays 0.
 - **Validation** — `validate()` rejects K < 1 (undulator regime, whose narrow harmonics this model does not describe), energies below 10 MeV and overdense plasma (above the 1.74×10²¹ cm⁻³ critical density of a 0.8 µm driver).
 - Assumptions: planar sinusoidal orbits randomly oriented across the bunch (helical orbits would double the photon count); a single electron energy and amplitude and constant γ over the interaction length (real spectra are ensemble averages fitted with an effective E_c — which is what this model provides); the photon count evaluated at the peak critical energy (the orbit-averaged spectrum is somewhat softer).
+
+The stored fields, and what consumes each one:
 
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
@@ -194,7 +197,7 @@ flux = src.spectral_flux_density(1000.0, n_bins=64)     # on-axis photons/s/mm^2
     0.499 nm 3.48e-06 W
     ```
 
-### TOML keys
+## TOML keys
 
 Example: [`examples/sim_betatron.toml`](../../examples/sim_betatron.toml) (`highuvlith deep --config examples/sim_betatron.toml` with `[deep] mode = "liga"`); an absolute exposure needs `[deep] source_distance_m` (point source, inverse square) — see [LIGA deep X-ray](../processes/liga-deep-xray.md).
 

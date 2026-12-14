@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import base64
 
+import re
+
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.colors import ListedColormap
@@ -611,6 +613,46 @@ PP_ALT = ("Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill
           "131 nm lines, then a labelled schematic etch and strip.")
 
 
+def _simplify(points: list, eps: float) -> list:
+    """Ramer–Douglas–Peucker: drop the vertices of a polyline that lie within ``eps`` px of the simplified line
+    (headroom under the 120 KB animated-SVG cap; invisible at the drawn stroke widths)."""
+    if len(points) < 3:
+        return list(points)
+    p = np.asarray(points, dtype=float)
+    keep = np.zeros(len(p), dtype=bool)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(p) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        a, b = p[i], p[j]
+        ab = b - a
+        n = float(np.hypot(*ab))
+        seg = p[i + 1:j] - a
+        dist = np.abs(ab[0] * seg[:, 1] - ab[1] * seg[:, 0]) / n if n > 0 else np.hypot(seg[:, 0], seg[:, 1])
+        k = int(np.argmax(dist))
+        if dist[k] > eps:
+            m = i + 1 + k
+            keep[m] = True
+            stack += [(i, m), (m, j)]
+    return [tuple(points[i]) for i in np.nonzero(keep)[0]]
+
+
+#: Chip font size passed to svgkit.chip: its text is 0.9 × this, ≥ 10 px at the 688 px column (≥ 13.9 units of 960).
+CHIP_SIZE = 15.6
+
+
+def _compact(svg: str) -> str:
+    """Byte headroom under the animated-SVG cap without changing a pixel: drop attributes that state the default
+    (font-weight 400, rx 0, a stroke width on an unstroked shape) and hoist the round caps and joins, which almost
+    every stroke uses, onto the root as inherited presentation attributes (elements that set another value keep it)."""
+    svg = svg.replace(' font-weight="400"', "").replace(' rx="0"', "")
+    svg = re.sub(r' stroke="none" stroke-width="[0-9.]+"', ' stroke="none"', svg)
+    svg = svg.replace(' stroke-linecap="round"', "").replace(' stroke-linejoin="round"', "")
+    return svg.replace("<svg ", '<svg stroke-linecap="round" stroke-linejoin="round" ', 1)
+
+
 def pp_svg(d, theme: S.Theme) -> str:
     import svgkit as K  # noqa: PLC0415
 
@@ -665,7 +707,7 @@ def pp_svg(d, theme: S.Theme) -> str:
             q = (int(round(float(a))), int(round(float(b))))
             if not out or q != out[-1]:
                 out.append(q)
-        return out
+        return _simplify(out, 0.6)
 
     def contour_lines(field, level):
         from contourpy import contour_generator  # noqa: PLC0415
@@ -675,7 +717,7 @@ def pp_svg(d, theme: S.Theme) -> str:
     # --- title (shared by both layers)
     s.text(32, 36, PP_TITLE, size=20, anchor="start", weight=600)
     s.text(32, 60, "150 nm lines, 300 nm pitch · F₂ 157.63 nm, NA 0.75, σ 0.7 · 150 nm resist on Si · 16 mJ/cm² · "
-           "engine output through development; etch and strip are schematic", size=K.SMALL, anchor="start", color="ink2")
+           "engine output; etch and strip schematic", size=K.SMALL, anchor="start", color="ink2")
 
     # --- timeline
     seq = pp_sequence(d)
@@ -750,9 +792,9 @@ def pp_svg(d, theme: S.Theme) -> str:
         cx = 32 + K.text_width(title, 16, 600) + 10
         for label, slug in chips:
             lab = f"{label}" + (" · Planned" if slug == "planned" else "")
-            cx += K.chip(s, cx, 163, slug, size=14, label=lab) + 8
+            cx += K.chip(s, cx, 163, slug, size=CHIP_SIZE, label=lab) + 8
         if sch:
-            K.chip(s, cx, 163, "planned", size=14, outlined=True, label="schematic — not modelled")
+            K.chip(s, cx, 163, "planned", size=CHIP_SIZE, outlined=True, label="schematic — not modelled")
 
     def rail_node(i, on, cur):
         sch = STAGES[i][4]
@@ -981,7 +1023,7 @@ def pp_svg(d, theme: S.Theme) -> str:
     with anim.layer("still"):
         _pp_svg_summary(s, d, theme, use, X, Z, MX, MW, img_h, hatch)
     anim.install()
-    return s.render()
+    return _compact(s.render())
 
 
 def _pp_svg_summary(s, d, theme, use, X, Z, MX, MW, img_h, hatch):
@@ -998,9 +1040,9 @@ def _pp_svg_summary(s, d, theme, use, X, Z, MX, MW, img_h, hatch):
         s.text(x0, y0 - 10, SHORT[i], size=K.LABEL, anchor="start", weight=600)
         slug = chips[-1][1]
         if sch:
-            K.chip(s, x0 + TW, y0 - 14, "planned", size=14, outlined=True, label="schematic", anchor="end")
+            K.chip(s, x0 + TW, y0 - 14, "planned", size=CHIP_SIZE, outlined=True, label="schematic", anchor="end")
         else:
-            K.chip(s, x0 + TW, y0 - 14, slug, size=14, anchor="end")
+            K.chip(s, x0 + TW, y0 - 14, slug, size=CHIP_SIZE, anchor="end")
         if key in ("pupil", "mask"):
             pf = d["pupil"]
             rad = float(np.sqrt((pf > 0).sum() / np.pi)) / ((pf.shape[0] - 1) / 2)
@@ -1018,8 +1060,8 @@ def _pp_svg_summary(s, d, theme, use, X, Z, MX, MW, img_h, hatch):
         if key == "aerial":
             xi = d["x_img"]
             s.rect(x0, y0, TW, TH, fill="none", stroke="axis", sw=1.0)
-            p = [(round(x0 + (v - xi[0]) / (xi[-1] - xi[0]) * TW, 1), round(y0 + TH - c_ / 1.32 * TH, 1))
-                 for v, c_ in zip(xi, d["cuts"][0])]
+            p = _simplify([(int(round(x0 + (v - xi[0]) / (xi[-1] - xi[0]) * TW)), int(round(y0 + TH - c_ / 1.32 * TH)))
+                           for v, c_ in zip(xi, d["cuts"][0])], 0.6)
             s.polyline(p, "blue", 2.0)
             continue
         # x–z thumbnails: the main panel scaled into the tile
@@ -1051,17 +1093,16 @@ def _pp_svg_summary(s, d, theme, use, X, Z, MX, MW, img_h, hatch):
 
 
 PP_CAPTION = (
-    "<strong>From photon to pattern, one exposure in nine stages.</strong> 150 nm lines on a 300 nm pitch, F<sub>2</sub> "
-    "157.63 nm, NA 0.75, σ 0.7, 150 nm of the default (illustrative) resist on Si at 16 mJ/cm²: (a) the source fills "
-    "the pupil; (b) the mask's orders enter it (|c<sub>1</sub>/c<sub>0</sub>| = 2/π); (c) the aerial image through "
-    "±300 nm of focus; (d) the in-film intensity I<sub>aer</sub>(x; z/n)·S(z) bands every λ/2n = 47.8 nm; (e) the "
-    "Dill latent image; (f) a 20/10 nm Gaussian bake (σ ∝ √t) damps the standing wave to ×0.43 (closed form "
-    "×0.42); (g) the level-set front clears the spaces in 30 s, leaving 131 nm lines (the CD "
-    "<code>simulate_volumetric</code> reports for the same run); (h, i) etch and strip are a schematic — an "
-    "idealised vertical transfer of the developed profile, not computed. <em>Model: Illumination pupil fills ✅ · "
-    "Exact thin-mask spectrum ✅ · Hopkins imaging ✅ · Defocus / through-focus imaging ✅ · Thin-film transfer "
-    "matrix ✅ · volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · 3D development "
-    "(level set) ✅ (🔶 first-order front) · Etch and pattern transfer 🗺️ (schematic only).</em>")
+    "<strong>From photon to pattern, one exposure in nine stages.</strong> 150 nm lines on a 300 nm "
+    "pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 150 nm of the default (illustrative) resist on Si "
+    "at 16 mJ/cm²: the pupil fill, the mask's orders, the aerial image through ±300 nm of focus, "
+    "standing waves every λ/2n = 47.8 nm, the Dill latent image, a 20/10 nm bake that damps the bands to "
+    "×0.43 (closed form ×0.42) and a level-set front that leaves 131 nm lines. Etch and strip are a "
+    "schematic, an idealised vertical transfer of the developed profile, not computed. <em>Model: "
+    "Illumination pupil fills ✅ · Exact thin-mask spectrum ✅ · Hopkins imaging ✅ · Defocus / "
+    "through-focus imaging ✅ · Thin-film transfer matrix ✅ · volumetric exposure 🔶 (separable "
+    "I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · 3D development (level set) ✅ (🔶 first-order front) · "
+    "Etch and pattern transfer 🗺️ (schematic only).</em>")
 
 register(FigureSpec(
     name="photon-to-pattern-anim",
@@ -1279,14 +1320,15 @@ register(FigureSpec(
     alt="Animation of a LIGA exposure of 500 micrometre PMMA through 100 micrometre lines: the filtered depth dose, the "
         "dose building up over the 996 s scan as the clearing-dose contour descends to the substrate, the developed "
         "openings, then a labelled schematic electroforming and strip.",
-    caption="<strong>LIGA from exposure to developed PMMA.</strong> A 2.5 GeV / 1.5 T bending magnet at 15 m, 50 mm "
-            "vertical scan, 20 µm Al filter, 20 µm Au absorbers on 2 µm Ti: (a) the depth dose (top 8.6 kJ/cm³, below "
-            "the 20 kJ/cm³ ceiling; 996 s to put 3 kJ/cm³ at the bottom of 500 µm); (b) the dose accumulating over the "
-            "scan — the engine's absolute dose scaled by t/T — and the clearing-dose contour descending; (c) the "
-            "engine's threshold-developed depth (a threshold, not development kinetics; lateral dose pixel-averaged "
-            "at 3.1 µm); (d, e) electroforming and strip are a schematic, not computed. <em>Model: LIGA / deep X-ray "
-            "depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber; pixel-averaged "
-            "here) · Etch and pattern transfer 🗺️ (electroforming and strip schematic).</em>",
+    caption="<strong>LIGA from exposure to developed PMMA: the clearing-dose contour descends to the "
+            "substrate.</strong> A 2.5 GeV / 1.5 T bending magnet at 15 m with a 50 mm scan, a 20 µm Al "
+            "filter and 20 µm Au absorbers: (a) the depth dose (top 8.6 kJ/cm³, under the 20 kJ/cm³ "
+            "ceiling; 996 s to put 3 kJ/cm³ at the bottom of 500 µm); (b) the engine's absolute dose "
+            "scaled by t/T as the scan proceeds; (c) the threshold-developed depth (a threshold, not "
+            "development kinetics). Electroforming and strip (d, e) are a schematic, not computed. "
+            "<em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · LIGA proximity diffraction ✅ "
+            "(🔶 thin-screen absorber; pixel-averaged here) · Etch and pattern transfer 🗺️ "
+            "(electroforming and strip schematic).</em>",
     pages=("processes/liga-deep-xray.md",),
     subdir="anim",
     fmt="apng",
@@ -1451,13 +1493,13 @@ register(FigureSpec(
     alt="Animation of litho-etch-litho-etch for 38 nm lines at 76 nm pitch, dry ArF: exposure 1 and its printed resist "
         "lines, a schematic hard-mask etch, exposure 2 one pitch over with a 3 nm overlay error, and a schematic etch "
         "of the union whose pitch alternates 73 and 79 nm.",
-    caption="<strong>Litho-etch-litho-etch, step by step.</strong> 38 nm lines at 76 nm pitch (k<sub>1</sub> = 0.18, "
-            "unprintable in one dry ArF exposure) split into two 152 nm-pitch exposures (ArF, NA 0.93, σ 0.8): each "
-            "aerial image is engine output and is printed by a constant threshold set to print 38 nm lines; a 3 nm "
-            "overlay error on exposure 2 leaves the widths unchanged and walks the pitch by 6 nm (73/79 nm) — the "
-            "engine's printed union. The hard-mask etch, the strips and the final etch are a schematic, not computed. "
-            "<em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (two engine exposures, constant-threshold resist) · "
-            "Etch and pattern transfer 🗺️ (schematic only).</em>",
+    caption="<strong>Two exposures one pitch apart print the split lines; a 3 nm overlay error walks the "
+            "pitch, not the widths.</strong> 38 nm lines at 76 nm pitch (k<sub>1</sub> = 0.18, "
+            "unprintable in one dry ArF exposure) as two 152 nm-pitch exposures (ArF, NA 0.93, σ 0.8), "
+            "each engine aerial image printed by a constant threshold; the printed union alternates 73 "
+            "and 79 nm. The hard-mask etch, the strips and the final etch are a schematic, not computed. "
+            "<em>Model: Hopkins imaging ✅ · multiple patterning 🔶 (two engine exposures, "
+            "constant-threshold resist) · Etch and pattern transfer 🗺️ (schematic only).</em>",
     pages=("research-modules.md",),
     subdir="anim",
     fmt="apng",

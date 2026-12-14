@@ -69,7 +69,7 @@ k_1 \ge 0.25 .
 ![Three pupil diagrams: on-axis illumination leaves the first diffraction orders outside the pupil; dipole illumination puts the zeroth and minus-first orders inside; at the limit the two orders sit at opposite pupil edges, spaced 2 NA, which gives k1 = 0.25.](../assets/images/nodes/pupil-orders-light.svg#gh-light-mode-only)
 ![Three pupil diagrams: on-axis illumination leaves the first diffraction orders outside the pupil; dipole illumination puts the zeroth and minus-first orders inside; at the limit the two orders sit at opposite pupil edges, spaced 2 NA, which gives k1 = 0.25.](../assets/images/nodes/pupil-orders-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Where k₁ = 0.25 comes from.</strong> Two-beam imaging with the zeroth and a first diffraction order at opposite edges of the pupil; pupil radius = NA, orders spaced λ/p. <em>Closed form and geometry; not the engine. No model badge.</em></figcaption>
+<figcaption><strong>Where k₁ = 0.25 comes from.</strong> Two-beam imaging with the zeroth and a first diffraction order at opposite edges of the pupil; pupil radius = NA, orders spaced λ/p. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 With a conventional (disc-shaped) source of partial coherence σ, the condition is
@@ -122,7 +122,7 @@ immersion to EUV is a factor of 3.5 in λ/NA, far bigger than any earlier step.
 ![Required k1 against line/space pitch for ArF immersion (NA 1.35), EUV (NA 0.33) and High-NA EUV (NA 0.55); each line rises with pitch; the band below k1 = 0.25 marks pitches one exposure cannot print. Dots: vendor half-pitch specs (38, 13 and 8 nm); ticks: tightest metal pitches of named processes.](../assets/images/nodes/k1-vs-pitch-light.svg#gh-light-mode-only)
 ![Required k1 against line/space pitch for ArF immersion (NA 1.35), EUV (NA 0.33) and High-NA EUV (NA 0.55); each line rises with pitch; the band below k1 = 0.25 marks pitches one exposure cannot print. Dots: vendor half-pitch specs (38, 13 and 8 nm); ticks: tightest metal pitches of named processes.](../assets/images/nodes/k1-vs-pitch-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>The k₁ a single exposure needs, pitch by pitch.</strong> Where a tool's line enters the shaded band below 0.25 that tool needs multipatterning; dots are the vendor half-pitch resolution specs (ASML product pages), ticks the tightest metal pitches of the processes named. <em>Closed form; not the engine. No model badge.</em></figcaption>
+<figcaption><strong>The k₁ a single exposure needs, pitch by pitch.</strong> Where a tool's line enters the shaded band below 0.25 that tool needs multipatterning; dots are the vendor half-pitch resolution specs (ASML product pages), ticks the tightest metal pitches of the processes named. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 ## Why single-exposure 193i stops near 76–80 nm pitch
@@ -140,12 +140,17 @@ the theoretical limit". In production the margin is needed because:
 - the mask error enhancement factor (MEEF) grows at low k₁, so mask CD errors are
   amplified on the wafer.
 
+The figure shows why the dipole is the illumination that reaches the limit: on each of three
+tools (the Sn LPP presets for the two EUV systems), the dipole puts its light where a two-beam
+image forms, and keeps contrast almost down to the single-exposure floor (dashed), while the
+conventional disc loses it well before. The pupils are isotropic (no anamorphic optics).
+
 <figure markdown="span">
 
 ![Contrast versus pitch on 193 nm immersion, 0.33 NA EUV and 0.55 NA EUV for conventional and dipole illumination; the dipole keeps contrast down to close to the k1 = 0.25 pitch on each tool, the conventional source loses it well before.](../assets/images/sim/site/site-k1-contrast-vs-pitch-oai-light.png#gh-light-mode-only)
 ![Contrast versus pitch on 193 nm immersion, 0.33 NA EUV and 0.55 NA EUV for conventional and dipole illumination; the dipole keeps contrast down to close to the k1 = 0.25 pitch on each tool, the conventional source loses it well before.](../assets/images/sim/site/site-k1-contrast-vs-pitch-oai-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Dense lines on three tools, conventional against dipole.</strong> 1:1 lines on 193i (water NA 1.35), EUV NA 0.33 and High-NA 0.55 (Sn LPP presets): conventional σ 0.9 against an x-dipole with poles at σ 0.75 — the dipole puts its light where a two-beam image forms and keeps contrast to just above the k<sub>1</sub> = 0.25 pitch (dashed), while the conventional disc fades near λ/(NA·1.9); on the High-NA preset the dipole's contrast falls again above ≈ 22 nm pitch, where the poles' first orders land in the assumed 0.2·NA obscuration. Thin mask, isotropic pupils (no anamorphic optics), no resist. <em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ (two-pole dipole) · EUV projection optics 🔶 (obscuration assumed) · immersion lithography ✅.</em></figcaption>
+<figcaption><strong>The dipole keeps contrast to k<sub>1</sub> = 0.25; the conventional disc fades near λ/(NA·1.9).</strong> 1:1 lines on 193i (water NA 1.35), EUV NA 0.33 and High-NA 0.55: conventional σ 0.9 against an x-dipole with poles at σ 0.75. On High-NA the dipole falls again above ≈ 22 nm pitch, where its first orders land in the assumed 0.2·NA obscuration; thin mask, isotropic pupils, no resist. <em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ (two-pole dipole) · EUV projection optics 🔶 (obscuration assumed) · immersion lithography ✅.</em></figcaption>
 </figure>
 
 Hence the working rule used throughout this tour: **one ArF-immersion exposure prints about
@@ -160,7 +165,7 @@ wavelength arrived.
 ![Aerial-image cross-sections of 32 nm lines on 193 nm immersion at NA 1.35: one exposure of a 64 nm pitch is flat, one LELE mask at 128 nm pitch is well modulated and a 1:1 80 nm pitch keeps little contrast; beside them contrast versus pitch for 1:1 lines falls to zero at the 75 nm cut-off.](../assets/images/sim/site/site-193i-cross-sections-light.png#gh-light-mode-only)
 ![Aerial-image cross-sections of 32 nm lines on 193 nm immersion at NA 1.35: one exposure of a 64 nm pitch is flat, one LELE mask at 128 nm pitch is well modulated and a 1:1 80 nm pitch keeps little contrast; beside them contrast versus pitch for 1:1 lines falls to zero at the 75 nm cut-off.](../assets/images/sim/site/site-193i-cross-sections-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Where single-exposure 193i stops.</strong> Aerial-image cross-sections of 32 nm lines on 193 nm water immersion at NA 1.35 with conventional σ 0.9 — the page's example: one exposure of a 64 nm pitch has no modulation, one LELE mask at 128 nm pitch is well modulated, and a 1:1 80 nm pitch just above the λ/(NA(1+σ)) cut-off keeps little; (b) contrast of 1:1 lines against pitch with the same cut-off. Thin mask, scalar model, no resist, perfect overlay. <em>Model: Hopkins imaging ✅ · immersion lithography ✅ · multiple patterning 🔶 (one LELE mask; no overlay cost shown).</em></figcaption>
+<figcaption><strong>Where single-exposure 193i stops.</strong> (a) Cross-sections of 32 nm lines at 193i, NA 1.35, σ 0.9, the page's example: a 64 nm pitch has no modulation, one LELE mask at 128 nm is well modulated, and 80 nm, just above the λ/(NA(1+σ)) cut-off, keeps little; (b) contrast against pitch with that cut-off. Thin mask, scalar, no resist, perfect overlay. <em>Model: Hopkins imaging ✅ · immersion lithography ✅ · multiple patterning 🔶 (one LELE mask; no overlay cost shown).</em></figcaption>
 </figure>
 
 ## Node by node: the k₁ each tool would need
@@ -174,7 +179,7 @@ the 0.25 floor, where a single exposure is impossible.
 ![A matrix of the k1 each tool would need for the tightest metal pitch of eleven generations, 32 nm to the IRDS 2035 row, on 193i at NA 1.35, EUV at NA 0.33 and High-NA EUV at NA 0.55; cells below 0.25 are hatched (impossible in one exposure), the three IRDS rows are marked as projections.](../assets/images/nodes/k1-heatmap-light.svg#gh-light-mode-only)
 ![A matrix of the k1 each tool would need for the tightest metal pitch of eleven generations, 32 nm to the IRDS 2035 row, on 193i at NA 1.35, EUV at NA 0.33 and High-NA EUV at NA 0.55; cells below 0.25 are hatched (impossible in one exposure), the three IRDS rows are marked as projections.](../assets/images/nodes/k1-heatmap-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>The k₁ each tool would need, node by node.</strong> k₁ = (pitch/2)·NA/λ for the tightest reported metal pitch on 193i (NA 1.35), EUV (NA 0.33) and High-NA EUV (NA 0.55); hatched cells sit below the 0.25 floor, where one exposure cannot print the pitch. <em>Reported, rounded pitches; IRDS rows are projections. Data chart; no model badge.</em></figcaption>
+<figcaption><strong>The k₁ each tool would need, node by node.</strong> k₁ = (pitch/2)·NA/λ for the tightest reported metal pitch on 193i (NA 1.35), EUV (NA 0.33) and High-NA EUV (NA 0.55); hatched cells sit below the 0.25 floor, where one exposure cannot print the pitch. Pitches are reported and rounded; IRDS rows are projections. <em>Data chart from make_node_figures.py; no model badge.</em></figcaption>
 </figure>
 
 <details markdown="1">
@@ -285,7 +290,7 @@ real processes choose their own doses.)
 ![Two panels. Left: incident photons on a 20 nm by 20 nm area against dose, log scale; the ArF line sits about 14 times above the EUV line; at 30 mJ/cm² EUV gives 8,155 photons, at 50 mJ/cm² 13,592. Right: 3-sigma photon-count noise, 3.3 and 2.6 percent for EUV at those doses, under 1 percent for ArF.](../assets/images/nodes/photons-vs-dose-light.svg#gh-light-mode-only)
 ![Two panels. Left: incident photons on a 20 nm by 20 nm area against dose, log scale; the ArF line sits about 14 times above the EUV line; at 30 mJ/cm² EUV gives 8,155 photons, at 50 mJ/cm² 13,592. Right: 3-sigma photon-count noise, 3.3 and 2.6 percent for EUV at those doses, under 1 percent for ArF.](../assets/images/nodes/photons-vs-dose-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Photon shot noise at ArF and EUV doses.</strong> Incident photons on a (20 nm)² area from E = hc/λ and Poisson statistics; dots mark the doses at which ASML quotes NXE and EXE throughput. <em>Closed form; not the engine. No model badge.</em></figcaption>
+<figcaption><strong>Photon shot noise at ArF and EUV doses.</strong> Incident photons on a (20 nm)² area from E = hc/λ and Poisson statistics; dots mark the doses at which ASML quotes NXE and EXE throughput. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 These are *incident* photons. A resist film of thickness $d$ and absorption coefficient

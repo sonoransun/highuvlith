@@ -4,9 +4,9 @@ description: "The high-harmonic-generation source: exact comb spacing, cutoff la
 
 # High-harmonic generation
 
-**Status:** ✅ Implemented (🔶 intensities) — comb spacing, cutoff law, Keldysh parameter and critical ionization exact; harmonic power = an assumed driver × an order-of-magnitude efficiency, checked against measured records (the Ne preset derives 0.90 µW (0.8995) at 13.5 nm; ~1 µW measured) · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🔶 intensities) — the harmonic comb, cutoff law and ionization physics are exact; harmonic power is an assumed driver times an order-of-magnitude efficiency: the neon preset derives 0.90 µW at 13.5 nm at the source, against about 1 µW measured · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">HHG is the leading table-top route to laser-like coherent EUV. An intense femtosecond driver (800 nm Ti:Sapphire or 1030 nm Yb) focused into a noble-gas jet emits odd harmonics of the driver frequency, reaching into the EUV and soft-X-ray plateau. Flux is low (nJ–µJ per pulse), so HHG is not a wafer-exposure source; its lithographic relevance is actinic metrology — mask inspection, pellicle and resist characterization, coherent diffractive imaging at exactly 13.5 nm from a source that fits on an optical table. At 13.5 nm HHG has delivered ~60 nW (Drs et al. 2024), 0.43 µW (KMLabs / JILA 2017) and ~1 µW (University of Hyogo / RIKEN 2012); milliwatt-class single harmonics exist only at 21.7–26.5 eV with fiber-laser drivers. In highuvlith `HhgSource` is also the stress-test for the polychromatic imaging boundary: its comb is far wider than anything the centre-wavelength Hopkins engine can honestly image, and the model says so. The HHG lane of the mechanism drawing is this page's; the soft-X-ray-laser lane has its own page.</p>
+<p class="huv-lead">High-harmonic generation is the leading table-top route to coherent EUV: a femtosecond laser focused into a noble-gas jet emits odd harmonics of its frequency. The neon preset derives 0.90 µW in the harmonic at the source at 13.5 nm. Its comb is far wider than the narrow-band shortcut can handle; the per-wavelength path images every harmonic exactly. Use it for actinic-metrology budgets, not for wafer exposure: the flux is nJ–µJ per pulse.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The high-harmonic-generation source: exact comb spacing, cutoff la
 ![Two lanes to coherent-core pupils: a femtosecond driver in a Ne or Ar jet drives the three-step process that emits an odd-harmonic comb up to Ip plus 3.17 Up; a capillary discharge or picosecond laser pumps a plasma column that lases by amplified spontaneous emission on a fixed atomic line.](../assets/images/diagrams/sources-cluster-tabletop-light.svg#gh-light-mode-only)
 ![Two lanes to coherent-core pupils: a femtosecond driver in a Ne or Ar jet drives the three-step process that emits an odd-harmonic comb up to Ip plus 3.17 Up; a capillary discharge or picosecond laser pumps a plasma column that lases by amplified spontaneous emission on a fixed atomic line.](../assets/images/diagrams/sources-cluster-tabletop-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> HHG: a femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each field crest, the freed electron gains up to 3.17 U_p and recombines, emitting one photon of I_p + KE every half-cycle, so the spectrum is an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p that phase matching and absorption limit. Soft-X-ray laser: a capillary discharge or picosecond pump makes a hot column of closed-shell-like ions, collisions invert a J = 0 level, and amplified spontaneous emission along the column yields a fixed atomic line. Both reach the engine as coherent-core pupils. <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Two odd-harmonic combs on a photon-energy axis: argon from an 800 nm driver spans harmonics 11 to 33 (cutoff 53.6 eV) and neon spans 15 to 63 (cutoff 97.3 eV); each comb sits on a flat plateau that rolls off below the cutoff, with the 25 to 35 nm passband and the selected harmonics 27 and 59 marked.](../assets/images/sim/sources-hhg-comb-spectrum-light.png#gh-light-mode-only)
-![Two odd-harmonic combs on a photon-energy axis: argon from an 800 nm driver spans harmonics 11 to 33 (cutoff 53.6 eV) and neon spans 15 to 63 (cutoff 97.3 eV); each comb sits on a flat plateau that rolls off below the cutoff, with the 25 to 35 nm passband and the selected harmonics 27 and 59 marked.](../assets/images/sim/sources-hhg-comb-spectrum-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>The harmonic comb the engine samples.</strong> Full-comb mode of the two HHG presets (<code>hhg(full_comb=True).spectrum()</code>, summed per harmonic): odd harmonics of the 800 nm driver from the first line above the ionization potential to the single-atom cutoff <i>I</i><sub>p</sub> + 3.17 <i>U</i><sub>p</sub>, flat on the plateau and rolling off above 0.9 of the cutoff. The band shows the 25–35 nm passband the page uses with the exact per-wavelength imaging path; the selected harmonics are the monochromatized presets with their derived powers. <em>Model: High-harmonic generation ✅ (🔶 intensities: line positions and the cutoff are exact, the relative intensities are an empirical envelope).</em></figcaption>
+<figcaption><strong>A harmonic comb and a lasing ion line: two table-top routes to coherent light.</strong> HHG: a femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each field crest and the returning electron emits an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p; soft-X-ray laser: a capillary discharge or picosecond pump makes a hot column of closed-shell-like ions, collisions invert a J = 0 level, and amplified spontaneous emission yields a fixed atomic line. Both reach the engine as coherent-core pupils. <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 | What is modeled | Grade | Dominant approximation | Details |
@@ -43,7 +35,6 @@ description: "The high-harmonic-generation source: exact comb spacing, cutoff la
 | Coherence → pupil | coherent Gaussian σ ≈ 0.05 from ζ = 0.9 through σ_core/√ζ |
 | Power | 0.90 µW (0.8995) **in the harmonic at the source** from an assumed 20 W driver (Ne); 30 µW from 3 W (Ar) — never the milliwatt class, which exists only at 21.7–26.5 eV |
 | Presets | `hhg_ne_13nm5()`, `hhg_ar_30nm()`, `hhg(...)` (own gas, intensity, harmonic, driver) |
-| Grade | ✅ Implemented (🔶 intensities) |
 | Compare with | [Soft X-ray laser](soft-xray-laser.md) · [Synchrotron](synchrotron.md) · [XFEL](xfel.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.hhg_ne_13nm5()` · TOML `[source] type = "hhg"` · CLI `highuvlith sources --family hhg` · GUI Source panel
@@ -108,6 +99,8 @@ Ionization potentials are NIST values; refractivities the visible values at 0 °
 
 ## Real machines
 
+The driver is an intense femtosecond laser (800 nm Ti:Sapphire or 1030 nm Yb), and the harmonics reach into the EUV and soft-X-ray plateau. Because the flux is low, HHG's lithographic relevance is actinic metrology — mask inspection, pellicle and resist characterization, coherent diffractive imaging at exactly 13.5 nm from a source that fits on an optical table. At 13.5 nm HHG has delivered ~60 nW (Drs et al. 2024), 0.43 µW (KMLabs / JILA 2017) and ~1 µW (University of Hyogo / RIKEN 2012); milliwatt-class single harmonics exist only at 21.7–26.5 eV with fiber-laser drivers. The comb also makes `HhgSource` the stress-test for the polychromatic imaging boundary.
+
 <!-- huv-table: stack -->
 
 | System class | Driver / gas | Output | In-band performance | provenance | Citation |
@@ -124,7 +117,7 @@ Ionization potentials are NIST values; refractivities the visible values at 0 °
 ![Log-scale HHG average power versus photon energy: the engine's record curve steps from 12.9 mW below 26.5 eV to 0.14 mW at 30 eV and is interpolated down to 1 microwatt at 92 eV, with six cited measurements, the two presets below the curve and a 50 W-driver projection nine times above it.](../assets/images/sim/sources-hhg-record-curve-light.png#gh-light-mode-only)
 ![Log-scale HHG average power versus photon energy: the engine's record curve steps from 12.9 mW below 26.5 eV to 0.14 mW at 30 eV and is interpolated down to 1 microwatt at 92 eV, with six cited measurements, the two presets below the curve and a 50 W-driver projection nine times above it.](../assets/images/sim/sources-hhg-record-curve-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Where the presets sit against what HHG has delivered.</strong> The engine's <code>measured_power_record</code> curve is anchored on three cited records and log-interpolated between 30 and 92 eV, where the curated set holds no measurement; above 92 eV it is blank, so a derived power there is unanchored. The Ar and Ne presets (assumed 3 W and 20 W drivers times an order-of-magnitude efficiency) fall at 0.54 and 0.86 of the record; the same Ar harmonic from a 50 W driver would be 9× above it and is labelled a projection. <em>Model: High-harmonic generation ✅ (🔶 intensities: the conversion efficiency is an order-of-magnitude estimate).</em></figcaption>
+<figcaption><strong>Both presets sit below what HHG has delivered.</strong> The engine's <code>measured_power_record</code> rests on three cited records, log-interpolated, without measurements, between 30 and 92 eV and blank above 92 eV, where a derived power is unanchored. The Ar and Ne presets (assumed 3 W and 20 W drivers × an order-of-magnitude efficiency) reach 0.54 and 0.86 of the record; a 50 W Ar driver would be 9× above it, labelled a projection. <em>Model: High-harmonic generation ✅ (🔶 intensities: the conversion efficiency is an order-of-magnitude estimate).</em></figcaption>
 </figure>
 
 <figure markdown="span">
@@ -136,6 +129,14 @@ Ionization potentials are NIST values; refractivities the visible values at 0 °
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Two odd-harmonic combs on a photon-energy axis: argon from an 800 nm driver spans harmonics 11 to 33 (cutoff 53.6 eV) and neon spans 15 to 63 (cutoff 97.3 eV); each comb sits on a flat plateau that rolls off below the cutoff, with the 25 to 35 nm passband and the selected harmonics 27 and 59 marked.](../assets/images/sim/sources-hhg-comb-spectrum-light.png#gh-light-mode-only)
+![Two odd-harmonic combs on a photon-energy axis: argon from an 800 nm driver spans harmonics 11 to 33 (cutoff 53.6 eV) and neon spans 15 to 63 (cutoff 97.3 eV); each comb sits on a flat plateau that rolls off below the cutoff, with the 25 to 35 nm passband and the selected harmonics 27 and 59 marked.](../assets/images/sim/sources-hhg-comb-spectrum-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The comb the engine samples: odd harmonics flat on the plateau, rolling off near the cutoff.</strong> Full-comb mode of the two HHG presets (<code>hhg(full_comb=True).spectrum()</code>, summed per harmonic) for the 800 nm driver, from the ionization potential to <i>I</i><sub>p</sub> + 3.17 <i>U</i><sub>p</sub>. The band is the page's 25–35 nm passband; the selected harmonics are the monochromatized presets. <em>Model: High-harmonic generation ✅ (🔶 intensities: line positions and the cutoff are exact, the relative intensities are an empirical envelope).</em></figcaption>
+</figure>
 
 [`HhgSource`](../../crates/highuvlith-core/src/source_models/hhg.rs) stores the driver wavelength, gas, peak intensity, an optional `HarmonicSelection { harmonic, bandwidth_pm }` monochromator, pulse metadata, a pupil and three machine fields (`driver_average_power_w`, `conversion_efficiency`, `comb_passband_nm`):
 
@@ -151,7 +152,7 @@ Ionization potentials are NIST values; refractivities the visible values at 0 °
 ![Contrast versus pitch near the resolution limit for a three-harmonic HHG comb: the exact per-wavelength curve lies between the single-harmonic curves, while the narrow-band approximation is identical to the centre harmonic alone.](../assets/images/sim/imaging-hhg-comb-light.png#gh-light-mode-only)
 ![Contrast versus pitch near the resolution limit for a three-harmonic HHG comb: the exact per-wavelength curve lies between the single-harmonic curves, while the narrow-band approximation is identical to the centre harmonic alone.](../assets/images/sim/imaging-hhg-comb-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Honest comb imaging: the exact path images every harmonic, the narrow-band path only the centre one.</strong> A neon HHG source (800 nm driver) filtered to 12.8–14.4 nm keeps harmonics 57, 59 and 61, each with its own cutoff pitch λ<sub>q</sub>/(NA(1+σ)) (grey: each harmonic alone); the exact path rebuilds the TCC at every spectral sample, so the comb image is the weighted sum of the three harmonics' images (q 57 carries most of the filtered flux) and its contrast lies between the single-harmonic curves. The narrow-band path keeps the centre-λ kernels and only shifts focus — with reflective optics (no chromatic focus shift) it is identical to the centre harmonic alone; EUV projection optics NA 0.33, unobscured, no flare, near-coherent Gaussian fill (σ ≈ 0.05). <em>Model: broadband imaging (<code>compute_multiwavelength</code>) ✅ · narrow-band polychromatic (<code>compute_polychromatic</code>) 🔶 (valid for Δλ/λ ≪ 1) · high-harmonic generation ✅ (🔶 power: comb and cutoff exact, driver power assumed).</em></figcaption>
+<figcaption><strong>The exact path images every harmonic; the narrow-band path only the centre one.</strong> Neon HHG (800 nm driver) filtered to 12.8–14.4 nm keeps harmonics 57, 59 and 61 (grey: each alone). Through reflective EUV optics (NA 0.33, unobscured, σ ≈ 0.05, no flare) the narrow-band path equals q 59 alone; the exact comb lies between the single-harmonic curves. <em>Model: broadband imaging (<code>compute_multiwavelength</code>) ✅ · narrow-band polychromatic (<code>compute_polychromatic</code>) 🔶 (valid for Δλ/λ ≪ 1) · high-harmonic generation ✅ (🔶 power: comb and cutoff exact, driver power assumed).</em></figcaption>
 </figure>
 
 | Field | Unit | Consumed by | Status |
@@ -220,7 +221,7 @@ print(f"{ar.wavelength_nm:.3g} nm", f"{ar.average_power_w:.3g} W",
     29.6 nm 0.0005 W 8.97
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`config.rs`](../../crates/highuvlith-cli/src/config.rs); `highuvlith simulate --config examples/sim_hhg.toml` prints the derived quantities in a "Derived source physics" block. Example: [`examples/sim_hhg.toml`](../../examples/sim_hhg.toml).
 

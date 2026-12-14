@@ -12,21 +12,21 @@
 <ellipse cx="535" cy="370" rx="14" ry="18" fill="none" stroke="#2a78d6" stroke-width="1.2"/>
 <ellipse cx="576" cy="370" rx="14" ry="18" fill="none" stroke="#2a78d6" stroke-width="1.2"/>
 <ellipse cx="617" cy="370" rx="14" ry="18" fill="none" stroke="#2a78d6" stroke-width="1.2"/>
-<text x="470" y="318" font-size="12.5" text-anchor="middle" fill="#0b0b0b" font-weight="400">superconducting linac: accelerates on pass 1,</text>
-<text x="470" y="333.62" font-size="12.5" text-anchor="middle" fill="#0b0b0b" font-weight="400">decelerates on pass 2</text>
+<text x="470" y="318" font-size="14" text-anchor="middle" fill="#0b0b0b" font-weight="400">superconducting linac: accelerates on pass 1,</text>
+<text x="470" y="335.5" font-size="14" text-anchor="middle" fill="#0b0b0b" font-weight="400">decelerates on pass 2</text>
 <rect x="40" y="416" width="100" height="40" rx="6" fill="#f0efec" stroke="#52514e" stroke-width="1.2"/>
-<text x="90" y="441" font-size="13" text-anchor="middle" fill="#0b0b0b" font-weight="400">injector</text>
+<text x="90" y="441" font-size="14.5" text-anchor="middle" fill="#0b0b0b" font-weight="400">injector</text>
 <path d="M140,436 C200,436 240,376 300,376" fill="none" stroke="#2a78d6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr-2a78d6)"/>
-<text x="218" y="432" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">merger</text>
+<text x="218" y="432" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">merger</text>
 <line x1="630" y1="364" x2="760" y2="364" stroke="#2a78d6" stroke-width="2.5" stroke-linecap="round"/>
 <path d="M760,364 A112.0,112.0 0 0 0 760,140" fill="none" stroke="#2a78d6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="760" y1="140" x2="250" y2="140" stroke="#2a78d6" stroke-width="2.5" stroke-linecap="round"/>
 <path d="M250,140 A112.0,112.0 0 0 0 250,364" fill="none" stroke="#2a78d6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="250" y1="364" x2="300" y2="364" stroke="#2a78d6" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arr-2a78d6)"/>
 <line x1="700" y1="140" x2="670" y2="140" stroke="#2a78d6" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arr-2a78d6)"/>
-<text x="746" y="234" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">arc</text>
-<text x="264" y="226" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">return arc:</text>
-<text x="264" y="241.62" font-size="12.5" text-anchor="start" fill="#52514e" font-weight="400">arrives ½ RF period late</text>
+<text x="746" y="234" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">arc</text>
+<text x="264" y="226" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">return arc:</text>
+<text x="264" y="243.5" font-size="14" text-anchor="start" fill="#52514e" font-weight="400">arrives ½ RF period late</text>
 <rect x="330" y="123" width="14.36" height="9" rx="0" fill="#52514e" stroke="none" stroke-width="1.2" opacity="0.75"/>
 <rect x="330" y="148" width="14.36" height="9" rx="0" fill="#c3c2b7" stroke="none" stroke-width="1.2" opacity="0.8"/>
 <rect x="345.56" y="123" width="14.36" height="9" rx="0" fill="#c3c2b7" stroke="none" stroke-width="1.2" opacity="0.8"/>
@@ -63,14 +63,14 @@
 <rect x="578.89" y="148" width="14.36" height="9" rx="0" fill="#c3c2b7" stroke="none" stroke-width="1.2" opacity="0.8"/>
 <rect x="594.44" y="123" width="14.36" height="9" rx="0" fill="#c3c2b7" stroke="none" stroke-width="1.2" opacity="0.8"/>
 <rect x="594.44" y="148" width="14.36" height="9" rx="0" fill="#52514e" stroke="none" stroke-width="1.2" opacity="0.75"/>
-<text x="470" y="184" font-size="14" text-anchor="middle" fill="#0b0b0b" font-weight="600">undulator (FEL)</text>
+<text x="470" y="184" font-size="15.5" text-anchor="middle" fill="#0b0b0b" font-weight="600">undulator (FEL)</text>
 <path d="M330.0,106.0 L332.0,108.9 L334.0,104.7 L336.0,103.7 L338.0,108.3 L340.0,107.3 L342.0,103.1 L344.0,106.0 L346.0,108.9 L348.0,104.7 L350.0,103.7 L352.0,108.3 L354.0,107.3 L356.0,103.1 L358.0,106.0 L360.0,108.9 L362.0,104.7 L364.0,103.7 L366.0,108.3 L368.0,107.3 L370.0,103.1 L372.0,106.0 L374.0,108.9 L376.0,104.7 L378.0,103.7 L380.0,108.3 L382.0,107.3 L384.0,103.1 L386.0,106.0 L388.0,108.9 L390.0,104.7 L392.0,103.7 L394.0,108.3 L396.0,107.3 L398.0,103.1 L400.0,106.0 L402.0,108.9 L404.0,104.7 L406.0,103.7 L408.0,108.3 L410.0,107.3 L412.0,103.1 L414.0,106.0 L416.0,108.9 L418.0,104.7 L420.0,103.7 L422.0,108.3 L424.0,107.3 L426.0,103.1 L428.0,106.0 L430.0,108.9 L432.0,104.7 L434.0,103.7 L436.0,108.3 L438.0,107.3 L440.0,103.1 L442.0,106.0 L444.0,108.9 L446.0,104.7 L448.0,103.7 L450.0,108.3 L452.0,107.3 L454.0,103.1 L456.0,106.0 L458.0,108.9 L460.0,104.7 L462.0,103.7 L464.0,108.3 L466.0,107.3 L468.0,103.1 L470.0,106.0 L472.0,108.9 L474.0,104.7 L476.0,103.7 L478.0,108.3 L480.0,107.3 L482.0,103.1 L484.0,106.0 L486.0,108.9 L488.0,104.7 L490.0,103.7 L492.0,108.3 L494.0,107.3 L496.0,103.1 L498.0,106.0 L500.0,108.9 L502.0,104.7 L504.0,103.7 L506.0,108.3 L508.0,107.3 L510.0,103.1 L512.0,106.0 L514.0,108.9 L516.0,104.7 L518.0,103.7 L520.0,108.3 L522.0,107.3 L524.0,103.1 L526.0,106.0 L528.0,108.9 L530.0,104.7 L532.0,103.7 L534.0,108.3 L536.0,107.3 L538.0,103.1 L540.0,106.0 L542.0,108.9 L544.0,104.7 L546.0,103.7 L548.0,108.3 L550.0,107.3 L552.0,103.1 L554.0,106.0 L556.0,108.9 L558.0,104.7 L560.0,103.7 L562.0,108.3 L564.0,107.3 L566.0,103.1 L568.0,106.0 L570.0,108.9 L572.0,104.7 L574.0,103.7 L576.0,108.3 L578.0,107.3 L580.0,103.1 L582.0,106.0 L584.0,108.9 L586.0,104.7 L588.0,103.7 L590.0,108.3 L592.0,107.3 L594.0,103.1 L596.0,106.0 L598.0,108.9 L600.0,104.7 L602.0,103.7 L604.0,108.3 L606.0,107.3 L608.0,103.1 L610.0,106.0" fill="none" stroke="#0e7490" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="600" y1="106" x2="930" y2="106" stroke="#0e7490" stroke-width="3" stroke-linecap="round" marker-end="url(#arr-0e7490)"/>
-<text x="930" y="82" font-size="12.5" text-anchor="end" fill="#52514e" font-weight="400">EUV to one or several scanners</text>
+<text x="930" y="82" font-size="14" text-anchor="end" fill="#52514e" font-weight="400">EUV to one or several scanners</text>
 <line x1="630" y1="376" x2="820" y2="376" stroke="#2a78d6" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arr-2a78d6)"/>
 <rect x="825" y="358" width="100" height="36" rx="6" fill="#f0efec" stroke="#52514e" stroke-width="1.2"/>
-<text x="875" y="381" font-size="12.5" text-anchor="middle" fill="#0b0b0b" font-weight="400">beam dump</text>
-<text x="875" y="414" font-size="12.5" text-anchor="middle" fill="#52514e" font-weight="400">(low energy)</text>
-<text x="30" y="486" font-size="12.5" text-anchor="start" fill="#6b6a65" font-weight="400">Energy recovery lets the beam current (and so the average FEL power) be far higher</text>
-<text x="30" y="501.62" font-size="12.5" text-anchor="start" fill="#6b6a65" font-weight="400">than the RF power a single-pass linac could supply. Schematic, not to scale.</text>
+<text x="875" y="381" font-size="14" text-anchor="middle" fill="#0b0b0b" font-weight="400">beam dump</text>
+<text x="875" y="414" font-size="14" text-anchor="middle" fill="#52514e" font-weight="400">(low energy)</text>
+<text x="30" y="486" font-size="14" text-anchor="start" fill="#6b6a65" font-weight="400">Energy recovery lets the beam current (and so the average FEL power) be far higher</text>
+<text x="30" y="503.5" font-size="14" text-anchor="start" fill="#6b6a65" font-weight="400">than the RF power a single-pass linac could supply. Schematic, not to scale.</text>
 </svg>

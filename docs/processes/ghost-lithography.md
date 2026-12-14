@@ -6,7 +6,7 @@ description: "Heralded ghost lithography in highuvlith: entangled electron–pho
 
 **Status:** 🧪 Theoretical — a measured pair source and closed-form counting statistics whose dose gain is a best case; no writer exists: every writer preset is an assumed design point, and nothing has been written with heralded electrons · [matrix](../capability-matrix.md#deep-layer-and-non-projection-processes)
 
-<p class="huv-lead">A fast electron that crosses a thin membrane sometimes emits one photon. The pair is correlated in number, position and transverse momentum — entangled, as published in December 2026 — and has imaged a mask with electrons that never met it. Writing with such pairs has not been proposed; this module is this project's extrapolation to a writer whose gate opens only for electrons a photon announces. At its assumed design points, counting would be worth at best 1.4–1.6 times the dose (about 1.05 once each electron's deposited energy scatters) and would cost 1.5 × 10² to 9 × 10⁴ times the beam current (3.8 × 10⁴ to 4.5 × 10⁶ with the sources as published); the addressed writer also waits about 2.5 times longer for its slowest pixel.</p>
+<p class="huv-lead">An electron crossing a thin membrane sometimes emits one photon; detecting it heralds the electron, correlated in number, position and momentum. Such pairs have imaged a mask, but writing with them is this project's extrapolation: no writer exists. At assumed design points, counting would be worth at best 1.4–1.6 times the dose (about 1.05 once each electron's deposited energy scatters) and would cost 1.5 × 10² to 9 × 10⁴ times the beam current (3.8 × 10⁴ to 4.5 × 10⁶ with the sources as published).</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,16 +15,7 @@ description: "Heralded ghost lithography in highuvlith: entangled electron–pho
 ![Three electron columns: a beam crosses an emitter; the photon born there reaches a detector whose click opens a gate for the partner electron, which passes an energy filter and a lens to the resist. Photon arms: mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.](../assets/images/diagrams/ghost-writer-schemes-light.svg#gh-light-mode-only)
 ![Three electron columns: a beam crosses an emitter; the photon born there reaches a detector whose click opens a gate for the partner electron, which passes an energy filter and a lens to the resist. Photon arms: mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.](../assets/images/diagrams/ghost-writer-schemes-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A fast electron that crosses a thin membrane sometimes leaves one photon behind; the experiments only detected such pairs in coincidence and imaged with them, but here the detected photon (the herald) opens a gate for its partner electron, which an energy filter and a demagnifying lens pass on to the resist. (a) With an optical mask and a detector without spatial resolution in the photon arm, the gated electrons would print a demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the experiment's camera recorded the electrons) instead locates each electron through its photon, and a quota per address pixel counts the dose, without a mask; (c) a single-mode source on a photonic chip heralds through a fibre, and the pattern comes from scanning a counted probe. <em>Schematic, not to scale; dashed parts are assumed and no such writer exists.</em></figcaption>
-</figure>
-
-<!-- ghost-exposure-poisson-vs-counted -> processes/ghost-lithography.md -->
-<figure markdown="span">
-
-![Four panels for 16 nm lines on a 32 nm pitch at 20 µC/cm²: the expected dose; the dose noise of a Poisson and of a counted exposure on one colour scale, the counted one slightly calmer; one edge traced along the line for both, 3-sigma roughness 1.49 and 1.27 nm in closed form, at best.](../assets/images/sim/ghost-exposure-poisson-vs-counted-light.png#gh-light-mode-only)
-![Four panels for 16 nm lines on a 32 nm pitch at 20 µC/cm²: the expected dose; the dose noise of a Poisson and of a counted exposure on one colour scale, the counted one slightly calmer; one edge traced along the line for both, 3-sigma roughness 1.49 and 1.27 nm in closed form, at best.](../assets/images/sim/ghost-exposure-poisson-vs-counted-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>At best, counting the electrons cuts the dose-noise variance by about a quarter.</strong> 16 nm lines on a 32 nm pitch, the assumed addressed membrane writer (a design point, Fano factor 0.66, address blur 1.44 nm), 20 µC/cm² and a 3 nm resist blur on 1 nm address pixels: (a) the expected dose, (b, c) the dose minus the expected dose of a Poisson and of a counted exposure (one seeded realization each, shared scale, printed edge in ink), (d) one edge of the last field, with the sampled values of 16 seeded fields beside the closed forms. The count fixes the number of primary electrons, not the energy they deposit, so the closed-form noise ratio 0.72 and the fall in 3σ roughness from 1.49 to 1.27 nm (0.67 to 0.57 nm at 100 µC/cm²) are a best case: if the energy one primary deposits has a squared coefficient of variation CV² = 5, the ratio is 0.95. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (assumed design point; electrons as counted quanta in a Gaussian blur, no scattering or resist chemistry).</em></figcaption>
+<figcaption><strong>Three photon arms, three ways a heralded electron could write.</strong> A fast electron that crosses a thin membrane sometimes leaves one photon behind; the experiments only detected such pairs in coincidence and imaged with them, but here the detected photon (the herald) opens a gate for its partner electron on its way to the resist. (a) Behind an optical mask and a detector without spatial resolution, the gated electrons would print a demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the experiment's camera recorded the electrons) locates each electron, and a quota per address pixel counts the dose, without a mask; (c) a photonic-chip source heralds through a fibre and a scanned, counted probe writes the pattern. <em>Schematic, not to scale; dashed parts are assumed and no such writer exists.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -32,20 +23,11 @@ description: "Heralded ghost lithography in highuvlith: entangled electron–pho
 |---|---|---|---|
 | Heralded ghost lithography (electron–photon pairs) | 🧪 Theoretical | a measured pair source and an assumed writer; electrons as counted quanta in a Gaussian blur | [How it works](#how-it-works) |
 | Machine-parameter physics layer | ✅ Implemented | transition radiation of one face of a semi-infinite medium, not of a membrane | [The pair source](#the-pair-source) |
+| Dose gain of counting | 🧪 Theoretical | best case (primary counting only): 1.4–1.6 times the dose at the assumed design points; about 1.05 times if deposited energy scatters (CV² = 5) | [Counting statistics](#counting-statistics) |
+| Beam-current cost of heralding | 🧪 Theoretical | 1.5 × 10² to 9 × 10⁴ times at the assumed design points; 3.8 × 10⁴ to 4.5 × 10⁶ times with the sources as published | [The current problem](#the-current-problem) |
+| Not modelled | — | writer hardware (gate, filter, column); pair generation in the membrane; far-field patterning; scattering, proximity, resist chemistry | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `huv.simulate_ghost_lithography(16.0, 32.0)` · CLI `deep --config examples/ghost.toml` · TOML `[deep] mode = "ghost"` · GUI not exposed · physics → [Quantum and exotic lithography](../future/quantum-and-exotic.md#heralded-electrons-and-ghost-images)
-
-</div>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | witness, floors; ghost image; counting budget; Poisson vs counted exposure and roughness; write time |
-| Does not | writer hardware (gate, filter, column); pair generation in the membrane; far-field patterning; scattering, proximity, resist chemistry |
-| Default scene | `examples/ghost.toml`: 16 nm lines / 32 nm pitch, assumed addressed writer, 100 µC/cm² |
-| Grade | 🧪 Theoretical |
-| Compare with | [Entangled photons](../sources/entangled-photon.md) · [Quantum and exotic](../future/quantum-and-exotic.md#heralded-electrons-and-ghost-images) · [Stochastic frontier](../future/stochastic-frontier.md) |
 
 </div>
 
@@ -74,6 +56,15 @@ flowchart LR
 
 </details>
 
+<!-- ghost-exposure-poisson-vs-counted -> processes/ghost-lithography.md -->
+<figure markdown="span">
+
+![Four panels for 16 nm lines on a 32 nm pitch at 20 µC/cm²: the expected dose; the dose noise of a Poisson and of a counted exposure on one colour scale, the counted one slightly calmer; one edge traced along the line for both, 3-sigma roughness 1.49 and 1.27 nm in closed form, at best.](../assets/images/sim/ghost-exposure-poisson-vs-counted-light.png#gh-light-mode-only)
+![Four panels for 16 nm lines on a 32 nm pitch at 20 µC/cm²: the expected dose; the dose noise of a Poisson and of a counted exposure on one colour scale, the counted one slightly calmer; one edge traced along the line for both, 3-sigma roughness 1.49 and 1.27 nm in closed form, at best.](../assets/images/sim/ghost-exposure-poisson-vs-counted-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>At best, counting the electrons cuts the dose-noise variance by about a quarter.</strong> 16 nm lines on a 32 nm pitch at 20 µC/cm² from the assumed addressed membrane writer: (a) expected dose, (b, c) Poisson and counted dose noise, one seeded realization each, (d) one traced edge. The ratio 0.72 and the fall in 3σ roughness from 1.49 to 1.27 nm are a best case: the count fixes the number of primary electrons, not the energy each deposits (CV² = 5 gives 0.95). <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (assumed design point; electrons as counted quanta in a Gaussian blur, no scattering or resist chemistry).</em></figcaption>
+</figure>
+
 ### The pair source
 
 An electron of kinetic energy T has
@@ -98,7 +89,11 @@ An electron of kinetic energy T has
 \qquad s=\sqrt{\varepsilon-\sin^2\theta},
 ```
 
-with the upper signs for an electron entering the medium (radiation back into the vacuum) and the lower for one leaving it. **It is not a model of a membrane, whose two faces radiate coherently** [22], and it does not reproduce the one measured yield. For a silicon-like index (n = 3.94, k = 0.02, representative of crystalline silicon near 600 nm) at 200 keV the entry face radiates 4.6 × 10⁻⁴ photons per electron per unit ln ω back into its hemisphere, and 5.2 × 10⁻⁸ into a cone of NA 0.17 about the normal in a 530–570 nm band; the exit face radiates 1.0 × 10⁻³ and 1.1 × 10⁻⁷. The experiment's mirror sits on the entrance side of the membrane [2], so it collects the entry face's backward radiation, and its NA 0.17 aperture, in the image plane of the parabolic mirror, selects a region of the mirror, not a cone about the normal [1, 2]. The experiment of [1] detected about 6.4 × 10⁻⁷ photons per electron without a mask (a ratio derived from its stated rates, reading its about 20 counts per second above the dark counts as the rate behind the half-open grating): 12 times the entry-face estimate (6 times the exit face's), and 27 times (13) once divided by an assumed detector efficiency of 0.45. It is therefore not an adequate estimate of that experiment, whose collection geometry it also does not model. The design point's pair probability is scaled from the experiment, not from this formula: × 10 for the full aperture of the mirror (the article reports that stopping it down cost about an order of magnitude in flux [1]), × 5 for a five times wider band, assuming a flat spectrum, and ÷ 0.45 for the detector, × 111 in all, which turns 6.4 × 10⁻⁷ into 7.1 × 10⁻⁵. The 0.45 is a datasheet assumption made here: the article names its detector but states no efficiency.
+with the upper signs for an electron entering the medium (radiation back into the vacuum) and the lower for one leaving it. **It is not a model of a membrane, whose two faces radiate coherently** [22], and it does not reproduce the one measured yield.
+
+For a silicon-like index (n = 3.94, k = 0.02, representative of crystalline silicon near 600 nm) at 200 keV the entry face radiates 4.6 × 10⁻⁴ photons per electron per unit ln ω back into its hemisphere, and 5.2 × 10⁻⁸ into a cone of NA 0.17 about the normal in a 530–570 nm band; the exit face radiates 1.0 × 10⁻³ and 1.1 × 10⁻⁷. The experiment's mirror sits on the entrance side of the membrane [2], so it collects the entry face's backward radiation, and its NA 0.17 aperture, in the image plane of the parabolic mirror, selects a region of the mirror, not a cone about the normal [1, 2]. The experiment of [1] detected about 6.4 × 10⁻⁷ photons per electron without a mask (a ratio derived from its stated rates, reading its about 20 counts per second above the dark counts as the rate behind the half-open grating): 12 times the entry-face estimate (6 times the exit face's), and 27 times (13) once divided by an assumed detector efficiency of 0.45. It is therefore not an adequate estimate of that experiment, whose collection geometry it also does not model.
+
+The design point's pair probability is scaled from the experiment, not from this formula: × 10 for the full aperture of the mirror (the article reports that stopping it down cost about an order of magnitude in flux [1]), × 5 for a five times wider band, assuming a flat spectrum, and ÷ 0.45 for the detector, × 111 in all, which turns 6.4 × 10⁻⁷ into 7.1 × 10⁻⁵. The 0.45 is a datasheet assumption made here: the article names its detector but states no efficiency.
 
 ### The entanglement witness
 
@@ -134,10 +129,16 @@ The design point's Δx₋ is optimistic. It assumes aberration-free imaging at N
 ![Log-log plane of position against momentum correlation: the measured electron-photon pair (1164 nm, 0.487 rad/µm, product 0.321) lies below the separable boundary, as do the superseded preprint value, a scalar-Airy reference of the same optics and an assumed design point; hatched: the floors.](../assets/images/sim/ghost-epr-witness-light.png#gh-light-mode-only)
 ![Log-log plane of position against momentum correlation: the measured electron-photon pair (1164 nm, 0.487 rad/µm, product 0.321) lies below the separable boundary, as do the superseded preprint value, a scalar-Airy reference of the same optics and an assumed design point; hatched: the floors.](../assets/images/sim/ghost-epr-witness-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The measured pairs sit below the separable boundary: they are entangled.</strong> Every separable state lies on or above Δx₋·Δk₊ = 1; the journal widths of Preimesberger et al. (2026), upper bounds with their published errors, give Δx₋²·Δk₊² = 0.321 (the hollow preprint point, reported as 0.502 ± 0.047, is superseded), while the scalar-Airy reference of the same NA 0.17 optics (707 nm, a convention, not a limit) and the assumed design point (207 nm, NA 0.58, not a measurement) are computed. Hatched: the experiment's uncertainty floors, Δx₋ ≥ 1/(2k_max + Δk₊) drawn as a curve (229 nm at the measured Δk₊, 257 nm as Δk₊ → 0) and Δk₊ ≥ 1/R = 0.087 rad/µm; the dashed line is Reid's steering criterion, which the measured widths alone do not meet. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (published widths as reported; the witness and the floors are closed forms).</em></figcaption>
+<figcaption><strong>The measured pairs sit below the separable boundary: they are entangled.</strong> Separable states lie on or above Δx₋·Δk₊ = 1; the journal widths of Preimesberger et al. (2026) give Δx₋²·Δk₊² = 0.321 (hollow: the superseded preprint), while the scalar-Airy reference (707 nm) and the assumed design point (207 nm) are computed, not measured. Hatched: the experiment's uncertainty floors; dashed: Reid's steering criterion, which the measured widths alone do not meet. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (published widths as reported; the witness and the floors are closed forms).</em></figcaption>
 </figure>
 
-**The witness is computed, not consumed.** A near-field ghost image needs only the position correlation, which classically correlated sources also provide [9, 10]; what entanglement adds is sharpness in the near field and the far field at once [9]. The writer below uses Δx₋ alone.
+#### What entanglement adds
+
+The Vienna pairs, published in December 2026, give Δx₋²·Δk₊² ≤ 0.321: they are entangled [1], and they imaged a mask with electrons that never met it. A pair below the bound knows the *difference* of its positions and the *sum* of its momenta better than any separable (classically correlated) pair could.
+
+A ghost image alone is not evidence of that. Ghost imaging began with entangled photon pairs [24], but in 2002 Bennink, Bentley and Boyd formed coincidence images with a classical source [10], and the Vienna authors say the same of their own images: a ghost image can come from purely classical correlations [1]. What a classical source cannot do is give sharp images in the near field *and* in the far field without being changed, because classically correlated beams obey Δx₋·Δk₊ ≥ 1 [9]. That simultaneous sharpness is what the product 0.321 certifies.
+
+**The witness is computed, not consumed: for patterning, a near-field ghost image needs only the position correlation, which classically correlated sources also provide [9, 10], so entanglement is not what would write.** The writer below uses Δx₋ alone; far-field patterning, the one place where both correlations would matter, is not modelled.
 
 ### The ghost image
 
@@ -151,6 +152,17 @@ G(x) = \frac{(T \circledast g_{\sigma_w})(x) + \beta}{1 + \beta}, \qquad
 g is a Gaussian of rms σ_w, the *address blur*, and β is the uniform background of electrons that are not heralded partners (a ratio, not the electron speed β of the kinematics), relative to the clear-field signal. (A scanned probe has no such background: an unheralded electron that passes a gate lands at the probe, on the pattern.) The image is incoherent whatever the coherence of the beam or the light: different points of the design are announced by different photons. `ghost_image` evaluates it exactly for electrons admitted uniformly over each address pixel (the address pixel is the simulation pixel). The field is the illuminated disc demagnified, of radius R/D, and it holds (R/D)²/(4σ_w²) resolvable spots.
 
 For the experiment's own geometry the model can be checked against arithmetic: a 38.5 µm grating imaged 9.5 times onto the sample has a period of 4.05 µm there, and a Gaussian correlation of 1.164 µm leaves it a first-harmonic visibility of (4/π)·exp(−2π²σ²/p²) = 0.25. (The article reports the fitted widths, not a visibility.)
+
+The figure shows that grating in three steps as `ghost_image` computes them: the design, its ghost image blurred by σ_w, and the same image on its background β.
+
+<!-- ghost-image -> processes/ghost-lithography.md -->
+<figure markdown="span">
+
+![Three panels and a profile: the published experiment's half-open grating at the sample, 4.05 micrometre period; its ghost image blurred by the 1.164 micrometre address blur, visibility 0.25; the same image lifted by a uniform background of 0.16, visibility 0.19.](../assets/images/sim/ghost-image-light.png#gh-light-mode-only)
+![Three panels and a profile: the published experiment's half-open grating at the sample, 4.05 micrometre period; its ghost image blurred by the 1.164 micrometre address blur, visibility 0.25; the same image lifted by a uniform background of 0.16, visibility 0.19.](../assets/images/sim/ghost-image-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The ghost image is the mask blurred by the address blur, then lifted by the background.</strong> The published experiment's grating, 38.5 µm imaged 9.5 times onto the sample (4.05 µm), blurred by its 1.164 µm position correlation, keeps a first-harmonic visibility of 0.25, the closed form (4/π)·exp(−2π²σ²/p²); the unheralded electrons add a uniform background β = 0.16 of the clear-field signal, which lowers it to 0.19. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (the experiment's geometry read as a ghost imager; an incoherent image, nothing was written).</em></figcaption>
+</figure>
 
 ### The gate and its budget
 
@@ -166,9 +178,20 @@ q = \frac{R_h}{R_g}\,p_c\,\eta_e, \qquad \mu_a = R_e\,\tau\,f, \qquad
 \rho = \frac{R_e\,\epsilon\,f\,(1 - R_g\tau)}{R_g}, \qquad \beta = a\,\frac{\mu_a + \rho}{q}.
 ```
 
-R_h is the rate of accepted heralds and R_g the gate rate with dark counts; p_c is the chance that a partner arrives inside a gate of width τ when the timing jitter is σ_t. Each gate then delivers its partner with probability q, a Poisson number of unrelated electrons of mean μ_a, and a leakage ρ through the closed blanker. η_c and η_d are the photon collection and detection efficiencies, η_e the partner's transmission to the resist, f the share of electrons without a detected herald that pass the energy filter, and ε the blanker's leakage.
+R_h is the rate of accepted heralds and R_g the gate rate with dark counts; p_c is the chance that a partner arrives inside a gate of width τ when the timing jitter is σ_t. Each gate then delivers its partner with probability q, a Poisson number of unrelated electrons of mean μ_a, and a leakage ρ through the closed blanker. η_c and η_d are the photon collection and detection efficiencies, η_e the partner's transmission to the resist, f the share of electrons without a detected herald that pass the energy filter, and ε the blanker's leakage. Read as currents, these rates show where the beam goes at the two assumed design points:
+
+<!-- ghost-current-ladder -> processes/ghost-lithography.md -->
+<figure markdown="span">
+
+![Log bars from a 1 nA beam down to the electrons delivered: 11 fA for the assumed membrane writer, 6.5 pA for the assumed chip-fed probe, with hollow dashed references at 1 nA and 1 µA and the time a 300 mm wafer's charge takes at 100 µC/cm²: 260,000 years, 347 years, 2.2 years, 20 hours.](../assets/images/sim/ghost-current-ladder-light.png#gh-light-mode-only)
+![Log bars from a 1 nA beam down to the electrons delivered: 11 fA for the assumed membrane writer, 6.5 pA for the assumed chip-fed probe, with hollow dashed references at 1 nA and 1 µA and the time a 300 mm wafer's charge takes at 100 µC/cm²: 260,000 years, 347 years, 2.2 years, 20 hours.](../assets/images/sim/ghost-current-ladder-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Heralding spends the beam current: 1 nA becomes femtoamperes or picoamperes.</strong> Each bar is a rate of the counting budget, as a current, for two assumed design points (no such writer exists), with the time a 300 mm wafer's charge takes at 100 µC/cm² (× 2.58 for the addressed writer's slowest-pixel wait). Hollow dashed bars are references, not model output: an ungated 1 nA probe and a multi-beam mask writer's published total of up to 1 µA, both D·A/I. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (assumed design points; charge over current, no other overheads).</em></figcaption>
+</figure>
 
 ### Counting statistics
+
+Electron-beam lithography does not need help with resolution: a 200 keV beam has written 2 nm features and 5 nm half-pitch in hydrogen silsesquioxane [17]. Its limits are throughput (see [electron beams](../future/alternative-patterning.md#electron-beams-indispensable-for-masks-too-slow-for-wafers)) and, at low doses, the shot noise of the electrons themselves [18]. A photon that announces its electron offers something for the second.
 
 A writer that stops after a fixed number of gates delivers a number of electrons whose variance, relative to its mean, is the Fano factor
 
@@ -196,7 +219,16 @@ The shot-noise roughness [18] of an isolated edge printed at half the clear dose
 \sigma_\mathrm{edge} = \frac{\sqrt{\sigma_w^2 + \sigma_b^2}}{2\,\sigma_b\,\sqrt{\bar n}},
 ```
 
-and a counted exposure multiplies it by √ℛ. `simulate_counted_exposure` samples both exposures for the same design and mean dose, deposits them with the resist blur and measures the edges of every row against the noise-free ones, so the closed forms are checked rather than assumed.
+and a counted exposure multiplies it by √ℛ. `simulate_counted_exposure` samples both exposures for the same design and mean dose, deposits them with the resist blur and measures the edges of every row against the noise-free ones, so the closed forms are checked rather than assumed. The animation builds both exposures up in successive passes, each a Poisson or a counted exposure at a fraction of the dose, and tracks the dose and the edge roughness of each:
+
+<!-- ghost-counted-buildup -> processes/ghost-lithography.md -->
+<figure markdown="span">
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/ghost-counted-buildup-still-light.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/ghost-counted-buildup-anim-light.png#gh-light-mode-only" alt="Animation: the dose of 16 nm lines builds up over 18 passes to 100 microcoulombs per square centimetre, Poisson left, counted right, the printed edges settling as the noise falls; beside them the 3-sigma edge roughness falls with dose, the counted curve below the Poisson one." data-huv-still="../assets/images/sim/anim/ghost-counted-buildup-still-light.png"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/ghost-counted-buildup-still-dark.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/ghost-counted-buildup-anim-dark.png#gh-dark-mode-only" alt="Animation: the dose of 16 nm lines builds up over 18 passes to 100 microcoulombs per square centimetre, Poisson left, counted right, the printed edges settling as the noise falls; beside them the 3-sigma edge roughness falls with dose, the counted curve below the Poisson one." data-huv-still="../assets/images/sim/anim/ghost-counted-buildup-still-dark.png"></picture>
+
+<figcaption><strong>Watch the noise settle: in closed form, the counted roughness is below the Poisson one at every dose.</strong> 16 nm lines from the assumed addressed membrane writer (no such writer exists), delivered in 18 counted passes of one gate per address pixel, each seeded independently, so every frame has the statistics of one exposure at the dose so far, up to 100 µC/cm² (the static figure uses 20). The closed-form variance ratio 0.72 is a best case: the count fixes the number of primary electrons, not the energy each deposits. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (assumed design point; one seeded realization per pass).</em></figcaption>
+</figure>
 
 **ℛ is a best case.** Heralding fixes how many primary electrons arrive, but the resist is exposed by the energy they lose. If the energy one primary deposits has a squared coefficient of variation CV², the variance of the deposited dose is N̄·Var ε + ⟨ε⟩²·Var N, and the ratio to a Poisson exposure becomes (CV² + ℛ)/(CV² + 1). CV² is small for an electron that stops in the resist and deposits nearly all its energy. It is large for a 200 keV electron crossing a resist much thinner than its inelastic mean free path, which the parameterization of Malis et al. [23] puts at 100–160 nm for light elements (atomic number 6–10, collection semi-angles 10–100 mrad; for a polymer resist this is an estimate): in 20–40 nm of resist it makes ν ≈ 0.12–0.41 collisions on average, so CV² ≥ 1/ν, about 2.4–8, before straggling and substrate secondaries add more. With CV² = 5, the design point's ℛ = 0.723 becomes 0.954, a gain of 1.05 in dose instead of 1.38. The Monte Carlo and the closed forms above model primary-counting noise only, with one unit of energy per primary.
 
@@ -206,7 +238,7 @@ and a counted exposure multiplies it by √ℛ. `simulate_counted_exposure` samp
 ![Left: dose-noise variance over Poisson against address blur over resist blur for Fano factors 0, 0.45 and 0.66, rising to 1 once the address blur exceeds the resist blur, Monte Carlo markers on the lines, a dotted diluted curve near 1. Right: 3-sigma edge roughness against dose, Poisson and counted.](../assets/images/sim/ghost-noise-vs-address-blur-light.png#gh-light-mode-only)
 ![Left: dose-noise variance over Poisson against address blur over resist blur for Fano factors 0, 0.45 and 0.66, rising to 1 once the address blur exceeds the resist blur, Monte Carlo markers on the lines, a dotted diluted curve near 1. Right: 3-sigma edge roughness against dose, Poisson and counted.](../assets/images/sim/ghost-noise-vs-address-blur-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>A count is worth something only on scales longer than the address blur, and only at best.</strong> (a) The closed-form dose-noise variance of a counted exposure relative to Poisson (3 nm resist blur, 1 nm address pixels) for the lossless limit and the pixel Fano factors of the two assumed design points (filled: their operating points), with hollow Monte Carlo markers (one seeded run each, 16 fields of 256 × 256 pixels) within 25 % of the lines where the sampler is valid, from an address blur of one pixel up (shaded: closed form only); (b) the closed-form 3σ edge roughness against dose, Poisson (pale) and counted, with sampled 16 nm line exposures of the membrane writer (hollow). All of this counts primary electrons and is a best case: if the energy one primary deposits has a squared coefficient of variation CV² = 5, the membrane's ratio 0.72 becomes 0.95 (dotted), and its gain, worth 1.4 times the dose (1.6 for the probe), shrinks to 1.05 times (1.07). <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (closed forms with seeded Monte Carlo markers; primary-counting noise only).</em></figcaption>
+<figcaption><strong>A count is worth something only on scales longer than the address blur, and only at best.</strong> (a) Closed-form dose-noise variance of a counted exposure over Poisson for a lossless channel and the two assumed design points, with seeded Monte Carlo markers where the sampler is valid; (b) 3σ edge roughness against dose, Poisson (pale) and counted. Counting fixes primaries, not deposited energy: with a deposit CV² = 5 the membrane's ratio 0.72 becomes 0.95 (dotted), and its gain of 1.4 times the dose (1.6 for the probe) shrinks to 1.05. <em>Model: Heralded ghost lithography (electron–photon pairs) 🧪 (closed forms with seeded Monte Carlo markers; primary-counting noise only).</em></figcaption>
 </figure>
 
 ### Three architectures
@@ -218,11 +250,41 @@ and a counted exposure multiplies it by √ℛ. `simulate_counted_exposure` samp
 | `addressed` | a position-resolving herald detector and a quota of gates per address pixel | counted | position correlation, a gate, a fast camera |
 | `scanned_probe` | the scan of a probe from a heralded source | counted, with every electron of a gate on the address | a heralded source, a gate; no spatial correlation |
 
-**No published proposal.** The mask-and-bucket and addressed writers are this project's extrapolation of the imaging experiment. Neither the Vienna article [1] nor the ghost-imaging paper [2] proposes lithography, and we found no proposal to write with electron–photon pairs. The nearest published idea is an outlook of the Vienna article: keeping only electrons whose photons pass a tailored spatial filter "could further allow the selective heralding of shaped electron states" [1], offered for heralding and analysis, not for writing. The statistics of a heralded electron source for lithography (ungated, with a multi-pass exposure) were analysed by Koppell et al. [5]; the scanned probe is the closest of the three to that analysis.
+**No published proposal.** The mask-and-bucket and addressed writers are this project's extrapolation of the imaging experiment. Neither the Vienna article [1] nor the ghost-imaging paper [2] proposes lithography, and we found no proposal to write with electron–photon pairs. The nearest published idea is an outlook of the Vienna article: keeping only electrons whose photons pass a tailored spatial filter "could further allow the selective heralding of shaped electron states" [1], offered for heralding and analysis, not for writing. Nothing has been written with any of the three. (Ghost *projection* with classical random masks has been proposed as a universal lithographic mask [26]; it shares the name, not the mechanism.)
+
+**Published analysis.** The statistics of a heralded electron source for lithography were analysed by Koppell et al. [5]: an energy filter passes the electrons that made a photon, a photon counter says how many passed, and a multi-pass exposure sets the dose of each later pass from the count so far, without a gate. They found advantages that are "situational, but potentially significant in electron lithography"; the scanned probe is the closest of the three to that analysis. Haindl et al., who prepared electron number states through the Coulomb interaction, name "shot-noise-free imaging and lithography with a precisely counted number of electrons" as an outlook [6]. Heralded *ions* already steer themselves: the electron of a photoionized atom has been used to correct the trajectory of its ion in real time [25].
 
 The addressed writer swaps the roles of the experiment's two arms: there the mask sat in the photon arm and a camera recorded the electrons; a writer must locate each electron before it lands, so its position-resolving detector sits in the photon arm and reads the address from the herald.
 
 A quota also sets the addressed writer's time. A pixel that has met its quota rejects later heralds, so strict completion waits for the slowest pixel: at the design point (100 µC/cm², about 18 gates per 1 nm pixel, 3.9 × 10⁵ open pixels in a half-open 1 µm field) that takes about 2.5 times longer than the mean pixel needs, and the addressed write times below include that wait: 2.51 in the time per µm² of this half-open pattern, 2.58 in the time for a full wafer, whose fully exposed field has more pixels and fewer gates per pixel. A writer that tolerates a few unfilled gates stops earlier.
+
+### The current problem
+
+Quantum lithography with photons fails on flux ([the flux problem](../future/quantum-and-exotic.md#the-flux-problem)). Heralded electrons fail on current, for the same reason: the pairs are rare. In the Vienna experiment about 6 × 10⁻⁷ of the incident electrons produced a detected photon when no mask was in the way, and about a third of those photons found their electron on the camera; both are ratios derived here from the stated rates ([Limits](#limits)).
+
+The membrane design point is deliberately generous. It assumes the full aperture of the same mirror, a band five times wider, a detector twice as efficient (0.9 against an assumed 0.45 for the experiment's, a datasheet assumption; the article states no efficiency) and a 100 ps gate, with the energy filter of the experiment. It still turns a 1 nA beam into 11 fA of counted electrons for a half-open pattern, a factor of 90,000 (22 fA, a factor of 45,000, when every herald is accepted, the clear-field convention of the published-source factors below), and the addressed writer also waits about 2.5 times longer for its slowest pixel.
+
+The chip design point turns 1 nA into 6.5 pA, a factor of 1.5 × 10²; it assumes that 45 % of the generated photons are detected (half collected, 90 % of those counted), where Feist et al. detected about 0.2 % [4]. With the sources as published the cost is higher: about 4.5 × 10⁶ for the Vienna experiment's clear field, and about 3.8 × 10⁴ for Feist et al., with that experiment's photon-coupling, photon-detection and electron-detection losses included [4].
+
+The parts of the gate exist separately [19–21], but nobody has reported them as a gate that a photon opens for one electron, and the gate must also decide in time ([Limits](#limits)).
+
+What the lost current buys is a Fano factor (the variance of the number of electrons, relative to Poisson) of 0.66, set by the partner electrons that are lost between the membrane and the resist: two in three, at the experiment's efficiency. After a 3 nm resist blur the dose noise is 72 % of its Poisson value, and the shot-noise roughness of an edge exposed at 100 µC/cm² falls from 0.67 nm to 0.57 nm (3σ). A Poisson beam reaches the same roughness with 1.4 times the dose (1.6 for the scanned probe): a best case for the noise of the primary count, at assumed design points.
+
+<!-- huv-table: stack -->
+| Writer, 1 nA at the emitter | Current at the resist | Fano factor | Edge roughness (3σ) at 100 µC/cm² | Time per exposed µm² | Charge for a full 300 mm wafer takes |
+|---|---|---|---|---|---|
+| Ungated 1 nm probe, for scale | 1 nA | 1 (Poisson) | 0.63 nm | 1 ms | 2.2 years |
+| Scanned probe, microresonator source (assumed design point) | 6.5 pA | 0.45 | 0.72 → 0.57 nm | 0.15 s | 347 years |
+| Membrane, addressed (assumed design point) | 11 fA | 0.66 | 0.67 → 0.57 nm | 226 s | 2.6 × 10⁵ years |
+| Membrane, mask and bucket detector (assumed design point) | 11 fA | 0.66 for the field, 1 for a pixel | 0.67 nm | 90 s | 1 × 10⁵ years |
+
+The three writer rows are the simulator's closed forms for a 3 nm resist blur and a half-open pattern; the first row is the same arithmetic for an ungated 1 nA beam with a 1 nm probe, a reference rather than model output. The first number of each roughness pair is a Poisson exposure with the same blur, and the last column divides the charge of a fully exposed wafer by the current the writer delivers when every herald is accepted (22 fA for the membrane), with the addressed writer's wait for its slowest pixel. For scale, a multi-beam mask writer delivers a total of up to 1 µA [27]; at that current the same charge takes about 20 hours. The last row is the instructive one: a bucket detector fixes only the field total, so every pixel worth the name keeps a Fano factor of 1 ([Counting statistics](#counting-statistics)).
+
+Three assumptions set the dose side of the trade; the sections linked give what each is worth:
+
+- **The partner transmission η_e.** The membrane writer inherits 0.35 from the experiment, whose 1 eV energy slit was centred 0.55 eV above the partners' energy loss; the chip uses the 0.57 measured for its source [4] ([Limits](#limits)).
+- **The address blur.** The membrane design point assumes aberration-free imaging of the photon arm at NA 0.58 over a 200 nm band ([The entanglement witness](#the-entanglement-witness)).
+- **One unit of energy per primary.** The count fixes the number of primaries, not the energy they deposit ([Counting statistics](#counting-statistics)).
 
 ## Process regime
 
@@ -309,6 +371,8 @@ The process does not use the projection-imaging engine. It takes the design from
 
 ## Usage
 
+**Default scene:** [`examples/ghost.toml`](../../examples/ghost.toml): 16 nm lines on a 32 nm pitch, the assumed addressed writer, 100 µC/cm².
+
 ### Python
 
 Bindings in [`py_ghost.rs`](../../crates/highuvlith-py/src/py_ghost.rs), the wrapper in [`python/highuvlith/api.py`](../../python/highuvlith/api.py); every class, function and result field is listed under [Python modules — Heralded ghost lithography](../python-api-modules.md#heralded-ghost-lithography). The example reads the published experiment as a ghost imager, then exposes 16 nm lines with the assumed addressed writer:
@@ -347,6 +411,8 @@ print(f"time per exposed um^2: {r.derived['time_per_um2']:.0f} s; "
     edge roughness, 3 sigma (closed form): Poisson 0.67 nm, counted 0.57 nm
     time per exposed um^2: 226 s; a full 300 mm wafer: 2.6e+05 years
     ```
+
+The same three assumed writers side by side, each fed 1 nA (current at the resist, Fano factor, edge roughness, write time), are a closed-form example on [Quantum and exotic lithography](../future/quantum-and-exotic.md#counting-the-electrons); their numbers are the writer table under [The current problem](#the-current-problem).
 
 ### CLI and TOML
 
@@ -493,5 +559,9 @@ println!(
 21. W. Verhoeven, J. F. M. van Rens, E. R. Kieft, P. H. A. Mutsaers, O. J. Luiten, "High quality ultrafast transmission electron microscopy using resonant microwave cavities," *Ultramicroscopy* **188**, 85–89 (2018), doi:10.1016/j.ultramic.2018.03.012.
 22. I. M. Frank, "Transition radiation and optical properties of matter," *Sov. Phys. Usp.* **8**, 729–742 (1966), doi:10.1070/PU1966v008n05ABEH003034 — the photon-number form, and the coherence of the two faces of a thin film.
 23. T. Malis, S. C. Cheng, R. F. Egerton, "EELS log-ratio technique for specimen-thickness measurement in the TEM," *J. Electron Microsc. Tech.* **8**, 193–200 (1988), doi:10.1002/jemt.1060080206 — the parameterization λ = 106·F·(E₀/E_m)/ln(2βE₀/E_m) of the total inelastic mean free path (E₀ in keV, β in mrad, E_m = 7.6·Z^0.36 eV), measured in 11 materials and stated to ±20 % for most inorganic specimens.
+24. T. B. Pittman, Y. H. Shih, D. V. Strekalov, A. V. Sergienko, "Optical imaging by means of two-photon quantum entanglement," *Phys. Rev. A* **52**, R3429 (1995), doi:10.1103/PhysRevA.52.R3429.
+25. C. Lopez, A. Trimeche, D. Comparat, Y. J. Picard, "Real-time trajectory control of deterministically produced ions," *Phys. Rev. Applied* **11**, 064049 (2019), doi:10.1103/PhysRevApplied.11.064049.
+26. D. Ceddia, D. M. Paganin, "Ghost projection," *Phys. Rev. A* **105**, 013512 (2022), doi:10.1103/PhysRevA.105.013512.
+27. C. Klein, E. Platzgummer, "MBMW-101: world's 1st high-throughput multi-beam mask writer," *Proc. SPIE* **9985**, 998505 (2016), doi:10.1117/12.2243638.
 
-**Part of Processes · see also:** [index](index.md) · [Quantum and exotic lithography](../future/quantum-and-exotic.md#heralded-electrons-and-ghost-images) · [Entangled photons](../sources/entangled-photon.md) · [The stochastic frontier](../future/stochastic-frontier.md) · [Alternatives to projection](../future/alternative-patterning.md) · [Research modules](../research-modules.md) · [configuration](../configuration.md#deep)
+**Part of Processes · see also:** [index](index.md) · [Quantum and exotic lithography](../future/quantum-and-exotic.md#heralded-electrons-and-ghost-images) · [Entangled photons](../sources/entangled-photon.md) · [The stochastic frontier](../future/stochastic-frontier.md) · [Alternatives to projection](../future/alternative-patterning.md) · [Optimization & research](../research-modules.md) · [configuration](../configuration.md#deep)

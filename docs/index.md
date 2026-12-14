@@ -22,12 +22,14 @@ description: "highuvlith is a lithography simulator that tells you exactly what 
 <figcaption><strong>One axis of light.</strong> Every exposure wavelength lithography has used, the optic each one needed and the year its first tool model appears in the data set (86 tools; years are first tool models, not first use; the 157 nm lens is dashed because no production tool shipped; the log axis is expanded above 100 nm, where the break is marked). <em>Data chart from litho_tools.csv; no model badge.</em></figcaption>
 </figure>
 
-highuvlith is a Rust physics engine with Python, command-line, desktop-GUI and notebook front ends.
-It images a thin mask through dry, water-immersion and EUV projection optics with exact scalar
-Hopkins (TCC/SOCS) imaging and a vector TE/TM mode, lit by any of fourteen light-source families,
-and carries the image into thin films, resist exposure, bake and 3-D development, deep-layer
-processes such as LIGA and Talbot lithography, and mask optimization. Every one of those
-capabilities carries one of four grades:
+highuvlith is a Rust physics engine with Python, CLI, GUI and notebook front ends. It computes
+the aerial image of a mask through dry, immersion and EUV optics, lit by any of fourteen source
+families, and carries it into resist, development, deep-layer processes and mask optimization.
+Its ✅ Implemented models are validated against closed forms and independent numerical references;
+nothing is calibrated to wafers: resist parameters are illustrative, the mask is thin, and the engine stops
+at the developed resist (etch is 🗺️ Planned).
+
+Every capability carries one of four grades:
 
 <!-- huv-legend:start -->
 <!-- huv-table: stack -->
@@ -36,8 +38,9 @@ capabilities carries one of four grades:
 | Computed by code, covered by tests, physics validated against analytical results | Runs end-to-end but with documented approximations or reduced dimensionality; the assumption is stated inline wherever the capability is described | Parameterized and runnable, but models speculative physics; outputs are research projections, not validated engineering | Not in code; roadmap only. Never described in prose as if it runs |
 <!-- huv-legend:end -->
 
-Every capability is graded in the [capability matrix](capability-matrix.md#status-taxonomy); no
-page claims more than it.
+The [capability matrix](capability-matrix.md#status-taxonomy) holds every grade, and no page
+claims more than it. A grade describes the model, not the hardware: a ✅ model of a source
+that does not exist is still a model of a source that does not exist.
 
 ## Five generations, one pattern
 
@@ -51,8 +54,31 @@ shrinks 12.6× — from a 217 nm pitch under a KrF laser to 17.2 nm under High-N
 ![Five computed aerial images of equal lines and spaces that look alike: KrF 248 nm at NA 0.80 printing a 217 nm pitch, ArF 193 nm at NA 0.93 (145 nm), ArF immersion NA 1.35 (100 nm), EUV 13.5 nm at NA 0.33 (28.6 nm) and High-NA EUV at NA 0.55 (17.2 nm), all at k1 = 0.35 with contrast about 0.9.](assets/images/sim/home-generations-light.png#gh-light-mode-only)
 ![Five computed aerial images of equal lines and spaces that look alike: KrF 248 nm at NA 0.80 printing a 217 nm pitch, ArF 193 nm at NA 0.93 (145 nm), ArF immersion NA 1.35 (100 nm), EUV 13.5 nm at NA 0.33 (28.6 nm) and High-NA EUV at NA 0.55 (17.2 nm), all at k1 = 0.35 with contrast about 0.9.](assets/images/sim/home-generations-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Five generations printing the same pattern at k<sub>1</sub> = 0.35.</strong> Each tile is a computed aerial image of equal lines and spaces under an x-dipole (σ<sub>c</sub> ≈ 0.71) at the half-pitch the published λ and NA allow — published wavelengths and numerical apertures, not models of the tools; the pitch bar shrinks 12.6× while the image barely changes. Thin mask, no flare, no resist. <em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ · refractive and immersion optics ✅ · EUV projection optics 🔶 (isotropic pupil, assumed 0.2·NA obscuration at NA 0.55, no mask 3-D).</em></figcaption>
+<figcaption><strong>Five generations, one pattern at k<sub>1</sub> = 0.35: the pitch bar shrinks 12.6×, the image barely changes.</strong> Each tile is a computed aerial image of equal lines and spaces (two periods) under an x-dipole (σ<sub>c</sub> ≈ 0.71, pole radius 0.15) at the half-pitch the published λ and NA allow; no tool is modelled. Thin mask, no flare, no resist. <em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ · refractive and immersion optics ✅ · EUV projection optics 🔶 (isotropic pupil, assumed 0.2·NA obscuration at NA 0.55, no mask 3-D).</em></figcaption>
 </figure>
+
+## Ask it a process question
+
+Each row names a question a process engineer brings, the page that answers it and the grade of
+the model behind the answer, copied from the [capability matrix](capability-matrix.md) rows it uses.
+
+<!-- huv-table: stack -->
+| Question | Where it is answered | Grade of the model used |
+|---|---|---|
+| What is the smallest pitch one exposure prints at my wavelength and NA? | [Lithography arithmetic](nodes/litho-math.md#why-single-exposure-193i-stops-near-7680-nm-pitch) · [Rayleigh calculator](playground/index.md#resolution-and-depth-of-focus) | Closed form; not the engine |
+| What does water immersion buy over dry optics at 193 nm? | [Optical systems: immersion](optics.md#immersion) · [The 157 nm detour](history/157nm-detour.md#how-it-ended-20032004) | ✅ Implemented (immersion lithography) |
+| How much image contrast survives defocus? | [Getting started, example 4](getting-started.md#4-through-focus) · [Process window](metrics-and-process-window.md#process-window-and-ed-analysis) | ✅ Implemented (🔶 process window) |
+| SAQP or EUV for a 36 nm metal pitch? | [7 nm and 5 nm: the trade in numbers](nodes/7-and-5nm.md#immersion-multipatterning-versus-euv-in-numbers) | Arithmetic on vendor data; the engine's SAQP is 🔶 Simplified (geometric spacers) |
+| What dose, and how many wafers per hour? | [Sources: dose-limited throughput](sources/index.md#dose-limited-throughput) | 🔶 Simplified (lumped scanner model) |
+| How rough is an edge at this dose? | [The stochastic frontier](future/stochastic-frontier.md#counting-photons) · [Stochastics](research-modules.md#stochastic-shot-noise-dose-jitter-lerlwr) | 🔶 Simplified (✅ photon shot noise) |
+| ILT or OPC for a contact array? | [ILT](research-modules.md#ilt-inverse-lithography) · [OPC](research-modules.md#opc-optical-proximity-correction) | ✅ Implemented — both judge the aerial image with a constant-threshold resist |
+
+For a first run, start with [getting started](getting-started.md). The
+[simulator index](simulator/index.md) maps every page of the engine, from the
+[pipeline](pipeline.md) to [masks](masks.md), [sources](sources/index.md) and
+[processes](processes/index.md); the [reference](reference/index.md) holds the [CLI](cli.md),
+[TOML configuration](configuration.md), [GUI](gui.md) and [Python API](python-api.md), and the
+[notebooks](../examples/notebooks/01_quickstart_aerial.ipynb) run the same engine with plots.
 
 ## Choose your path
 
@@ -122,92 +148,6 @@ shrinks 12.6× — from a 217 nm pitch under a KrF laser to 17.2 nm under High-N
 
 </div>
 
-## Use the simulator
-
-### Run it
-
-<div class="grid cards huv-cards" markdown>
-
--   **Getting started**
-
-    ---
-
-    Build the Python package from source and run the canonical 65 nm / 180 nm image four ways.
-
-    [Getting started →](getting-started.md)
-
--   **CLI**
-
-    ---
-
-    Seven subcommands driven by TOML files, with strict keys and every example config tested.
-
-    [CLI →](cli.md) · [Configuration →](configuration.md)
-
--   **GUI**
-
-    ---
-
-    An egui desktop app with every source family, live aerial images, process windows and a volume viewer.
-
-    [GUI →](gui.md)
-
--   **Python API**
-
-    ---
-
-    Every class and function of the `highuvlith` package, with verified examples.
-
-    [Python API →](python-api.md)
-
--   **Notebooks**
-
-    ---
-
-    Six Jupyter notebooks, from a quick-start aerial image to process and optimization, executed in CI.
-
-    [Notebooks →](../examples/notebooks/01_quickstart_aerial.ipynb)
-
-</div>
-
-### Understand it
-
-<div class="grid cards huv-cards" markdown>
-
--   **Pipeline**
-
-    ---
-
-    Source → optics → mask → Hopkins imaging → thin film → resist → metrics, stage by stage with every approximation stated.
-
-    [Simulation pipeline →](pipeline.md) · [From photon to pattern →](pipeline.md#from-photon-to-pattern) · [Masks →](masks.md)
-
--   **Sources**
-
-    ---
-
-    Fourteen families, from mercury lamps and excimer lines to plasma EUV, accelerators and speculative sources, behind one source trait.
-
-    [Sources →](sources/index.md)
-
--   **Processes**
-
-    ---
-
-    Thin films, resist chains, 3-D development, LIGA deep X-ray, grayscale, interference and Talbot lithography, and heralded ghost lithography as a theoretical projection.
-
-    [Processes →](processes/index.md)
-
--   **Capability matrix**
-
-    ---
-
-    The single source of truth for every grade on the site, with the audit log of what changed.
-
-    [Capability matrix →](capability-matrix.md) · [Reference →](reference/index.md)
-
-</div>
-
 ## How resolution scales
 
 The smallest half-pitch a projection scanner can print, and the focus range it can hold,
@@ -250,14 +190,10 @@ implied k₁ = R · NA / λ treats the quoted resolution as a half-pitch, as
 [lithography arithmetic](nodes/litho-math.md) explains. Recompute any row, or try your own
 numbers, in the [Rayleigh calculator](playground/index.md?calc=rayleigh).
 
-The simulator's optics presets show the same two NA steps. Its water-immersion lens (NA 1.35,
-n = 1.437) images a 90 nm pitch at 193 nm with annular illumination (σ 0.7–0.9) at contrast
-0.368, where a dry NA 0.93 lens gives none; its EUV projection optics resolve an 18 nm pitch at
-NA 0.55 (contrast 0.495) but not at NA 0.33. Both results are recorded in the
-[capability matrix](capability-matrix.md#optical-systems), and the two charts below redo each
-comparison across pitch with conventional σ 0.9 illumination — a different illumination from the
-annular case the matrix quotes, which is why the immersion curve at 90 nm pitch does not read
-0.368. The lens models are described under [optical systems](optics.md).
+The engine's [optics presets](optics.md) take the same two NA steps; the charts below sweep
+pitch with conventional σ 0.9 illumination, while the single-pitch results in the
+[capability matrix](capability-matrix.md#optical-systems) use other fills, so their numbers
+differ.
 
 <div class="huv-compare" markdown>
 
@@ -266,7 +202,7 @@ annular case the matrix quotes, which is why the immersion curve at 90 nm pitch 
 ![Contrast versus half-pitch for a dry 157 nm lens at NA 0.85, a dry 193 nm lens at NA 0.93 and 193 nm water immersion at NA 1.35: immersion keeps imaging down to about 38 nm half-pitch, the dry 157 nm lens only to about 49 nm and dry 193 nm to about 55 nm.](assets/images/sim/site/site-why-immersion-light.png#gh-light-mode-only)
 ![Contrast versus half-pitch for a dry 157 nm lens at NA 0.85, a dry 193 nm lens at NA 0.93 and 193 nm water immersion at NA 1.35: immersion keeps imaging down to about 38 nm half-pitch, the dry 157 nm lens only to about 49 nm and dry 193 nm to about 55 nm.](assets/images/sim/site/site-why-immersion-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The comparison that ended the 157 nm programme.</strong> Contrast of 1:1 lines against half-pitch for a dry 157 nm lens at NA 0.85, a dry 193 nm lens at NA 0.93 and 193 nm water immersion at NA 1.35 — conventional σ 0.9, default 2 % flare, two-period commensurate fields, scalar model; dotted lines mark each tool's k<sub>1</sub> = 0.25 half-pitch (with σ 0.9 the image vanishes slightly above it, at λ/(2NA·1.9)) and the dashed line the 45 nm example. <em>Model: Hopkins imaging ✅ · immersion lithography ✅ (water n = 1.437; no polarization in this chart).</em></figcaption>
+<figcaption><strong>The comparison that ended the 157 nm programme.</strong> Contrast of 1:1 lines against half-pitch for dry 157 nm at NA 0.85, dry 193 nm at NA 0.93 and 193 nm water immersion at NA 1.35 (σ 0.9, 2 % flare, scalar). Dotted: each tool's k<sub>1</sub> = 0.25 half-pitch (the image vanishes just above it, at λ/(2NA·1.9)); dashed: the 45 nm example. <em>Model: Hopkins imaging ✅ · immersion lithography ✅ (water n = 1.437; no polarization in this chart).</em></figcaption>
 </figure>
 
 <figure markdown="span">

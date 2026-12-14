@@ -4,9 +4,9 @@ description: "The laser-plasma-accelerator FEL source: resonance, 1D / Ming-Xie 
 
 # LPA-FEL
 
-**Status:** 🔶 Simplified — resonance, Ming-Xie gain and the 2ρλ bandwidth derived from optional machine parameters; the imaging λ stays a stored set-point; the 25 nm / 1 kHz preset is a design projection (BELLA demonstrated 420 nm at 1 Hz) · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🔶 Simplified — resonance, gain and bandwidth are derived from optional machine parameters; the imaging wavelength stays a set-point; the 25 nm / 1 kHz preset is a projection with 5 mW assumed at the FEL exit (BELLA lased at 420 nm, 1 Hz) · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">A laser-plasma accelerator reaches hundreds of MeV in millimetres; send that bunch through an undulator and it can lase. LBNL's BELLA has done so at 420 nm from 100 MeV, at 1 Hz, for more than 8 hours unattended (Kohrell et al. 2026); other groups have lased at 27 nm and 269 nm. No LPA-FEL has lased at 13.5 nm, and the 25 nm / 500 MeV / 1 kHz machine this page centres on is a study point, not a published plan.</p>
+<p class="huv-lead">A laser-plasma accelerator reaches hundreds of MeV in millimetres; send that bunch through an undulator and it can lase. No LPA-FEL has lased at 13.5 nm, and the 25 nm / 500 MeV / 1 kHz study point stores an assumed 5 mW at the FEL exit. The model's central result is negative: with a percent-level energy spread the illustrative 25 nm beam cannot lase. Use it to test whether a beam could lase, not to quote LPA-FEL power.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The laser-plasma-accelerator FEL source: resonance, 1D / Ming-Xie 
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-light.svg#gh-light-mode-only)
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Synchrotron: the ring's electrons radiate a broad bending-magnet spectrum (the LIGA white beam) or, in an undulator of N periods, the sinc² line at λ_n with first zeros at ±λ/(nN); the emittances against λ/4π give the coherent fraction that becomes a coherent-core pupil. LPA-FEL: a 100 TW-class pulse drives a wakefield, the 100–500 MeV bunch enters an undulator and lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Two log-log panels against relative energy spread for the 25 nm and 420 nm LPA-FEL beams: the Ming-Xie saturation length rising past the 4 m undulator to 186 m at 1 percent for 25 nm, and the degradation parameter crossing the no-gain line near 5, with the preset points marked.](../assets/images/sim/sources-lpa-fel-energy-spread-light.png#gh-light-mode-only)
-![Two log-log panels against relative energy spread for the 25 nm and 420 nm LPA-FEL beams: the Ming-Xie saturation length rising past the 4 m undulator to 186 m at 1 percent for 25 nm, and the degradation parameter crossing the no-gain line near 5, with the preset points marked.](../assets/images/sim/sources-lpa-fel-energy-spread-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Can it lase?</strong> 1-D theory plus the Ming-Xie fit for the two illustrative beams: at 25 nm the preset's 1 % energy spread is 1.9 ρ, Λ = 49 and saturation would need 186 m of undulator instead of 4 m — no practical gain — while 0.1 % restores 5.5 m; the 100 MeV / 420 nm beam at 1 % (Λ = 6, 11 m) is marginal but lasing-capable. Λ ≳ 5 only means no practical gain; the beams are illustrative LPA-class values, not BELLA's. <em>Model: LPA-FEL 🔶.</em></figcaption>
+<figcaption><strong>Ring, wakefield and grating: three electron-beam routes to EUV light.</strong> Synchrotron: a broad bending-magnet spectrum (the LIGA white beam) or an undulator's sinc² line at λ_n with first zeros at ±λ/(nN), whose emittances against λ/4π set the coherent-core pupil; LPA-FEL: a 100 TW-class pulse drives a wakefield and the 100–500 MeV bunch lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -36,8 +28,6 @@ description: "The laser-plasma-accelerator FEL source: resonance, 1D / Ming-Xie 
 
 </div>
 
-<p class="huv-lead">The model derives the resonance, the Pierce parameter, the gain lengths and the SASE bandwidth from the machine, and its central result is negative: with a percent-level energy spread the illustrative 25 nm beam cannot lase. 2ρλ is the bandwidth of a lasing FEL, while the illustrative beam's 1 % energy spread violates σ_δ &lt; ρ at 25 nm (no practical gain), so that bandwidth is self-consistent bookkeeping, not a prediction; the imaging wavelength stays a stored set-point. The LPA-FEL lane of the mechanism drawing is this page's; the other two lanes have pages of their own.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -47,7 +37,6 @@ description: "The laser-plasma-accelerator FEL source: resonance, 1D / Ming-Xie 
 | Coherence → pupil | top-hat σ 0.7 (coherence 0.9 reported, not coupled to the pupil) |
 | Power | 5 mW stored (5 µJ × 1 kHz, assumed) **at the FEL exit**; Ming-Xie saturation of the same beam: 17 µW |
 | Presets | `lpa_fel_bella_25nm(sigma)` (projection), `lpa_fel(...)` (custom machine) |
-| Grade | 🔶 Simplified |
 | Compare with | [XFEL](xfel.md) · [Synchrotron](synchrotron.md) · [Betatron](betatron.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.lpa_fel_bella_25nm(sigma=0.7)` · TOML `[source] type = "lpa_fel"` · CLI `highuvlith sources --family lpa_fel` · GUI Source panel
@@ -91,6 +80,8 @@ flowchart LR
 
 ## Key equations
 
+The model derives the resonance, the Pierce parameter, the gain lengths and the SASE bandwidth from the machine. 2ρλ is the bandwidth of a lasing FEL, while the illustrative beam's 1 % energy spread violates σ_δ &lt; ρ at 25 nm (no practical gain), so that bandwidth is self-consistent bookkeeping, not a prediction; the imaging wavelength stays a stored set-point.
+
 The on-axis undulator fundamental is
 
 ```math
@@ -120,6 +111,8 @@ Two criteria decide whether the beam lases: the **energy spread** $\sigma_\gamma
 
 ## Real machines
 
+LBNL's BELLA has lased at 420 nm from 100 MeV, at 1 Hz, for more than 8 hours unattended (Kohrell et al. 2026); other groups have lased at 27 nm and 269 nm. The 25 nm / 500 MeV / 1 kHz machine this page centres on is a study point, not a published plan.
+
 <!-- huv-table: stack -->
 
 | Property | BELLA LPA-FEL (2026) | 25 nm preset | F₂ excimer (for scale) | provenance |
@@ -141,6 +134,14 @@ BELLA ran > 8 h and ~15,000 shots without an operator (some lay coverage reporte
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Two log-log panels against relative energy spread for the 25 nm and 420 nm LPA-FEL beams: the Ming-Xie saturation length rising past the 4 m undulator to 186 m at 1 percent for 25 nm, and the degradation parameter crossing the no-gain line near 5, with the preset points marked.](../assets/images/sim/sources-lpa-fel-energy-spread-light.png#gh-light-mode-only)
+![Two log-log panels against relative energy spread for the 25 nm and 420 nm LPA-FEL beams: the Ming-Xie saturation length rising past the 4 m undulator to 186 m at 1 percent for 25 nm, and the degradation parameter crossing the no-gain line near 5, with the preset points marked.](../assets/images/sim/sources-lpa-fel-energy-spread-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Can it lase?</strong> 1-D theory plus the Ming-Xie fit for the two illustrative beams: at 25 nm the preset's 1 % energy spread is 1.9 ρ, Λ = 49 and saturation would need 186 m of undulator instead of 4 m — no practical gain — while 0.1 % restores 5.5 m; the 100 MeV / 420 nm beam at 1 % (Λ = 6, 11 m) is marginal but lasing-capable. Λ ≳ 5 only means no practical gain; the beams are illustrative LPA-class values, not BELLA's. <em>Model: LPA-FEL 🔶.</em></figcaption>
+</figure>
 
 `LpaFelSource` ([`source.rs`](../../crates/highuvlith-core/src/source.rs)) satisfies `LithographySource` as follows:
 
@@ -221,7 +222,7 @@ print(f"{fel.wafer_throughput(dose_mj_cm2=30.0)['wafers_per_hour']:.3g} wph")
     0.0144 wph
     ```
 
-### TOML keys
+## TOML keys
 
 Field names from [`highuvlith-cli/src/config.rs`](../../crates/highuvlith-cli/src/config.rs); the example file is [`examples/sim_lpa_fel.toml`](../../examples/sim_lpa_fel.toml) and `highuvlith simulate` prints the derived quantities. Giving only one of `period_mm` / `undulator_k` is a config error; an explicit `bandwidth_pm` (Python `bandwidth_pm=`) pins any other line width.
 

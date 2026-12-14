@@ -67,18 +67,21 @@ MODULE = "make_source_schematics.py"
 
 W = 960
 HEADER = 44          # cluster eyebrow row
-LANE_H = 164         # one lane: eyebrow · icon row · title · two detail lines
+LANE_H = 178         # one lane: eyebrow · icon row · title · two detail lines (+ LINE_STEP for a third)
+LINE_STEP = 16       # detail-line step
 NOTES_H = 90         # an optional row of note boxes under the lanes (the quantum cluster)
-FOOTER = 50          # two footer lines: the cluster note · "Schematic, not to scale."
+FOOTER = 54          # two footer lines: the cluster note · "Schematic, not to scale."
 X0 = 20              # first station's left edge
-PUPIL_X = 902        # pupil centre
+PUPIL_X = 898        # pupil centre
 PUPIL_R = 24
 GAP = 16             # between stations
 ICON = 46            # icon box side
 
-T_TITLE = 14
-T_LABEL = 13.5
-T_SMALL = 12.5
+# Type: the clusters sit at the full 688 px page column (scale 0.72): titles 14.5 units (10.4 px), detail
+# lines and pictogram labels 14 (10 px).
+T_TITLE = K.BASE
+T_LABEL = K.LABEL
+T_SMALL = K.SMALL
 DIM = 0.28           # opacity of a lane that is not highlighted
 
 TRAILER = "<em>Schematic, not to scale; no model badge.</em>"
@@ -468,26 +471,133 @@ class Lane:
         self.end_lines = end_lines
 
 
+def _wrap(text: str, size: float, width: float, weight: int = 400) -> list[str]:
+    lines, cur = [], ""
+    for w in text.split():
+        cand = f"{cur} {w}".strip()
+        if cur and K.text_width(cand, size, weight) > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = cand
+    return lines + [cur] if cur else lines
+
+
+def _label_limit(n: int) -> float:
+    """Widest a station label may be: its station plus most of the gap, never its neighbour."""
+    return _station_width(n) + GAP - 4
+
+
+#: Tokens a detail line is never broken next to, so a formula stays on one line.
+_GLUE = {"=", "≈", "≤", "≥", "<", ">", "×", "+", "−", "→", "∝", "·", "~", "≫", "≪", "/"}
+
+
+def _phrases(text: str) -> list[str]:
+    """Words glued into unbreakable phrases: around operators (``λ_n = λ_u(…)`` stays whole), a number and
+    its unit (``70 m/s``, ``~10 Hz``) and anything inside parentheses (``(scanner plane)``)."""
+    out: list[str] = []
+    for w in text.split():
+        prev = out[-1].split()[-1] if out else ""
+        glue = bool(out) and (
+            w in _GLUE or prev in _GLUE
+            or (prev[-1:].isdigit() and len(w.strip(",;:)")) <= 6 and w[:1].isalpha())
+            or (len(prev) == 1 and prev.isalpha() and len(out[-1]) == 1)  # a lone symbol and its value: "l 1–3 mm"
+            or out[-1].count("(") > out[-1].count(")"))
+        if glue:
+            out[-1] += " " + w
+        else:
+            out.append(w)
+    return out
+
+
+def _split_line(line: str, limit: float) -> list[str]:
+    """One authored detail line in as few, as even lines as fit ``limit``: a balanced two-way split at a
+    phrase boundary (a number and its unit, a parenthesis, an operator and its operands stay together),
+    else a formula broken after its ``=``, else a greedy word wrap."""
+    w = lambda t: K.text_width(t, T_SMALL)  # noqa: E731
+    if w(line) <= limit:
+        return [line]
+    phs = _phrases(line)
+    splits = [(" ".join(phs[:k]), " ".join(phs[k:])) for k in range(1, len(phs))]
+    fitting = [(max(w(a), w(b)), a, b) for a, b in splits if w(a) <= limit and w(b) <= limit]
+    if fitting:
+        _m, a, b = min(fitting)
+        return [a, b]
+    if " = " in line:
+        a, b = line.split(" = ", 1)
+        if w(a + " =") <= limit and w(b) <= limit:
+            return [a + " =", b]
+    out, cur = [], ""
+    for word in line.split():
+        cand = f"{cur} {word}".strip()
+        if cur and w(cand) > limit:
+            out.append(cur)
+            cur = word
+        else:
+            cur = cand
+    return out + [cur]
+
+
+def _station_lines(st: Station, n: int) -> tuple[tuple[str, float], ...]:
+    """The station's detail lines with their sizes (always T_SMALL, the 10 px floor at the column). Each
+    authored line is kept where it fits (its break is the author's: "KrF* · ArF* bound–free," / "F₂ D′→A′
+    bound–bound") and otherwise split on its own by :func:`_split_line`."""
+    limit = _label_limit(n)
+    return tuple((ln, T_SMALL) for line in st.lines for ln in _split_line(line, limit))
+
+
+def _station_title(st: Station, n: int) -> list[str]:
+    """The station title on one line, or on two where it is wider than the station allows."""
+    return _wrap(st.title, T_LABEL, _label_limit(n), 600)
+
+
+def _lane_h(lanes: list[Lane]) -> float:
+    """Lane height of a cluster: one more line step for every title or detail line past one + two."""
+    extra = max((len(_station_title(st, len(ln.stations))) - 1 + len(_station_lines(st, len(ln.stations))) - 2
+                 for ln in lanes for st in ln.stations), default=0)
+    return LANE_H + LINE_STEP * max(extra, 0)
+
+
+EYEBROW_W = PUPIL_X - PUPIL_R - 10 - X0
+
+
+def _eyebrow(text: str) -> tuple[float, list[str]]:
+    """The lane title at the label size, or at the small size (on two lines if need be) where it would run
+    into the pupil."""
+    if K.text_width(text, T_LABEL, 600) <= EYEBROW_W:
+        return T_LABEL, [text]
+    return T_SMALL, _wrap(text, T_SMALL, EYEBROW_W, 600)
+
+
+def _footer_lines(footer: str) -> list[str]:
+    return _wrap(footer, T_SMALL, W - 2 * X0)
+
+
 def _beam_color(s: K.Svg, wavelength_nm: float) -> str:
     return tokens.wavelength_color(wavelength_nm, muted=s.t["ink2"])
 
 
-def _draw_lane(s: K.Svg, lane: Lane, top: float, lit: bool) -> None:
+def _draw_lane(s: K.Svg, lane: Lane, top: float, lit: bool, lane_h: float = LANE_H) -> None:
     col = _beam_color(s, lane.wavelength_nm)
-    yc = top + 74                      # icon row centre
-    y_title = top + 120
+    yc = top + 78                      # icon row centre
+    y_title = top + 128
     n = len(lane.stations)
     w = _station_width(n)
     with s.group("lane", opacity=None if lit else DIM):
-        s.rect(X0 - 8, top + 4, W - X0 - 4, LANE_H - 10, fill=s.tint("ink", 0.03), stroke="none", rx=6)
-        s.text(X0, top + 24, lane.eyebrow, size=T_LABEL, color="ink", weight=600, anchor="start")
+        s.rect(X0 - 8, top + 4, W - X0 - 4, lane_h - 10, fill=s.tint("ink", 0.03), stroke="none", rx=6)
+        esize, elines = _eyebrow(lane.eyebrow)
+        for k, line in enumerate(elines):
+            s.text(X0, top + 24 + k * LINE_STEP, line, size=esize, color="ink", weight=600, anchor="start")
         for i, st in enumerate(lane.stations):
             x = X0 + i * (w + GAP)
             cx = x + w / 2
             st.icon(s, cx, yc, st.color or col)
-            s.text(cx, y_title, st.title, size=T_LABEL, color="ink", weight=600, halo=True)
-            for k, line in enumerate(st.lines):
-                s.text(cx, y_title + 15 + k * 14, line, size=T_SMALL, color="ink2", halo=True)
+            tl = _station_title(st, n)
+            for k, line in enumerate(tl):
+                s.text(cx, y_title + k * (LINE_STEP + 1), line, size=T_LABEL, color="ink", weight=600, halo=True)
+            y_lines = y_title + (len(tl) - 1) * (LINE_STEP + 1) + 17
+            for k, (line, size) in enumerate(_station_lines(st, n)):
+                s.text(cx, y_lines + k * LINE_STEP, line, size=size, color="ink2", halo=True)
             if i < n - 1:
                 s.line(x + w + 1, yc, x + w + GAP - 1, yc, "ink2", 1.3, arrow="end", opacity=0.8)
         # the end of the chain: a D5 pupil, or the shadow-printing stack where there is no pupil
@@ -500,12 +610,12 @@ def _draw_lane(s: K.Svg, lane: Lane, top: float, lit: bool) -> None:
                 K.pupil(s, PUPIL_X, yc, PUPIL_R, fill="conventional", sigma=sigma)
             else:
                 K.pupil(s, PUPIL_X, yc, PUPIL_R, fill=None, coherent=max(sigma, 0.08))
-            s.text(PUPIL_X, top + 24, "pupil", size=T_SMALL, color="ink2")
+            s.text(PUPIL_X, top + 25, "pupil", size=T_SMALL, color="ink2")
         else:
             _shadow_print(s, PUPIL_X, yc, col)
-            s.text(PUPIL_X, top + 24, "no pupil", size=T_SMALL, color="ink2")
+            s.text(PUPIL_X, top + 25, "no pupil", size=T_SMALL, color="ink2")
         s.text(PUPIL_X, y_title, lines[0], size=T_SMALL, color="ink", weight=600, halo=True)
-        s.text(PUPIL_X, y_title + 15, lines[1], size=T_SMALL, color="ink2", halo=True)
+        s.text(PUPIL_X, y_title + 17, lines[1], size=T_SMALL, color="ink2", halo=True)
 
 
 def _station_width(n: int) -> float:
@@ -514,8 +624,9 @@ def _station_width(n: int) -> float:
     return (avail - (n - 1) * GAP) / n
 
 
-def _height(lanes: list[Lane], notes) -> float:
-    return HEADER + len(lanes) * LANE_H + (NOTES_H if notes else 0) + FOOTER
+def _height(lanes: list[Lane], notes, footer: str = "") -> float:
+    extra_footer = LINE_STEP * (len(_footer_lines(footer)) - 1) if footer else 0
+    return HEADER + len(lanes) * _lane_h(lanes) + (NOTES_H if notes else 0) + FOOTER + extra_footer
 
 
 def _draw_notes(s: K.Svg, top: float, notes: list[tuple[str, str, str]]) -> None:
@@ -526,13 +637,14 @@ def _draw_notes(s: K.Svg, top: float, notes: list[tuple[str, str, str]]) -> None
         x = X0 + i * (w + GAP)
         s.rect(x, top + 6, w, NOTES_H - 18, fill="none", stroke="axis", sw=1.0, rx=5)
         s.text(x + 12, top + 30, title, size=T_LABEL, color="ink", weight=600, anchor="start")
-        s.text(x + 12, top + 48, l1, size=T_SMALL, color="ink2", anchor="start")
-        s.text(x + 12, top + 63, l2, size=T_SMALL, color="ink2", anchor="start")
+        s.text(x + 12, top + 49, l1, size=T_SMALL, color="ink2", anchor="start")
+        s.text(x + 12, top + 65, l2, size=T_SMALL, color="ink2", anchor="start")
 
 
 def _cluster_svg(theme: str, *, name: str, title: str, alt: str, lanes: list[Lane], highlight: str | None,
                  families: dict[str, tuple[str, ...]], footer: str, header_note: str, notes=None) -> str:
-    h = _height(lanes, notes)
+    h = _height(lanes, notes, footer)
+    lane_h = _lane_h(lanes)
     s = K.Svg(W, h, theme, title, alt, generator=GENERATOR)
     lit_keys = None
     if highlight is not None:
@@ -543,10 +655,12 @@ def _cluster_svg(theme: str, *, name: str, title: str, alt: str, lanes: list[Lan
     s.text(W - 14, 24, header_note, size=T_SMALL, color="ink2", anchor="end")
     for i, lane in enumerate(lanes):
         lit = lit_keys is None or lane.key in lit_keys
-        _draw_lane(s, lane, HEADER + i * LANE_H, lit)
+        _draw_lane(s, lane, HEADER + i * lane_h, lit, lane_h)
     if notes:
-        _draw_notes(s, HEADER + len(lanes) * LANE_H, notes)
-    s.text(W / 2, h - 27, footer, size=T_SMALL, color="ink2", italic=True)
+        _draw_notes(s, HEADER + len(lanes) * lane_h, notes)
+    fl = _footer_lines(footer)
+    for k, line in enumerate(fl):
+        s.text(W / 2, h - 29 - LINE_STEP * (len(fl) - 1 - k), line, size=T_SMALL, color="ink2", italic=True)
     s.text(W / 2, h - 11, "Schematic, not to scale.", size=T_SMALL, color="ink2", italic=True)
     return s.render()
 
@@ -732,11 +846,12 @@ CLUSTERS = {
         alt=("Two lanes to a top-hat pupil of sigma 0.7: a pulsed Kr/Ar/F2 discharge forms the excimer, a prism-and-grating "
              "module narrows the line to the E95 bandwidth and a silica or CaF2 lens follows; an Hg arc lamp and an "
              "interference filter isolate the g, h or i line."),
-        caption=("<strong>Mechanism.</strong> The excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas "
-                 "forms the excimer, whose free-running band a prism-and-grating module narrows to the picometre-class "
-                 "E95 bandwidth the model parameterises before a silica or CaF₂ lens column. The mercury-lamp lane: a "
-                 "high-pressure arc and an interference filter isolate the g, h or i line as one 3 nm Gaussian sample. "
-                 "Both lanes end in the engine's default top-hat pupil (σ 0.7). " + TRAILER),
+        caption=("<strong>Two UV lanes, one top-hat pupil.</strong> The "
+                 "excimer-laser lane: a pulsed discharge in Kr, Ar or F₂ with a buffer gas forms the excimer, whose "
+                 "free-running band a prism-and-grating module narrows to the picometre-class E95 bandwidth the model "
+                 "parameterises before a silica or CaF₂ lens column; the mercury-lamp lane: a high-pressure arc and an "
+                 "interference filter isolate the g, h or i line as one 3 nm Gaussian sample. Both lanes end in the "
+                 "engine's default top-hat pupil (σ 0.7). " + TRAILER),
     ),
     "plasma": dict(
         title="Plasma EUV",
@@ -747,12 +862,12 @@ CLUSTERS = {
         alt=("Two lanes to a top-hat pupil of sigma 0.9: a CO2 laser hits 25 to 30 micrometre Sn droplets, the plasma emits "
              "into 2 pi sr and a collector focuses it at the intermediate focus; a capacitor bank pinches Xe or Sn, grazing "
              "shells collect it and an etendue cut sets the IF power."),
-        caption=("<strong>Mechanism.</strong> LPP: a CO₂ (or 1–2 µm solid-state) drive laser hits 25–30 µm tin droplets "
-                 "50 000 times a second, the Sn⁸⁺–Sn¹⁴⁺ plasma emits in band into 2π sr, and a normal-incidence Mo/Si "
-                 "collector brings the light to the intermediate focus where the model states its power. DPP/LDP: a "
-                 "capacitor bank pinches Xe gas or Sn vapour into a millimetre column, grazing shells with a debris trap "
-                 "collect it, and the étendue cut f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the "
-                 "spatially incoherent top-hat pupil (σ 0.9). " + TRAILER),
+        caption=("<strong>Both plasma sources deliver at the intermediate focus.</strong> LPP: a CO₂ (or "
+                 "1–2 µm solid-state) laser hits 25–30 µm tin droplets 50 000 times a second and a normal-incidence Mo/Si "
+                 "collector brings the Sn⁸⁺–Sn¹⁴⁺ in-band emission to IF; DPP/LDP: a capacitor bank pinches Xe gas or Sn "
+                 "vapour into a millimetre column, grazing shells with a debris trap collect it, and the étendue cut "
+                 "f_G = min(1, G_ill/G_src) decides what reaches IF. Both default to the spatially incoherent top-hat "
+                 "pupil (σ 0.9). " + TRAILER),
     ),
     "accelerator": dict(
         title="Accelerator EUV concepts",
@@ -763,12 +878,11 @@ CLUSTERS = {
         alt=("Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent "
              "fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only "
              "if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell)."),
-        caption=("<strong>Mechanism.</strong> Synchrotron: the ring's electrons radiate a broad bending-magnet spectrum "
-                 "(the LIGA white beam) or, in an undulator of N periods, the sinc² line at λ_n with first zeros at "
-                 "±λ/(nN); the emittances against λ/4π give the coherent fraction that becomes a coherent-core pupil. "
-                 "LPA-FEL: a 100 TW-class pulse drives a wakefield, the 100–500 MeV bunch enters an undulator and lases "
-                 "(SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase "
-                 "at λ = (a/m)(1/β − cos θ). " + TRAILER),
+        caption=("<strong>Ring, wakefield and grating: three electron-beam routes to EUV light.</strong> Synchrotron: a "
+                 "broad bending-magnet spectrum (the LIGA white beam) or an undulator's sinc² line at λ_n with first zeros "
+                 "at ±λ/(nN), whose emittances against λ/4π set the coherent-core pupil; LPA-FEL: a 100 TW-class pulse "
+                 "drives a wakefield and the 100–500 MeV bunch lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an "
+                 "electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). " + TRAILER),
     ),
     "tabletop": dict(
         title="Table-top coherent EUV",
@@ -779,13 +893,12 @@ CLUSTERS = {
         alt=("Two lanes to coherent-core pupils: a femtosecond driver in a Ne or Ar jet drives the three-step process that "
              "emits an odd-harmonic comb up to Ip plus 3.17 Up; a capillary discharge or picosecond laser pumps a plasma "
              "column that lases by amplified spontaneous emission on a fixed atomic line."),
-        caption=("<strong>Mechanism.</strong> HHG: a femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each "
-                 "field crest, the freed electron gains up to 3.17 U_p and recombines, emitting one photon of I_p + KE "
-                 "every half-cycle, so the spectrum is an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p "
-                 "that phase matching and absorption limit. Soft-X-ray laser: a capillary discharge or picosecond pump "
-                 "makes a hot column of closed-shell-like ions, collisions invert a J = 0 level, and amplified "
-                 "spontaneous emission along the column yields a fixed atomic line. Both reach the engine as coherent-core "
-                 "pupils. " + TRAILER),
+        caption=("<strong>A harmonic comb and a lasing ion line: two table-top routes to coherent light.</strong> HHG: a "
+                 "femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each field crest and the returning "
+                 "electron emits an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p; soft-X-ray laser: a "
+                 "capillary discharge or picosecond pump makes a hot column of closed-shell-like ions, collisions invert "
+                 "a J = 0 level, and amplified spontaneous emission yields a fixed atomic line. Both reach the engine as "
+                 "coherent-core pupils. " + TRAILER),
     ),
     "labxray": dict(
         title="Lab white-beam (LIGA)",
@@ -797,12 +910,10 @@ CLUSTERS = {
         alt=("Two lanes ending in shadow printing with no pupil: electrons accelerated to the kVp hit a thick W, Mo, Cu or "
              "Rh anode, giving the Kramers continuum and K and L lines that a Be window hardens; a 100 TW laser drives a "
              "plasma bubble whose electrons oscillate and emit a femtosecond keV burst."),
-        caption=("<strong>Mechanism.</strong> X-ray tube: thermionic electrons accelerated through the kVp strike a thick "
-                 "anode where about 99 % of the power becomes heat and the rest the Kramers continuum up to E₀ = eV plus "
-                 "the K and L lines the anode's edges allow; the Be window removes the soft photons and the flux spreads "
-                 "as 1/(4πd²) to the LIGA mask. Betatron: a 100 TW pulse blows out a plasma bubble, trapped electrons "
-                 "reach γ ≈ 400 and oscillate in the ion cavity at ω_β = ω_p/√(2γ), radiating a synchrotron-like "
-                 "femtosecond keV burst. Both are shadow-printed: no projection pupil. " + TRAILER),
+        caption=("<strong>Hard X-rays have no lens: both are shadow-printed.</strong> X-ray tube: kVp electrons hit a "
+                 "thick anode, which turns about 99 % of the power into heat and the rest into the Kramers continuum up "
+                 "to E₀ = eV plus K and L lines; a Be window removes soft photons and the flux falls as 1/(4πd²). Betatron: a 100 TW pulse blows out a plasma bubble whose trapped electrons "
+                 "(γ ≈ 400) oscillate at ω_β = ω_p/√(2γ) and radiate a femtosecond keV burst. " + TRAILER),
     ),
     "quantum": dict(
         title="Quantum",
@@ -818,7 +929,7 @@ CLUSTERS = {
         alt=("One lane to a coherent pupil of sigma 0.05: a pump laser drives a chi-2 crystal emitting degenerate photon "
              "pairs at 157.63 nm, an interferometer prepares the NOON state, the N-photon phase exposes a fringe of "
              "period lambda over 2N sin theta, and the N-photon resist is marked hypothetical."),
-        caption=("<strong>Mechanism.</strong> A pump laser drives spontaneous parametric down-conversion in a χ⁽²⁾ crystal, "
+        caption=("<strong>The NOON source needs a resist that does not exist.</strong> A pump laser drives spontaneous parametric down-conversion in a χ⁽²⁾ crystal, "
                  "emitting 10⁶–10⁷ degenerate pairs per second at 157.63 nm; an interferometer prepares the NOON state "
                  "(|N,0⟩ + |0,N⟩)/√2, whose N-photon phase e^{iNφ} would write a fringe of period λ/(2N sin θ) into a resist "
                  "that absorbs N photons as one event — a resist that does not exist. The pipeline images the source "
@@ -906,20 +1017,25 @@ def check() -> tuple[list[str], list[str]]:
         stems = {p.split("/")[-1][:-3] for p in c["pages"]}
         if stems != set(c["families"]):
             errors.append(f"sources-cluster-{key}: families {sorted(c['families'])} != page stems {sorted(stems)}")
-        h = _height(lanes, c.get("notes"))
+        h = _height(lanes, c.get("notes"), c["footer"])
         if W / h > 3.0:
             errors.append(f"sources-cluster-{key}: aspect {W / h:.2f} > 3 needs a narrow twin")
-        if K.text_width(c["footer"], T_SMALL) > W - 2 * X0:
-            errors.append(f"sources-cluster-{key}: footer note is {K.text_width(c['footer'], T_SMALL):.0f} wide (limit {W - 2 * X0})")
+        if len(_footer_lines(c["footer"])) > 2:
+            errors.append(f"sources-cluster-{key}: footer note needs more than two lines")
         for ln in lanes:
             if ln.key not in PUPILS:
                 errors.append(f"sources-cluster-{key}: lane {ln.key!r} has no PUPILS entry")
-            limit = _station_width(len(ln.stations)) + GAP - 4   # a label may use the gap but never its neighbour
+            limit = _label_limit(len(ln.stations))   # a label may use the gap but never its neighbour
             for st in ln.stations:
-                for line, size, weight in ((st.title, T_LABEL, 600), *((l, T_SMALL, 400) for l in st.lines)):
+                drawn = _station_lines(st, len(ln.stations))
+                if len(drawn) > 4:
+                    errors.append(f"sources-cluster-{key}/{ln.key}: {st.title!r} needs {len(drawn)} detail lines (max 4)")
+                for line, size, weight in (*((t, T_LABEL, 600) for t in _station_title(st, len(ln.stations))),
+                                           *((l, z, 400) for l, z in drawn)):
                     if K.text_width(line, size, weight) > limit:
                         errors.append(f"sources-cluster-{key}/{ln.key}: label {line!r} is {K.text_width(line, size, weight):.0f} wide (limit {limit:.0f})")
-            if K.text_width(ln.eyebrow, T_LABEL, 600) > PUPIL_X - PUPIL_R - 10 - X0:
+            esize, elines = _eyebrow(ln.eyebrow)
+            if len(elines) > 2 or any(K.text_width(e, esize, 600) > EYEBROW_W for e in elines):
                 errors.append(f"sources-cluster-{key}/{ln.key}: lane title too wide")
             for line in (ln.end_lines or _pupil_label(ln.key)):
                 if K.text_width(line, T_SMALL, 600) > 2 * (W - PUPIL_X) - 4:

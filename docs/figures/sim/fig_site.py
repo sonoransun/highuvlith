@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 
+import matplotlib.ticker
 import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
@@ -273,8 +274,13 @@ def why_imm_compute(fast):
     return out
 
 
+#: The two home-page comparison figures sit side by side at ~457 px on a wide screen (``.huv-compare``):
+#: drawn 5.8 in wide, their 8.5 pt labels land at >= 9 px there and scale up in a full column.
+COMPARE_W_IN = 5.8
+
+
 def why_imm_draw(d, th):
-    fig, ax = plt.subplots(figsize=(S.FULL_WIDTH, 4.0))
+    fig, ax = plt.subplots(figsize=(COMPARE_W_IN, 3.6))
     S.style_axes(ax, th, grid="both")
     for slot, r in enumerate(d["rows"], start=1):
         ax.plot(d["hp"], r["c"], color=th.s(slot), zorder=3)
@@ -294,12 +300,10 @@ _site("site-why-immersion", why_imm_compute, why_imm_draw,
           "water immersion at NA 1.35: immersion keeps imaging down to about 38 nm half-pitch, the dry 157 nm lens "
           "only to about 49 nm and dry 193 nm to about 55 nm.",
       caption="<strong>The comparison that ended the 157 nm programme.</strong> Contrast of 1:1 lines against "
-              "half-pitch for a dry 157 nm lens at NA 0.85, a dry 193 nm lens at NA 0.93 and 193 nm water "
-              "immersion at NA 1.35 — conventional σ 0.9, default 2 % flare, two-period commensurate fields, "
-              "scalar model; dotted lines mark each tool's k<sub>1</sub> = 0.25 half-pitch (with σ 0.9 the "
-              "image vanishes slightly above it, at λ/(2NA·1.9)) and the dashed line the 45 nm example. "
-              "<em>Model: Hopkins imaging ✅ · immersion lithography ✅ (water n = 1.437; no polarization in this"
-              " chart).</em>",
+              "half-pitch for dry 157 nm at NA 0.85, dry 193 nm at NA 0.93 and 193 nm water immersion at NA 1.35 (σ "
+              "0.9, 2 % flare, scalar). Dotted: each tool's k<sub>1</sub> = 0.25 half-pitch (the image vanishes just "
+              "above it, at λ/(2NA·1.9)); dashed: the 45 nm example. <em>Model: Hopkins imaging ✅ · immersion "
+              "lithography ✅ (water n = 1.437; no polarization in this chart).</em>",
       pages=("history/157nm-detour.md", "index.md", "nodes/90-to-28nm.md"))
 
 
@@ -440,7 +444,7 @@ def nxe_hna_compute(fast):
 
 
 def nxe_hna_draw(d, th):
-    fig, ax = plt.subplots(figsize=(S.FULL_WIDTH, 3.9))
+    fig, ax = plt.subplots(figsize=(COMPARE_W_IN, 3.6))
     S.style_axes(ax, th, grid="both")
     x = d["pitch"]
     ax.plot(x, d["nxe"], color=th.s(1), zorder=3)
@@ -623,13 +627,12 @@ _site("site-interference-and-talbot", interf_talbot_compute, interf_talbot_draw,
       alt="Left: a two-beam interference pattern recorded as a photoactive-compound map with a 193 nm fringe "
           "period. Middle: the Talbot carpet behind a 1 micrometre grating lit at 193 nm. Right: the displacement-"
           "Talbot image, which has half the grating period.",
-      caption="<strong>Lensless patterning at 193 nm.</strong> (a) The page's two-beam example (30° half-angle "
-              "in air, resist n = 1.7): a 193 nm fringe period shown as the Dill photoactive compound (PAC) "
-              "through depth — at the example's default dose the PAC only falls from 1.00 to 0.92, so the "
-              "colour scale is stretched; (b) self-imaging behind a 1 µm binary amplitude grating by exact "
-              "angular-spectrum propagation; (c) averaging over a scanned gap (DTL) gives a stationary image at"
-              " half the period. <em>Model: multi-beam interference ✅ (per-beam scalar absorption, no substrate"
-              " reflection) · Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em>",
+      caption="<strong>Lensless patterning at 193 nm.</strong> (a) The page's two-beam example (30° half-angle in air, "
+              "resist n = 1.7): the 193 nm fringe period in the Dill photoactive compound (PAC) through depth, which "
+              "falls only from 1.00 to 0.92 at the default dose, so the scale is stretched; (b) self-imaging behind a 1 "
+              "µm binary grating by exact angular-spectrum propagation and (c) its scanned-gap (DTL) average at half "
+              "the period. <em>Model: multi-beam interference ✅ (per-beam scalar absorption, no substrate reflection) · "
+              "Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em>",
       pages=("history/parallel-paths.md",))
 
 
@@ -686,15 +689,12 @@ _site("site-k1-contrast-vs-pitch-oai", oai_compute, oai_draw,
       alt="Contrast versus pitch on 193 nm immersion, 0.33 NA EUV and 0.55 NA EUV for conventional and dipole "
           "illumination; the dipole keeps contrast down to close to the k1 = 0.25 pitch on each tool, the "
           "conventional source loses it well before.",
-      caption="<strong>Dense lines on three tools, conventional against dipole.</strong> 1:1 lines on 193i "
-              "(water NA 1.35), EUV NA 0.33 and High-NA 0.55 (Sn LPP presets): conventional σ 0.9 against an "
-              "x-dipole with poles at σ 0.75 — the dipole puts its light where a two-beam image forms and keeps"
-              " contrast to just above the k<sub>1</sub> = 0.25 pitch (dashed), while the conventional disc "
-              "fades near λ/(NA·1.9); on the High-NA preset the dipole's contrast falls again above ≈ 22 nm "
-              "pitch, where the poles' first orders land in the assumed 0.2·NA obscuration. Thin mask, "
-              "isotropic pupils (no anamorphic optics), no resist. <em>Model: Hopkins imaging ✅ · illumination "
-              "pupil fills ✅ (two-pole dipole) · EUV projection optics 🔶 (obscuration assumed) · immersion "
-              "lithography ✅.</em>",
+      caption="<strong>The dipole keeps contrast to k<sub>1</sub> = 0.25; the conventional disc fades near "
+              "λ/(NA·1.9).</strong> 1:1 lines on 193i (water NA 1.35), EUV NA 0.33 and High-NA 0.55: conventional σ 0.9 "
+              "against an x-dipole with poles at σ 0.75. On High-NA the dipole falls again above ≈ 22 nm pitch, where "
+              "its first orders land in the assumed 0.2·NA obscuration; thin mask, isotropic pupils, no resist. "
+              "<em>Model: Hopkins imaging ✅ · illumination pupil fills ✅ (two-pole dipole) · EUV projection optics 🔶 "
+              "(obscuration assumed) · immersion lithography ✅.</em>",
       pages=("nodes/litho-math.md",), requires=("illumination",))
 
 
@@ -986,14 +986,12 @@ _site("site-preset-power-bars", power_compute, power_draw,
       alt="Horizontal log-scale bars of the average power reported by each EUV-range source preset, from below a "
           "nanowatt to above ten kilowatts, with the 250 W and 1 kW high-volume-manufacturing lines; only the tin "
           "plasma presets and the accelerator projections reach the band.",
-      caption="<strong>Every EUV-range source preset against the 250 W – 1 kW band.</strong> "
-              "<code>average_power_w</code> of each preset on a log axis with the plane its family quotes it in"
-              " (at IF for the plasma sources; radiated, collected or emitted power for the rest), so compare "
-              "orders of magnitude; the NXE:3400B chain is calibrated to the published 250 W at IF, filled bars"
-              " are anchored to a shipping or demonstrated machine class, hollow dashed bars are projections or"
-              " design points, as each preset's documentation labels them. <em>Data chart from the presets' "
-              "<code>average_power_w</code>; each family carries its own grade on its page. No model "
-              "badge.</em>",
+      caption="<strong>Every EUV-range source preset against the 250 W – 1 kW band.</strong> Each preset's "
+              "<code>average_power_w</code> on a log axis, at the plane its family quotes (IF for the plasma sources; "
+              "radiated, collected or emitted power for the rest), so compare orders of magnitude. The NXE:3400B chain "
+              "is calibrated to 250 W at IF; filled bars are anchored to a shipping or demonstrated machine class, "
+              "hollow dashed bars are projections. <em>Data chart from the presets' <code>average_power_w</code>; each "
+              "family carries its own grade on its page. No model badge.</em>",
       pages=("future/accelerator-light-sources.md",))
 
 
@@ -1197,13 +1195,11 @@ _site("site-talbot-exact-vs-paraxial", talbot_par_compute, talbot_par_draw,
       alt="The Talbot carpet behind a 100 nm grating at 13.5 nm from exact propagation and its difference from "
           "the paraxial carpet, which is large in the fine structure carried by the "
           "higher orders; beside them the DTL image with half the period and the coherent row.",
-      caption="<strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at "
-              "13.5 nm, ±10 orders — the alternative-patterning page's example: (a) exact angular-spectrum "
-              "propagation, (b) its difference from the paraxial (Fresnel) carpet, both in units of the "
-              "paraxial Talbot length 2p²/λ ≈ 1481 nm (dashed); with p/λ ≈ 7 the higher orders dephase in the "
-              "exact propagation, so the fine structure differs strongly even though the 0/±1 self-image only "
-              "moves to ≈ 1475 nm; (c) the stationary DTL image at half the period. <em>Model: Talbot / DTL 🔶 "
-              "(scalar thin mask, coherent normal illumination).</em>",
+      caption="<strong>Exact against paraxial Talbot carpets.</strong> A 100 nm binary amplitude grating at 13.5 nm, "
+              "±10 orders: (a) exact angular-spectrum propagation and (b) its difference from the paraxial carpet, in "
+              "units of 2p²/λ ≈ 1481 nm (dashed); at p/λ ≈ 7 the higher orders dephase, so the fine structure differs "
+              "although the self-image moves only to ≈ 1475 nm; (c) the stationary DTL image at half the period. "
+              "<em>Model: Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em>",
       pages=("future/alternative-patterning.md", "processes/talbot.md"))
 
 
@@ -1248,32 +1244,40 @@ def shot_compute(fast):
     return out
 
 
-def shot_draw(d, th):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.6, 3.5))
-    gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1.12, 0.14, 1.35], wspace=0.45)
-    cmap = S.field_cmap()
+def _shot_map(ax, counts, d, th, vmax, cmap):
+    """One incident-photon map on the static figure's scale (shared with the A3 animation's frames)."""
     half = d["field"] / 2
-    ext = [-half, half, -half, half]
-    ax = fig.add_subplot(gs[0, 0])
-    im = ax.imshow(d["image"], origin="lower", extent=ext, cmap=cmap, vmin=0, vmax=float(d["image"].max()),
+    im = ax.imshow(counts, origin="lower", extent=[-half, half, -half, half], cmap=cmap, vmin=0, vmax=vmax,
                    interpolation="nearest")
     S.image_axes(ax, th)
-    S.colorbar(fig, im, ax, th, "I / I$_{clear}$", fraction=0.046, pad=0.04)
-    ax.set_title("(a) aerial image, noiseless", fontsize=S.SMALL_PT + 0.5, loc="left")
+    return im
+
+
+def shot_draw(d, th):
+    """Two rows at the page column's width: the three maps on top, the per-contact histograms below."""
+    fig = plt.figure(figsize=(7.2, 5.9))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 0.8], hspace=0.45, wspace=0.12,
+                          left=0.09, right=0.9, top=0.88, bottom=0.1)
+    cmap = S.field_cmap()
+    ax = fig.add_subplot(gs[0, 0])
+    _shot_map(ax, d["image"] / float(d["image"].max()), d, th, 1.0, cmap)
+    ax.set_title("(a) aerial image,\nnoiseless (I / I$_{max}$)", fontsize=S.SMALL_PT, loc="left")
     ax.set_xlabel("x (nm)")
     ax.set_ylabel("y (nm)")
     vmax = float(max(dd["map"].max() for dd in d["doses"].values()))
     for k, dose in enumerate(SHOT_DOSES):
         axk = fig.add_subplot(gs[0, 1 + k])
-        imk = axk.imshow(d["doses"][dose]["map"], origin="lower", extent=ext, cmap=cmap, vmin=0, vmax=vmax,
-                         interpolation="nearest")
-        S.image_axes(axk, th)
-        axk.set_title(f"({'bc'[k]}) incident photons, {dose:.0f} mJ/cm²", fontsize=S.SMALL_PT + 0.5, loc="left")
+        imk = _shot_map(axk, d["doses"][dose]["map"], d, th, vmax, cmap)
+        axk.set_title(f"({'bc'[k]}) incident photons,\n{dose:.0f} mJ/cm²", fontsize=S.SMALL_PT, loc="left")
         axk.set_xlabel("x (nm)")
         axk.tick_params(labelleft=False)
-        if k == 1:
-            S.colorbar(fig, imk, axk, th, "photons per pixel", fraction=0.046, pad=0.04)
-    axh = fig.add_subplot(gs[0, 4])
+    cax = fig.add_axes([0.915, gs[0, 2].get_position(fig).y0, 0.014, gs[0, 2].get_position(fig).height])
+    cb = fig.colorbar(imk, cax=cax)
+    cb.outline.set_edgecolor(th.axis)
+    cb.outline.set_linewidth(S.HAIR_PT)
+    cb.ax.tick_params(colors=th.axis, labelcolor=th.ink2, labelsize=S.SMALL_PT, width=S.HAIR_PT, length=2.5)
+    cb.set_label("photons per pixel (b, c)", color=th.ink2, fontsize=S.SMALL_PT)
+    axh = fig.add_subplot(gs[1, :])
     S.style_axes(axh, th, grid="y")
     lo = min(dd["draws"].min() for dd in d["doses"].values())
     hi = max(dd["draws"].max() for dd in d["doses"].values())
@@ -1284,11 +1288,12 @@ def shot_draw(d, th):
                  label=f"{dose:.0f} mJ/cm²: {dd['mean_hole']:,.0f} per contact, 3σ = {dd['three_sigma_pct']:.1f} %")
     axh.set_xlabel("incident photons per contact")
     axh.set_ylabel(f"draws (of {SHOT_DRAWS:,})", labelpad=2)
-    axh.set_title("(d) photons per contact, Poisson", fontsize=S.SMALL_PT + 0.5, loc="left")
-    axh.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), fontsize=S.SMALL_PT, ncol=1)
-    fig.subplots_adjust(bottom=0.3, top=0.88, left=0.06, right=0.985)
-    fig.suptitle(f"20 nm contacts on a 40 nm grid — Sn LPP {d['wavelength']:.1f} nm, σ 0.9, NA 0.33; "
-                 f"{d['per_nm2']:.2f} photons/nm² per mJ/cm²; {d['pixel']:g} nm pixels", fontsize=S.TITLE_PT, y=0.99)
+    axh.set_title("(d) photons per contact, Poisson: doubling the dose narrows the spread by only √2",
+                  fontsize=S.SMALL_PT, loc="left")
+    axh.legend(loc="upper center", fontsize=S.SMALL_PT, ncol=1)
+    fig.suptitle(f"20 nm contacts on a 40 nm grid — Sn LPP {d['wavelength']:.1f} nm, σ 0.9, NA 0.33\n"
+                 f"{d['per_nm2']:.2f} photons/nm² per mJ/cm²; {d['pixel']:g} nm pixels", fontsize=S.TITLE_PT, y=0.99,
+                 linespacing=1.3)
     return fig
 
 
@@ -1297,14 +1302,146 @@ _site("site-contact-shot-noise", shot_compute, shot_draw,
           " contacts, grainy Poisson photon maps at 30 and 60 mJ/cm², and histograms of photons per contact for"
           " both doses, whose 3-sigma spread doubling the dose narrows only by root two."
       ,
-      caption="<strong>Why EUV counts photons.</strong> 20 nm contacts on a 40 nm grid through the NA 0.33 preset "
-              "(Sn LPP σ 0.9): the noiseless aerial image, Poisson-sampled incident-photon maps at 30 and 60 mJ/cm² "
-              "from the source's <code>photon_density_per_mj_cm2</code>, and the per-contact count histograms with "
-              "their 3σ spread — the page's shot-noise example, drawn. Incident photons only: thin mask, no resist "
-              "absorption, no secondary electrons or acid diffusion; the noisy maps are photon counts, not printed "
-              "contacts or defects. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 · photon shot noise ✅ "
+      caption="<strong>Why EUV counts photons: doubling the dose narrows the spread by only √2.</strong> 20 nm contacts "
+              "on a 40 nm grid at NA 0.33 (Sn LPP σ 0.9): Poisson incident-photon maps at 30 and 60 mJ/cm² from the "
+              "source's <code>photon_density_per_mj_cm2</code>, and the 3σ spread of photons per contact. Incident "
+              "photons only (thin mask, no resist absorption, secondary electrons or acid diffusion): counts, not "
+              "printed contacts. "
+              "<em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 · photon shot noise ✅ "
               "(Poisson) · LER/LWR 🔶 (not shown).</em>",
       pages=("nodes/7-and-5nm.md", "future/stochastic-frontier.md"))
+
+
+# ---------------------------------------------------------------------------
+# A3 · shot-noise-accumulation: the 60 mJ/cm² map of site-contact-shot-noise, built up photon by photon
+# ---------------------------------------------------------------------------
+
+ACC_DOSE = SHOT_DOSES[1]  # the realization being revealed: panel (c) of the static figure
+ACC_F0, ACC_FRAMES = 0.06, 14  # dose fractions f = 0.06 … 1, geometric (equal steps in log N, i.e. in 1/√N)
+ACC_SEED = 1  # the thinning draws; the realization itself is the static figure's (SHOT_SEED)
+
+
+def _contacts(hole: np.ndarray) -> np.ndarray:
+    """Label the contacts of a periodic hole mask (4-connected, wrapping at the field edges): -1 outside."""
+    lab = np.full(hole.shape, -1, dtype=int)
+    ny, nx = hole.shape
+    n = 0
+    for y0, x0 in zip(*np.nonzero(hole)):
+        if lab[y0, x0] >= 0:
+            continue
+        stack = [(y0, x0)]
+        lab[y0, x0] = n
+        while stack:
+            y, x = stack.pop()
+            for yy, xx in ((y + 1) % ny, x), ((y - 1) % ny, x), (y, (x + 1) % nx), (y, (x - 1) % nx):
+                if hole[yy, xx] and lab[yy, xx] < 0:
+                    lab[yy, xx] = n
+                    stack.append((yy, xx))
+        n += 1
+    return lab
+
+
+def acc_compute(fast):
+    d = shot_compute(fast)
+    full = d["doses"][ACC_DOSE]["map"]
+    fr = ACC_F0 ** (1.0 - np.arange(ACC_FRAMES) / (ACC_FRAMES - 1))
+    fr[-1] = 1.0
+    # nested binomial thinning, top down: each photon of the realization is kept with probability f_k / f_k+1,
+    # so every frame is Poisson at f_k × the mean (thinning a Poisson field is Poisson) and the frames are
+    # cumulative: frame k is a subset of frame k + 1, and the last frame IS the static figure's panel (c)
+    rng = np.random.default_rng(ACC_SEED)
+    maps = [full]
+    for k in range(ACC_FRAMES - 2, -1, -1):
+        maps.append(rng.binomial(maps[-1], fr[k] / fr[k + 1]))
+    maps = maps[::-1]
+    assert np.array_equal(maps[-1], full), "the f = 1 frame must be panel (c) of site-contact-shot-noise"
+    assert all(np.all(a <= b) for a, b in zip(maps[:-1], maps[1:])), "frames must be cumulative"
+    hole = d["image"] > 0.5 * d["image"].max()  # the example's "inside the holes" rule, as in shot_compute
+    lab = _contacts(hole)
+    n_c = int(lab.max()) + 1
+    assert n_c == 16, f"{n_c} contacts in the 160 nm field; the static figure shows 16"
+    per = np.array([[m[lab == c].sum() for c in range(n_c)] for m in maps], dtype=float)  # (frames, contacts)
+    mean_full = d["doses"][ACC_DOSE]["mean_hole"]
+    expect = fr * mean_full
+    # the thinned frames reproduce f × the mean (pooled over 16 contacts: within 4 sigma of the pooled count)
+    for k in range(ACC_FRAMES):
+        pooled = per[k].sum()
+        assert abs(pooled - n_c * expect[k]) < 4.0 * math.sqrt(n_c * expect[k]), (k, pooled, n_c * expect[k])
+    return {"maps": maps, "f": fr, "per": per, "expect": expect, "mean_full": mean_full, "lab": lab,
+            "field": d["field"], "pixel": d["pixel"], "per_nm2": d["per_nm2"], "wavelength": d["wavelength"],
+            "vmax": float(max(dd["map"].max() for dd in d["doses"].values())), "dose": ACC_DOSE}
+
+
+def _acc_frame(d, th, k):
+    fig = plt.figure(figsize=(8.0, 3.7))
+    cmap = S.field_cmap()
+    ax = fig.add_axes([0.07, 0.14, 0.34, 0.34 * 8.0 / 3.7])
+    _shot_map(ax, d["maps"][k], d, th, d["vmax"], cmap)  # the field ramp is mode-invariant, so is the white outline
+    ax.contour(np.linspace(-d["field"] / 2, d["field"] / 2, d["lab"].shape[1] + 1)[:-1] + d["pixel"] / 2,
+               np.linspace(-d["field"] / 2, d["field"] / 2, d["lab"].shape[0] + 1)[:-1] + d["pixel"] / 2,
+               (d["lab"] >= 0).astype(float), levels=[0.5], colors=["#ffffff"], linewidths=S.HAIR_PT * 0.9, alpha=0.8,
+               linestyles=[(0, (2, 2))])
+    ax.set_xlabel("x (nm)")
+    ax.set_ylabel("y (nm)")
+    dose = d["dose"] * d["f"][k]
+    ax.set_title(f"incident photons so far: {dose:.1f} of {d['dose']:.0f} mJ/cm²\n"
+                 "dashed: each contact's counting region", fontsize=S.SMALL_PT, loc="left", linespacing=1.3)
+    # right: each contact's count relative to its expectation, against the mean photons per contact
+    bx = fig.add_axes([0.53, 0.14, 0.44, 0.62])
+    S.style_axes(bx, th, grid="y")
+    bx.set_xscale("log")
+    n = d["expect"]
+    nn = np.geomspace(n[0] * 0.9, n[-1] * 1.1, 200)
+    bx.fill_between(nn, 1 - 3 / np.sqrt(nn), 1 + 3 / np.sqrt(nn), color=th.band, lw=0, zorder=1)
+    for sgn in (-1, 1):
+        bx.plot(nn, 1 + sgn * 3 / np.sqrt(nn), color=th.ink2, lw=S.HAIR_PT, ls=(0, (4, 3)), zorder=2)
+    rel = d["per"] / n[:, None]
+    for c in range(rel.shape[1]):
+        bx.plot(n[: k + 1], rel[: k + 1, c], color=th.s(2), lw=S.HAIR_PT * 1.2, alpha=0.55, zorder=3)
+    S.dot(bx, [n[k]] * rel.shape[1], rel[k], th.s(2), th, size_px=6.5, zorder=4)
+    bx.set_xlim(nn[0], nn[-1])
+    bx.set_ylim(0.6, 1.4)
+    bx.set_xlabel("mean incident photons per contact, N")
+    bx.set_ylabel("count / expected")
+    x_lab = nn[0] * 1.12
+    bx.text(x_lab, 1 + 3 / np.sqrt(x_lab) + 0.02, "closed form ±3/√N", ha="left", va="bottom", fontsize=S.SMALL_PT,
+            color=th.ink2)
+    ticks = [t for t in (250, 500, 1000, 2000, 4000) if nn[0] <= t <= nn[-1]]
+    bx.set_xticks(ticks)
+    bx.set_xticklabels([f"{t:,}" for t in ticks])
+    bx.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    bx.set_title("the 16 contacts' counts converge as 1/√N", fontsize=S.SMALL_PT, loc="left")
+    spread = 300.0 * rel[k].std(ddof=1)
+    fig.text(0.53, 0.955, f"{n[k]:,.0f} photons per contact", fontsize=S.TITLE_PT + 1.5, color=th.ink, va="top",
+             fontweight="bold")
+    fig.text(0.53, 0.875, f"3σ over the 16 contacts {spread:.1f} %  ·  closed form 3/√N = {300 / math.sqrt(n[k]):.1f} %",
+             fontsize=S.SMALL_PT, color=th.ink2, va="top")
+    return fig
+
+
+def acc_draw(d, th):
+    return [_acc_frame(d, th, k) for k in range(len(d["f"]))]
+
+
+register(FigureSpec(
+    name="shot-noise-accumulation",
+    group="site",
+    compute=acc_compute,
+    draw=acc_draw,
+    alt="Animation of one 60 mJ/cm² photon map of 20 nm contacts building up from 6 % to all of its photons: the map "
+        "goes from scattered dots to a grainy image while the 16 contacts' counts, relative to expectation, narrow "
+        "into the closed-form plus or minus 3 over root N band.",
+    caption="<strong>As photons accumulate, the 16 contacts' counts close in as 1/√N.</strong> The static "
+            "figure's 60 mJ/cm² map revealed from 6 % to 100 % of its photons, each frame a binomial thinning of that "
+            "one realization; the band is the closed-form ±3/√N. Incident photons only: no resist absorption, "
+            "secondary electrons or printed contours. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 · photon "
+            "shot noise ✅ (Poisson; frames: binomial thinning of one realization) · LER/LWR 🔶 (not shown).</em>",
+    pages=("future/stochastic-frontier.md",),
+    subdir="anim",
+    fmt="apng",
+    still_frame=ACC_FRAMES - 1,
+    extra={"model_rows": SITE_ROWS, "duration_ms": [350] * (ACC_FRAMES - 1) + [3000]},
+))
 
 
 XS193_CASES = (("single exposure, 80 nm pitch (1:1)", 40.0, 80.0),
@@ -1366,12 +1503,11 @@ _site("site-193i-cross-sections", xs193_compute, xs193_draw,
       alt="Aerial-image cross-sections of 32 nm lines on 193 nm immersion at NA 1.35: one exposure of a 64 nm pitch "
           "is flat, one LELE mask at 128 nm pitch is well modulated and a 1:1 80 nm pitch keeps little contrast; "
           "beside them contrast versus pitch for 1:1 lines falls to zero at the 75 nm cut-off.",
-      caption="<strong>Where single-exposure 193i stops.</strong> Aerial-image cross-sections of 32 nm lines on "
-              "193 nm water immersion at NA 1.35 with conventional σ 0.9 — the page's example: one exposure of a "
-              "64 nm pitch has no modulation, one LELE mask at 128 nm pitch is well modulated, and a 1:1 80 nm pitch "
-              "just above the λ/(NA(1+σ)) cut-off keeps little; (b) contrast of 1:1 lines against pitch with the "
-              "same cut-off. Thin mask, scalar model, no resist, perfect overlay. <em>Model: Hopkins imaging ✅ · "
-              "immersion lithography ✅ · multiple patterning 🔶 (one LELE mask; no overlay cost shown).</em>",
+      caption="<strong>Where single-exposure 193i stops.</strong> (a) Cross-sections of 32 nm lines at 193i, NA 1.35, σ "
+              "0.9, the page's example: a 64 nm pitch has no modulation, one LELE mask at 128 nm is well modulated, and "
+              "80 nm, just above the λ/(NA(1+σ)) cut-off, keeps little; (b) contrast against pitch with that cut-off. "
+              "Thin mask, scalar, no resist, perfect overlay. <em>Model: Hopkins imaging ✅ · immersion lithography ✅ · "
+              "multiple patterning 🔶 (one LELE mask; no overlay cost shown).</em>",
       pages=("nodes/22-to-10nm.md", "nodes/litho-math.md"))
 
 
@@ -1465,11 +1601,10 @@ _site("site-euv-24nm-cross-sections", xs24_compute, xs24_draw,
           "LELE mask at 48 nm pitch is well modulated and one NA 0.55 exposure resolves 24 nm; beside them the "
           "two LELE masks thresholded at dose-to-size and their printed union at 24 nm pitch."
       ,
-      caption="<strong>24 nm pitch: EUV single exposure, EUV LELE, or High-NA.</strong> Aerial-image cross-sections "
-              "of 12 nm lines (Sn LPP, conventional σ 0.9) — the page's example: one NA 0.33 exposure of the 24 nm "
-              "pitch is weak, one mask of an EUV LELE split at 48 nm pitch is well modulated, and one NA 0.55 "
-              "exposure resolves the 24 nm pitch; (b) the two LELE masks, each thresholded at its dose-to-size, "
-              "and their printed union at 24 nm pitch. Thin mask, no resist, isotropic pupils (0.2·NA obscuration "
-              "assumed for High-NA), perfect overlay. <em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 "
-              "(obscuration assumed) · multiple patterning 🔶 (constant-threshold resist; no overlay cost).</em>",
+      caption="<strong>24 nm pitch: EUV single exposure, EUV LELE, or High-NA.</strong> (a) Cross-sections of 12 nm "
+              "lines (Sn LPP, σ 0.9), the page's example: NA 0.33 alone is weak at 24 nm, one LELE mask at 48 nm is "
+              "well modulated, NA 0.55 resolves 24 nm; (b) the two LELE masks thresholded at dose-to-size and their "
+              "printed union. Thin mask, no resist, isotropic pupils (0.2·NA obscuration assumed), perfect overlay. "
+              "<em>Model: Hopkins imaging ✅ · EUV projection optics 🔶 (obscuration assumed) · multiple patterning 🔶 "
+              "(constant-threshold resist; no overlay cost).</em>",
       pages=("nodes/3nm-and-2nm.md",))

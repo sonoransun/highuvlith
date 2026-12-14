@@ -16,6 +16,8 @@ description: >-
 <figcaption><strong>75 tool models with a stated resolution, in order of introduction.</strong> Vendor-stated resolution on a log scale; squares immersion, diamonds EUV, circles dry (open from 2007 on); the ticker names each tool that set a new minimum with its λ, NA and k₁ = R·NA/λ, an indicator, not a definition; a sample, not a catalogue (two Micrascan points are lamp-based). Data: the tool data page. <em>Data chart from litho_tools.csv; no model badge.</em></figcaption>
 </figure>
 
+Seven chapters tell the story in order, each with its years and the light it printed with:
+
 <div class="grid cards huv-cards" markdown>
 
 -   **[From stone to silicon](origins.md)**
@@ -161,16 +163,8 @@ Read top to bottom, the four panels show how the attack moved between the three 
    13.5 nm. It restarted near k₁ ≈ 0.5 with NA 0.25–0.33, and the familiar descent began again.
    High-NA EUV (0.55) is the next NA step.
 
-The NA panel deserves its own chart, because the ceiling moved twice: dry lenses stopped just
-short of NA 1, water lifted the limit to 1.35, and EUV started over with mirrors.
-
-<figure markdown="span">
-
-![Numerical aperture of each tool model against its year from 1973 to 2025: dry lenses climb from 0.17 to 0.93, water immersion lifts the ceiling to 1.35 in 2007, EUV restarts at 0.25 to 0.33 and High-NA EUV reaches 0.55 in 2023.](../assets/images/history/na-vs-year-light.svg#gh-light-mode-only)
-![Numerical aperture of each tool model against its year from 1973 to 2025: dry lenses climb from 0.17 to 0.93, water immersion lifts the ceiling to 1.35 in 2007, EUV restarts at 0.25 to 0.33 and High-NA EUV reaches 0.55 in 2023.](../assets/images/history/na-vs-year-dark.svg#gh-dark-mode-only)
-
-<figcaption><strong>Numerical aperture of the tool models in the data set.</strong> Dry NA climbed until it neared the physical limit of 1; water immersion moved the ceiling to 1.35; EUV started again at low NA with mirror optics. Open circles are dry tools introduced from 2007 on. <em>Data chart from litho_tools.csv; no model badge.</em></figcaption>
-</figure>
+The NA panel shows the ceiling moving twice: dry lenses stopped just short of NA 1, water lifted
+the limit to 1.35, and EUV started over with mirrors.
 
 **The data behind the charts:** all 86 tool models with their year, λ, NA, stated resolution
 and sources S1–S41 are on [the tool data](tool-data.md) page, together with how the sample

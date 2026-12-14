@@ -6,19 +6,7 @@ description: "Grayscale lithography in highuvlith: the log-linear contrast curve
 
 **Status:** 🔶 Simplified — the fast 2.5-D height map is a closed-form per-pixel contrast curve with no standing waves, bake or lateral development; the volumetric path captures those · [matrix](../capability-matrix.md#resist-and-development)
 
-<p class="huv-lead">Binary lithography prints edges; grayscale lithography prints surfaces: a continuous-transmittance mask varies the dose across the field and a positive resist clears to a depth that follows it. The transfer function is the contrast curve, fixed by the threshold and clearing doses; <code>grayscale.rs</code> provides that algebra with its exact inverse, mask synthesis through the real diffraction engine and a fast 2.5-D height map.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | contrast curve and inverse; the mask for a target relief; its aerial image; 2.5-D height map |
-| Does not | standing waves, bake, lateral development, sidewalls; grayscale phase |
-| Default scene | i-line 365 nm, NA 0.4, σ 0.7; D_th 10, D_clear 100, exposure 150 mJ/cm² |
-| Grade | 🔶 Simplified |
-| Compare with | [Masks](../masks.md) · [Volumetric exposure](volumetric-exposure.md) |
-
-</div>
+<p class="huv-lead">Binary lithography prints edges; grayscale prints surfaces: a continuous-tone mask varies the dose and the resist clears to a depth that follows it. <code>grayscale.rs</code> provides the contrast curve with its exact inverse, mask synthesis through the real diffraction engine and a fast 2.5-D height map. Use it for first-order relief design; verify standing waves and bake on the volumetric path.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "Grayscale lithography in highuvlith: the log-linear contrast curve
 ![Four panels in a row: a continuous-tone mask transmittance T(x), the band-limited local dose D(x) it images to, the log-linear contrast curve rising from D_th to D_clear with slope γ, and the resulting blazed resist relief h = T_r·(1 − f(D)) on its substrate.](../assets/images/diagrams/grayscale-mechanism-light.svg#gh-light-mode-only)
 ![Four panels in a row: a continuous-tone mask transmittance T(x), the band-limited local dose D(x) it images to, the log-linear contrast curve rising from D_th to D_clear with slope γ, and the resulting blazed resist relief h = T_r·(1 − f(D)) on its substrate.](../assets/images/diagrams/grayscale-mechanism-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> A continuous-tone mask sets the local dose through the same diffraction engine that images binary masks; the log-linear contrast curve f(D) = clamp(γ·log₁₀(D/D_th), 0, 1) converts dose to removed depth, and the height map is h = T_r·(1 − f(D)). The 2.5-D path is per pixel: standing waves, bake and lateral development belong to the volumetric path. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- grayscale-contrast-curve -> processes/grayscale.md -->
-<figure markdown="span">
-
-![Three grayscale panels: remaining height against log dose for contrast exponents 1, 2 and 3 with the threshold and clearing doses; a sawtooth target with the continuous mask transmittance that prints it; and the relief printed through i-line optics at NA 0.4 and 0.75, rounded at the sawtooth edges.](../assets/images/sim/grayscale-contrast-curve-light.png#gh-light-mode-only)
-![Three grayscale panels: remaining height against log dose for contrast exponents 1, 2 and 3 with the threshold and clearing doses; a sawtooth target with the continuous mask transmittance that prints it; and the relief printed through i-line optics at NA 0.4 and 0.75, rounded at the sawtooth edges.](../assets/images/sim/grayscale-contrast-curve-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>The contrast curve is the whole resist model.</strong> (a) Remaining height against log dose for γ = 1, 2 and 3 at a 20 mJ/cm² threshold: the log-linear model curve with its clamps, no development dynamics; (b) a blazed-grating target and the continuous transmittance mask that prints it in one 100 mJ/cm² exposure (threshold 20, clearing 80 mJ/cm²); (c) the relief printed through i-line optics at NA 0.4 and 0.75, where the band-limited image rounds the sawtooth edges. The mask carries intensity transmittance only (zero phase). <em>Model: grayscale lithography 🔶 (log-linear contrast curve, 2.5-D height map, no standing waves or bake).</em></figcaption>
+<figcaption><strong>Transmittance sets the dose; the contrast curve turns dose into height.</strong> A continuous-tone mask sets the local dose through the same diffraction engine that images binary masks; the log-linear contrast curve f(D) = clamp(γ·log₁₀(D/D_th), 0, 1) converts dose to removed depth, and the height map is h = T_r·(1 − f(D)). The 2.5-D path is per pixel: standing waves, bake and lateral development belong to the volumetric path. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,6 +26,7 @@ description: "Grayscale lithography in highuvlith: the log-linear contrast curve
 | Hopkins imaging (factorized TCC/SOCS) | ✅ Implemented | scalar, thin mask (the engine the mask goes through) | [Mask synthesis](#mask-synthesis) |
 | Mask model and types | 🔶 Simplified | `GrayRect` is amplitude √T with zero phase | [Masks](../masks.md#mask-model) |
 | Volumetric (z-resolved) exposure | 🔶 Simplified | the standing-wave-aware route for `GrayRect` masks | [Volumetric exposure](volumetric-exposure.md) |
+| Not modelled | — | standing waves, bake, lateral development, sidewalls; grayscale phase | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `huv.simulate_grayscale(target, ...)` · CLI `deep --config examples/grayscale.toml` · TOML `[deep] target = "blazed"` · GUI — · physics → [masks](../masks.md)
 
@@ -66,6 +46,15 @@ flowchart TD
     F --> G["2.5-D height map<br/>h = T_r (1 − f(D))"]
     C -.->|"GrayRect masks"| H["Volumetric path:<br/>standing waves, bake,<br/>FMM or level-set<br/>development"]
 ```
+
+<!-- grayscale-contrast-curve -> processes/grayscale.md -->
+<figure markdown="span">
+
+![Three grayscale panels: remaining height against log dose for contrast exponents 1, 2 and 3 with the threshold and clearing doses; a sawtooth target with the continuous mask transmittance that prints it; and the relief printed through i-line optics at NA 0.4 and 0.75, rounded at the sawtooth edges.](../assets/images/sim/grayscale-contrast-curve-light.png#gh-light-mode-only)
+![Three grayscale panels: remaining height against log dose for contrast exponents 1, 2 and 3 with the threshold and clearing doses; a sawtooth target with the continuous mask transmittance that prints it; and the relief printed through i-line optics at NA 0.4 and 0.75, rounded at the sawtooth edges.](../assets/images/sim/grayscale-contrast-curve-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The contrast curve is the whole resist model.</strong> (a) Remaining height against log dose for γ = 1, 2 and 3 at a 20 mJ/cm² threshold: the clamped log-linear curve, no development dynamics; (b) a blazed-grating target and the intensity-only transmittance mask that prints it in one 100 mJ/cm² exposure (threshold 20, clearing 80 mJ/cm²); (c) the relief through i-line optics at NA 0.4 and 0.75, where the band-limited image rounds the sawtooth edges. <em>Model: grayscale lithography 🔶 (log-linear contrast curve, 2.5-D height map, no standing waves or bake).</em></figcaption>
+</figure>
 
 The dashed branch is the standing-wave-aware route: [volumetric exposure](volumetric-exposure.md) with a `GrayRect` staircase mask.
 
@@ -97,7 +86,7 @@ Mask synthesis inverts the whole chain: for a target height $h^*(x,y)$ the requi
 ![Grayscale lithography of a microlens array: the designed continuous-tone mask, the printed resist height map with domed lenses, and a cut comparing the printed profile with the target, which it follows except for the rounding of sharp transitions by the optics.](../assets/images/sim/grayscale-relief-light.png#gh-light-mode-only)
 ![Grayscale lithography of a microlens array: the designed continuous-tone mask, the printed resist height map with domed lenses, and a cut comparing the printed profile with the target, which it follows except for the rounding of sharp transitions by the optics.](../assets/images/sim/grayscale-relief-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>A continuous-tone mask printed as relief.</strong> A 2 × 2 microlens array (300 nm sag in 500 nm resist) designed through the log-linear contrast curve (threshold 20, clearing 80 mJ/cm², 100 mJ/cm² exposure), imaged with F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 and mapped back to remaining height; the optics band-limit the relief and round the cusps between lenses. <em>Model: grayscale lithography 🔶 (thin-film contrast-curve resist; no standing waves, bake or development dynamics).</em></figcaption>
+<figcaption><strong>The optics round the relief: the cusps between the microlenses soften.</strong> A 2 × 2 microlens array (300 nm sag in 500 nm resist) designed through the log-linear contrast curve (threshold 20, clearing 80, exposure 100 mJ/cm²), imaged with F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7 and mapped back to remaining height: the optics band-limit the relief. <em>Model: grayscale lithography 🔶 (thin-film contrast-curve resist; no standing waves, bake or development dynamics).</em></figcaption>
 </figure>
 
 ## Process regime
@@ -106,8 +95,8 @@ Mask synthesis inverts the whole chain: for a target height $h^*(x,y)$ the requi
 |---|---|---|
 | Resists | Thick positive DNQ-novolak (AZ 4562, AZ 9260, ma-P 1275); PMMA for e-beam grayscale | [1, 2] |
 | Thickness | 2–50 µm (µ-optics); 100 nm–2 µm (diffractive optics) | [1, 2] |
-| Contrast $\gamma$ | ~1–3 (low contrast preferred — wider gray window) | [1] |
-| Doses | $D_{th}$ tens of mJ/cm², $D_{clear}$ hundreds of mJ/cm² (i-line/broadband) | [1, 3] |
+| Contrast γ | ~1–3 (low contrast preferred — wider gray window) | [1] |
+| Doses | D_th tens of mJ/cm², D_clear hundreds of mJ/cm² (i-line/broadband) | [1, 3] |
 | Gray levels | 8–256 (HEBS glass ~1000 gray shades) | [2] |
 | Structures | Blazed gratings (µm-scale sawtooth), microlens arrays (10–500 µm pitch, 1–50 µm sag), staircase DOEs | [1, 2] |
 | Post-process | Optional RIE transfer of the resist relief into Si/SiO₂ | [2] |
@@ -128,7 +117,7 @@ Two tiers, explicitly separated:
 | Path | What it captures | What it ignores |
 |---|---|---|
 | 2.5D `height_map` | Closed-form dose→height per pixel; instant; exact for contrast-curve design | Standing waves, PEB diffusion, lateral development, sidewall angle — the contrast curve is depth-independent |
-| Volumetric (`volumetric.rs`) | Exact TMM `intensity_profile` standing waves, split-step Dill bleaching, exact anisotropic Gaussian or chemically amplified PEB, fast-marching or level-set development (lateral etching, sidewall angle, surface inhibition, developer ageing/loading) | Vector in-film imaging; paraxial $z/n$ focus mapping; takes a geometric `Mask` (e.g. `GrayRect` steps), not an arbitrary per-pixel `GrayscaleMap` |
+| Volumetric (`volumetric.rs`) | Exact TMM `intensity_profile` standing waves, split-step Dill bleaching, exact anisotropic Gaussian or chemically amplified PEB, fast-marching or level-set development (lateral etching, sidewall angle, surface inhibition, developer ageing/loading) | Vector in-film imaging; paraxial z/n focus mapping; takes a geometric `Mask` (e.g. `GrayRect` steps), not an arbitrary per-pixel `GrayscaleMap` |
 
 Both image the grayscale mask through the same diffraction engine; choose the tier by whether you need first-order relief design or a physical topography with sidewalls.
 
@@ -138,13 +127,15 @@ Both image the grayscale mask through the same diffraction engine; choose the ti
 |---|---|---|---|
 | `ContrastCurve.gamma` | — | `removed_depth_fraction`, `dose_for_depth` | live (derived at construction) |
 | `ContrastCurve.dose_threshold_mj_cm2` | mJ/cm² | forward and inverse maps | live |
-| `ContrastCurve.dose_clear_mj_cm2` | mJ/cm² | fixes $\gamma$ at construction; not re-read afterward | live (constructor only) |
+| `ContrastCurve.dose_clear_mj_cm2` | mJ/cm² | fixes γ at construction; not re-read afterward | live (constructor only) |
 | `GrayscaleMap.transmittance` | [0, 1] | `to_complex` → aerial engine; feasibility check | live |
-| `MaskFeature::GrayRect.transmittance` | [0, 1] | `Mask::rasterize` (amplitude $\sqrt{T}$) | live |
+| `MaskFeature::GrayRect.transmittance` | [0, 1] | `Mask::rasterize` (amplitude √T) | live |
 | Grayscale phase (non-zero-phase gray features) | rad | — | planned |
 | Sub-pixel edges of gray features | — | `Mask::rasterize` (exact area coverage) and `Mask::spectrum` (closed form), shared with binary rectangles | live |
 
 ## Usage
+
+**Default scene:** i-line 365 nm, NA 0.4, σ 0.7; D_th 10, D_clear 100, exposure 150 mJ/cm².
 
 ### Python
 
@@ -244,13 +235,13 @@ For standing-wave-aware topography, build the grayscale mask from `MaskFeature::
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_gamma_fixture` | $D_{th}=10, D_{clear}=100 \Rightarrow \gamma = 1$ | exact |
-| `test_contrast_curve_round_trip` | depth→dose is the exact inverse for doses strictly inside $(D_{th}, D_{clear})$ | — |
-| `test_removed_fraction_bounds` | 0 at/below threshold, 1 at/above clearing, $f{=}0$ inverts to $D_{th}$ | — |
-| `test_invalid_contrast_curve` | rejects $D_{th} \le 0$ and $D_{clear} \le D_{th}$ | — |
+| `test_gamma_fixture` | D_th = 10, D_clear = 100 ⇒ γ = 1 | exact |
+| `test_contrast_curve_round_trip` | depth→dose is the exact inverse for doses strictly inside (D_th, D_clear) | — |
+| `test_removed_fraction_bounds` | 0 at/below threshold, 1 at/above clearing, f = 0 inverts to D_th | — |
+| `test_invalid_contrast_curve` | rejects D_th ≤ 0 and D_clear ≤ D_th | — |
 | `test_blazed_grating_min_max`, `test_microlens_sag_bounds` | generator envelopes are exact | — |
 | `test_staircase_through_height_map` | end-to-end closed-form heights for four intensity levels | — |
-| `test_from_target_height_errors_when_dose_insufficient` | the feasibility error fires; a sufficient dose yields $T \in [0,1]$ | — |
+| `test_from_target_height_errors_when_dose_insufficient` | the feasibility error fires; a sufficient dose yields T ∈ [0, 1] | — |
 | `test_to_complex_amplitude_is_sqrt_t`, `test_staircase_mask_builds_gray_rects` | amplitude √T; `GrayRect` tiling | — |
 | `aerial.rs`: `test_compute_uses_mask_spectrum` | `compute_from_transmittance` of the inverse transform of the exact mask spectrum reproduces `compute` | 1e-12 |
 | `aerial.rs`: `test_compute_from_transmittance_close_to_raster` | the rasterized-transmittance path images the same geometry up to edge sampling | 0.05 |

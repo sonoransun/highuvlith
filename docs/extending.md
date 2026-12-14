@@ -276,6 +276,17 @@ Regression tests that encode past bugs (e.g. `test_default_photon_density_matche
 - **Build strictly.** `pip install -r docs/requirements-docs.txt` then `mkdocs build --strict` (or `mkdocs serve` while writing); new pages also need a nav entry in `mkdocs.yml`. Collapsed blocks are `<details markdown="1">` with a blank line after `</summary>`; mermaid is reserved for process loops and decision trees (`scripts/mermaid_allowlist.txt`); technical pages must stay readable on github.com, so no Material-only syntax carries a rule or caveat alone.
 - **Honesty.** Never describe a 🗺️ planned capability as if it runs, and never cite a reference you have not verified.
 
+### Changing a figure
+
+A figure is changed in its spec, never in the image or on the page. Four steps, with the canonical first-image figure as the example:
+
+1. **Find the spec from the file name.** Drop the `-light` / `-dark` suffix: `docs/assets/images/sim/start-first-image-dark.png` is the spec `start-first-image`. `python docs/figures/check_figures.py --list | grep start-first-image` prints its kind, its group (`imaging`, so `docs/figures/sim/fig_imaging.py`) and the pages that embed it; a schematic or narrative asset names the section script's folder instead (`diagrams`, `reference`, `history` …).
+2. **Re-render only that figure.** `PYTHONPATH=python python docs/figures/sim/make_all.py --only start-first-image`; add `--redraw` to reuse the cached simulation when only style or caption changed. A schematic or narrative asset is re-rendered by running its own script, for example `python docs/figures/diagrams/make_pipeline_diagrams.py`.
+3. **Check it, then look at it.** `python docs/figures/sim/make_all.py --check` covers both registries: both variants exist within their size caps, every embed carries the registered caption and every `Model:` glyph equals its matrix row. Then open both variants at display width, dark first.
+4. **Update the embeds.** If the alt or caption changed, `python docs/figures/sim/make_all.py --sync-embeds --pages <page> …` rewrites the embeds on exactly the pages you name; a new page pastes the block that `--catalog --pages <page>` prints. Commit the generator and its outputs together.
+
+The rules behind these steps (palette, sizes, animation and loop policy) are in [`docs/figures/README.md`](figures/README.md); [CONTRIBUTING.md](../CONTRIBUTING.md) has the dark-mode checks.
+
 ### How a capability changes grade
 
 A grade moves in one pull request, around this loop (the same diagram as [Reference → How a capability changes grade](reference/index.md#how-a-capability-changes-grade); CONTRIBUTING repeats it):

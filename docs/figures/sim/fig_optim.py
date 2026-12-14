@@ -47,19 +47,20 @@ def ilt_draw(d, th: S.Theme):
     ext = [-half, half, -half, half]
     snaps = d["snapshots"]
     picks = [snaps[0], snaps[min(1, len(snaps) - 1)], snaps[min(2, len(snaps) - 1)], snaps[-1]]
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.8, 5.6))
-    gs = fig.add_gridspec(2, 5, height_ratios=[1, 1.15], hspace=0.45, wspace=0.12)
+    fig = plt.figure(figsize=S.page_figsize(5.0))
+    gs = fig.add_gridspec(2, 5, height_ratios=[1, 1.75], hspace=0.36, wspace=0.1, left=0.075, right=0.975, top=0.94,
+                          bottom=0.1)
     cmap = S.field_cmap()
     tiles = [("target", d["target"])] + [(f"mask, iteration {it}", m) for it, m in picks]
     for k, (title, img) in enumerate(tiles):
         ax = fig.add_subplot(gs[0, k])
         ax.imshow(img, origin="lower", extent=ext, cmap=cmap, vmin=0, vmax=1, interpolation="nearest")
         S.image_axes(ax, th)
-        ax.set_title(title, fontsize=S.SMALL_PT + 0.5)
+        ax.set_title(title, fontsize=S.SMALL_PT)
         ax.set_xticks([])
         ax.set_yticks([])
     # printed image of the final binary mask with the 0.25 contour and the target outline
-    bottom = gs[1, :].subgridspec(1, 4, width_ratios=[1.0, 0.045, 0.42, 2.1], wspace=0.05)
+    bottom = gs[1, :].subgridspec(1, 4, width_ratios=[1.0, 0.05, 0.5, 1.75], wspace=0.05)
     ax = fig.add_subplot(bottom[0, 0])
     img = d["binary_image"]
     im = ax.imshow(img, origin="lower", extent=ext, cmap=cmap, vmin=0, vmax=float(img.max()), interpolation="bilinear")
@@ -92,7 +93,8 @@ def ilt_draw(d, th: S.Theme):
                  textcoords="offset points", ha="right", color=th.ink2, fontsize=S.SMALL_PT)
     ax2.set_xlabel("Iteration")
     ax2.set_ylabel("Cost (sigmoid-resist mismatch)")
-    ax2.set_title("90 nm contacts on 180 nm: exact adjoint vs legacy proxy gradient", fontsize=S.SMALL_PT + 0.5)
+    ax2.set_title("90 nm contacts on 180 nm:\nexact adjoint vs legacy proxy gradient", fontsize=S.SMALL_PT + 0.5,
+                  linespacing=1.3)
     ax2.legend([Line2D([], [], color=th.s(1)), Line2D([], [], color=th.s(2))],
                ["adjoint (default)", "local proxy (legacy)"], loc="upper right")
     return fig
@@ -106,12 +108,12 @@ register(FigureSpec(
     alt="Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and "
         "35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its "
         "contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls.",
-    caption="<strong>Inverse lithography of a contact array.</strong> 100 nm contacts on a 200 nm pitch (F<sub>2</sub> "
-            "157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): sigmoid-resist cost with the exact adjoint gradient "
-            "through the SOCS kernels, conjugate gradients, binarization penalty switched on after iteration 20 "
-            "(converged at 35). Bottom right: on 90 nm contacts the legacy local proxy stops after a few iterations "
-            "while the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ (constant-threshold "
-            "sigmoid resist; pixel mask, no MRC or polygon extraction).</em>",
+    caption="<strong>ILT grows serifs; the exact adjoint keeps descending where the proxy stalls.</strong> 100 nm "
+            "contacts on a 200 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.6, 8 kernels, 64 × 8 nm grid): "
+            "sigmoid-resist cost, the exact adjoint gradient through the SOCS kernels, conjugate gradients, "
+            "binarization after iteration 20 (converged at 35). Bottom right, 90 nm contacts: the legacy local proxy "
+            "stops after a few iterations; the adjoint drives the cost down ~18×. <em>Model: ILT mask optimization ✅ "
+            "(constant-threshold sigmoid resist; pixel mask, no MRC or polygon extraction).</em>",
     pages=("research-modules.md", "README.md", "history/immersion-multipatterning.md", "python-api.md"),
     extra={"width": {"README.md": 280}},  # README "See it" row (DESIGN §6.2)
 ))
@@ -142,8 +144,8 @@ def sraf_compute(fast: bool):
 
 
 def sraf_draw(d, th: S.Theme):
-    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 3.9), gridspec_kw={"width_ratios": [1, 1.3],
-                                                                                  "wspace": 0.25})
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=S.page_figsize(3.9), gridspec_kw={"width_ratios": [1, 1.25],
+                                                                                  "wspace": 0.28})
     half = d["field"] / 2
     ax0.add_patch(Rectangle((-SRAF_CD / 2, -1), SRAF_CD, 2, facecolor=th.ink2, edgecolor="none"))
     for (x, _y, w, _h) in d["assists"]:
@@ -151,16 +153,16 @@ def sraf_draw(d, th: S.Theme):
             if -half - w <= xx <= half + w:
                 ax0.add_patch(Rectangle((xx - w / 2, -1), w, 2, facecolor=th.s(2), edgecolor="none"))
     ax0.set_xlim(-half, half)
-    ax0.set_ylim(-1.2, 1.2)
+    ax0.set_ylim(-1.2, 1.75)
     ax0.set_yticks([])
     for side in ("left", "right", "top"):
         ax0.spines[side].set_visible(False)
     ax0.spines["bottom"].set_color(th.axis)
     ax0.set_xlabel("x (nm), one 768 nm periodic field")
-    ax0.set_title("(a) mask: 80 nm line (grey) + assists (orange)")
+    ax0.set_title("(a) mask: 80 nm line (grey)\n+ assists (orange)", linespacing=1.3)
     w = d["assists"][0][2] if d["assists"] else 0.0
-    ax0.text(0, 1.12, f"assist width {w:.0f} nm, worst print margin {d['margin']:.2f}", ha="center",
-             va="bottom", color=th.ink2, fontsize=S.SMALL_PT)
+    ax0.text(0, 1.15, f"assist width {w:.0f} nm,\nworst print margin {d['margin']:.2f}", ha="center",
+             va="bottom", color=th.ink2, fontsize=S.SMALL_PT, linespacing=1.3)
     S.style_axes(ax1, th, grid="both")
     ax1.axhspan(SRAF_CD * 0.9, SRAF_CD * 1.1, color=th.band, lw=0, zorder=0)
     ax1.plot(d["focus"], d["cd0"], color=th.s(1), zorder=3, marker="o", markersize=S.MARKER_PT * 0.6,
@@ -177,9 +179,10 @@ def sraf_draw(d, th: S.Theme):
     ax1.set_ylim(40, 90)
     ax1.set_xlabel("Focus (nm)")
     ax1.set_ylabel("Printed line CD (nm)")
-    ax1.set_title("(b) CD through focus, each at its dose-to-size")
+    ax1.set_title("(b) CD through focus,\neach at its dose-to-size", linespacing=1.3)
     ax1.legend([Line2D([], [], color=th.s(1)), Line2D([], [], color=th.s(2))], ["without assists", "with assists"],
                loc="lower center", bbox_to_anchor=(0.5, 0.0))
+    fig.subplots_adjust(left=0.03, right=0.98, top=0.86, bottom=0.14)
     return fig
 
 
@@ -220,8 +223,8 @@ def opc_compute(fast: bool):
 
 
 def opc_draw(d, th: S.Theme):
-    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.3), gridspec_kw={"width_ratios": [1, 1.15],
-                                                                                  "wspace": 0.32})
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=S.page_figsize(4.6), gridspec_kw={"width_ratios": [1, 1.25],
+                                                                                  "wspace": 0.62})
     n, px = d["n"], d["px"]
     half = n * px / 2
     xs = np.linspace(-half + px / 2, half - px / 2, n)
@@ -240,12 +243,12 @@ def opc_draw(d, th: S.Theme):
     ax0.set_ylim(-330, 330)
     ax0.set_xlabel("x (nm)")
     ax0.set_ylabel("y (nm)")
-    ax0.set_title("(a) 90 × 500 nm line, image after OPC")
+    ax0.set_title("(a) 90 × 500 nm line,\nimage after OPC", linespacing=1.3)
     S.colorbar(fig, im, ax0, th, "Relative intensity")
     ax0.legend([Line2D([], [], color="#ffffff", linestyle=(0, (3, 2)), linewidth=S.HAIR_PT * 1.3, path_effects=halo),
                 Line2D([], [], color=th.s(4)), Line2D([], [], color=th.s(2)), Line2D([], [], color=th.s(1))],
                ["drawn line (target)", "corrected mask polygon", "printed, uncorrected", "printed, after OPC"],
-               loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=S.SMALL_PT - 0.5)
+               loc="upper left", bbox_to_anchor=(-0.3, -0.13), ncol=1, fontsize=S.SMALL_PT)
     S.style_axes(ax1, th, grid="both")
     ax1.set_yscale("log")
     it = np.arange(len(d["rms"]))
@@ -262,8 +265,8 @@ def opc_draw(d, th: S.Theme):
     ax1.set_xlim(-0.3, len(it) - 0.4)
     ax1.set_xlabel("OPC iteration")
     ax1.set_ylabel("Edge placement error (nm)")
-    ax1.set_title("(b) Convergence of the fragment feedback")
-    fig.subplots_adjust(bottom=0.22, right=0.86)
+    ax1.set_title("(b) Convergence of the\nfragment feedback", linespacing=1.3)
+    fig.subplots_adjust(left=0.09, bottom=0.27, right=0.82, top=0.9)
     return fig
 
 
@@ -275,11 +278,11 @@ register(FigureSpec(
     alt="A short line after optical proximity correction: the drawn line, the corrected polygon extended at the "
         "line ends and the printed contours before and after correction (left); maximum and rms edge-placement "
         "error falling from about 27 and 9 nm to below 1 nm in six iterations (right).",
-    caption="<strong>Model-based OPC pulls the line ends back out.</strong> A 90 × 500 nm line (F<sub>2</sub> "
-            "157.63 nm, NA 0.75, σ 0.6, threshold at the dose-to-size of the line centre): edges are cut into "
-            "fragments, each moved by damped feedback on its edge-placement error measured on the aerial image; the "
-            "uncorrected line ends pull back by tens of nanometres, the corrected polygon extends them and the "
-            "residual falls below 1 nm. <em>Model: OPC (rule, uniform model, fragment model) ✅ (aerial-image "
-            "threshold; corners slaved, no MRC beyond bias clamp, jog cleanup and grid snap).</em>",
+    caption="<strong>Model-based OPC pulls the line ends back out.</strong> A 90 × 500 nm line (F<sub>2</sub> 157.63 "
+            "nm, NA 0.75, σ 0.6, threshold at the dose-to-size of the line centre): each edge fragment moves by "
+            "damped feedback on its edge-placement error, measured on the aerial image; the uncorrected line ends "
+            "pull back by tens of nanometres, the corrected polygon extends them and the residual falls below 1 nm. "
+            "<em>Model: OPC (rule, uniform model, fragment model) ✅ (aerial-image threshold; corners slaved, no MRC "
+            "beyond bias clamp, jog cleanup and grid snap).</em>",
     pages=("research-modules.md",),
 ))

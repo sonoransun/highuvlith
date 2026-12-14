@@ -153,16 +153,16 @@ TWO_LANES_ALT = ("Two timeline lanes joined by an arrow: printing and photograph
                  "oxide mask through 1957 photoresist patterning to the first planar integrated circuit in 1960.")
 TWO_LANES_CAPTION = ("<strong>Two lanes to the planar integrated circuit.</strong> Lithography the printing craft and "
                      "light-hardened coatings on one side; oxide masking, photoresist and the planar process on the "
-                     "other, joined by the loop every chip layer still runs: coat · expose · develop · etch. "
-                     "<em>Dates as cited on this page; ranges where sources differ.</em>")
+                     "other, joined by the loop every chip layer still runs: coat · expose · develop · etch. Dates are as "
+                     "cited on the page, with ranges where sources differ. "
+                     "<em>Data chart from the chapter's references; no model badge.</em>")
 
 CHANGED_ALT = ("A four-column before-and-after strip for the move to 248 nm: light source from a mercury lamp to a "
                "KrF excimer laser, lens glass from BK7 and quartz to fused silica with calcium fluoride, resist from "
                "DNQ-novolac to chemically amplified, and masks from plain chrome to chrome with OPC and phase shift.")
 CHANGED_CAPTION = ("<strong>What had to change at 248 nm.</strong> Leaving the mercury lamp meant a new source, a new "
-                   "lens material, a new resist chemistry and, soon after, corrected masks — the four columns, each "
-                   "summarising the paragraph it cites. "
-                   "<em>Qualitative; each cell summarises the paragraph it cites. No model badge.</em>")
+                   "lens material, a new resist chemistry and, soon after, corrected masks — four qualitative columns, "
+                   "each summarising the paragraph it cites. <em>Schematic, not to scale.</em>")
 
 
 # ---------------------------------------------------------------------------------------
@@ -409,16 +409,98 @@ def draw_stepper_scanner(theme: str) -> str:
     return s.render()
 
 
+def _three_ways_stepper(s: K.Svg, cx: float) -> None:
+    """The stepper, redrawn for a 310-unit column at full type size (the explanations go above and below)."""
+    uv = _uv(s)
+    s.text(cx, 28, "Stepper (step-and-repeat)", size=16, weight=700)
+    lines(s, cx, 52, ["the whole reticle field", "is lit in one flash"], size=SMALL, dy=17)
+    s.rect(cx - 55, 80, 110, 60, "glass", sw=1.5)
+    s.rect(cx - 55, 80, 110, 60, fill=uv, stroke="none", opacity=0.22)
+    for k in range(4):
+        s.rect(cx - 40 + 22 * k, 90, 9, 40, "absorber", sw=0)
+    s.path(f"M{cx - 80},168 L{cx + 80},168 L{cx + 56},210 L{cx - 56},210 Z", "glass", sw=1.5)
+    s.text(cx, 194, "projection lens", size=SMALL, color="ink2")
+    s.line(cx - 55, 142, cx - 62, 168, uv, 1.2)
+    s.line(cx + 55, 142, cx + 62, 168, uv, 1.2)
+    cells = draw_wafer_map(s, cx, 330, 104, 30, 30, (0, 0),
+                           {(-2, -1), (-1, -1), (0, -1), (1, -1), (2, -1), (-1, -2), (0, -2), (1, -2), (-3, 0), (-2, 0),
+                            (-1, 0)})
+    x0, y0 = cells[(0, 0)]
+    s.line(cx - 56, 210, x0 + 2, y0 + 2, uv, 1.2)
+    s.line(cx + 56, 210, x0 + 28, y0 + 2, uv, 1.2)
+    s.line(x0 + 33, y0 + 15, x0 + 56, y0 + 15, "orange", 2.5, arrow="end")
+    lines(s, cx, 458, ["expose a field, then step", "the wafer to the next"], size=SMALL, dy=17)
+
+
+def _three_ways_scanner(s: K.Svg, cx: float) -> None:
+    """The step-and-scan tool in the same 310-unit column."""
+    uv = _uv(s)
+    s.text(cx, 28, "Scanner (step-and-scan)", size=16, weight=700)
+    lines(s, cx, 52, ["a slit of light crosses the reticle,", "which scans at 4v"], size=SMALL, dy=17)
+    s.rect(cx - 55, 80, 110, 60, "glass", sw=1.5)
+    for k in range(4):
+        s.rect(cx - 40 + 22 * k, 90, 9, 40, "absorber", sw=0)
+    s.rect(cx - 55, 102, 110, 14, fill=uv, stroke="none", opacity=0.45)
+    # reticle along the scan axis, 4× faster than the wafer and opposite to it (image-inverting lens)
+    s.line(cx - 70, 134, cx - 70, 88, "orange", 2.5, arrow="end")
+    s.text(cx - 78, 116, "4v", size=SMALL, anchor="end", color="ink2")
+    s.path(f"M{cx - 80},168 L{cx + 80},168 L{cx + 56},210 L{cx - 56},210 Z", "glass", sw=1.5)
+    s.text(cx, 194, "projection lens", size=SMALL, color="ink2")
+    s.line(cx - 55, 116, cx - 62, 168, uv, 1.2)
+    s.line(cx + 55, 116, cx + 62, 168, uv, 1.2)
+    cells = draw_wafer_map(s, cx, 330, 104, 23, 29, (0, 0),
+                           {(i, j) for i in range(-4, 5) for j in (-3, -2, -1)} | {(-4, 0), (-3, 0), (-2, 0), (-1, 0)})
+    x0, y0 = cells[(0, 0)]
+    s.rect(x0, y0 + 11, 23, 7, fill=uv, stroke="none", opacity=0.6)
+    s.line(cx - 56, 210, x0 + 1, y0 + 11, uv, 1.2)
+    s.line(cx + 56, 210, x0 + 22, y0 + 11, uv, 1.2)
+    s.line(cx + 118, 336, cx + 118, 376, "orange", 2.5, arrow="end")
+    s.text(cx + 126, 362, "v", size=SMALL, anchor="start", color="ink2")
+    lines(s, cx, 458, ["wafer scans at v: one sweep", "prints a 26 × 33 mm field"], size=SMALL, dy=17)
+
+
+def _three_ways_micralign(s: K.Svg, cx: float) -> None:
+    """The Micralign: a 1:1 Offner ring-field relay scanning mask and wafer together on one carriage."""
+    uv = _uv(s)
+    s.text(cx, 28, "Micralign (scanning, 1:1)", size=16, weight=700)
+    lines(s, cx, 52, ["one carriage moves mask and", "wafer together past an arc slit"], size=SMALL, dy=17)
+    mask_x, wafer_x, y_plane = cx - 76, cx + 76, 110
+    s.rect(mask_x - 36, y_plane - 12, 72, 12, "glass", sw=1.5)
+    for k in range(4):
+        s.rect(mask_x - 29 + 17 * k, y_plane, 8, 4, "absorber", sw=0)
+    s.rect(wafer_x - 36, y_plane - 12, 72, 6, "resist", sw=1)
+    s.rect(wafer_x - 36, y_plane - 6, 72, 6, "substrate", sw=1)
+    s.rect(cx - 118, y_plane + 4, 236, 8, "substrate", sw=1, rx=2)
+    s.line(cx - 124, y_plane + 8, cx - 148, y_plane + 8, "orange", 2.5, arrow="end")
+    s.text(mask_x, y_plane + 30, "mask", size=SMALL, color="ink2", halo=True)
+    s.text(wafer_x, y_plane + 30, "wafer", size=SMALL, color="ink2", halo=True)
+    # Offner relay: a large concave primary (bottom arc) and a small convex secondary
+    s.path(f"M{cx - 110},{340} A120,120 0 0 0 {cx + 110},{340}", fill="none", stroke=s.stroke("mirror"), sw=7)
+    s.path(f"M{cx - 110},{340} A120,120 0 0 0 {cx + 110},{340}", fill="none", stroke=s.fill("mirror"), sw=3)
+    s.path(f"M{cx - 22},{262} A28,28 0 0 1 {cx + 22},{262}", fill="none", stroke=s.stroke("mirror"), sw=6)
+    s.path(f"M{cx - 22},{262} A28,28 0 0 1 {cx + 22},{262}", fill="none", stroke=s.fill("mirror"), sw=2.5)
+    # rays: mask → primary → secondary → primary → wafer (1:1, inverted)
+    pts = [(mask_x, y_plane + 12), (cx - 92, 369), (cx - 8, 272), (cx + 92, 369), (wafer_x, y_plane + 12)]
+    for a, b in zip(pts, pts[1:]):
+        s.line(a[0], a[1], b[0], b[1], uv, 1.6)
+    s.text(cx, 434, "concave primary", size=SMALL, color="ink2")
+    s.text(cx + 28, 250, "convex secondary", size=SMALL, anchor="start", color="ink2", halo=True)
+    lines(s, cx, 458, ["Offner relay: two concentric mirrors,", "corrected only in a thin ring"], size=SMALL, dy=17)
+    # the arc lamp and the illuminated arc (ring field) on the mask
+    s.line(mask_x - 22, 79, mask_x - 22, y_plane - 15, uv, 2, arrow="end")
+    s.text(mask_x - 13, 92, "arc lamp", size=SMALL, anchor="start", color="ink2", halo=True)
+    s.path(f"M{mask_x - 24},{y_plane - 4} Q{mask_x},{y_plane - 15} {mask_x + 24},{y_plane - 4}", fill="none",
+           stroke=uv, sw=3, opacity=0.7)
+
+
 def draw_three_ways(theme: str) -> str:
-    s = K.Svg(960, 500, theme, "Three ways to move the image", THREE_WAYS_ALT, generator=GENERATOR)
-    with s.group(transform="translate(0,0)"):
-        _micralign_panel(s, 176)
-    with s.group(transform="translate(60,0) scale(0.86)"):
-        _stepper_panel(s, 430)
-    with s.group(transform="translate(90,0) scale(0.86)"):
-        _scanner_panel(s, 760)
-    s.line(345, 44, 345, 470, "grid", 1)
-    s.line(660, 44, 660, 470, "grid", 1)
+    """Three 310-unit columns drawn at scale 1, so every label is a full 14 units (10 px at the 688 px column)."""
+    s = K.Svg(960, 512, theme, "Three ways to move the image", THREE_WAYS_ALT, generator=GENERATOR)
+    _three_ways_micralign(s, 162)
+    _three_ways_stepper(s, 480)
+    _three_ways_scanner(s, 798)
+    s.line(321, 44, 321, 480, "grid", 1)
+    s.line(639, 44, 639, 480, "grid", 1)
     footer(s, "Schematic, not to scale. Orange: motion; shaded fields already exposed.", anchor="middle")
     return s.render()
 
@@ -767,7 +849,10 @@ def draw_mirror_staircase(theme: str) -> str:
         s.line(x0 - 6, y, x1, y, "grid", 0.8)
         s.text(x0 - 12, y + 4.5, f"{pct} %", size=SMALL, anchor="end", color="ink2")
     # the 100 % source bar
-    s.rect(x0 + 8, y_top, bar_w * 0.6, y_base - y_top, fill=s.tint("brand:cyan700", 0.5), stroke="none", rx=2)
+    # the source bar stays a deep, dim cyan in both themes so it reads apart from the bright mirror bars (with the dark
+    # brand lift, cyan-700 resolves to cyan-300 in dark: a lighter mix keeps the old contrast)
+    src_fill = s.tint("brand:cyan700", 0.5) if s.theme == "light" else s.tint("brand:cyan300", 0.3)
+    s.rect(x0 + 8, y_top, bar_w * 0.6, y_base - y_top, fill=src_fill, stroke="none", rx=2)
     s.text(x0 + 8 + bar_w * 0.3, y_base + 18, "source", size=SMALL, color="ink2")
     s.text(x0 + 8 + bar_w * 0.3, y_top - 8, "100 %", size=SMALL, color="ink2")
     labels_y = y_base + 18
@@ -831,17 +916,17 @@ SILICON_LANE = [
 
 
 def draw_two_lanes(theme: str) -> str:
-    s = K.Svg(960, 410, theme, "Two lanes to the planar integrated circuit", TWO_LANES_ALT, generator=GENERATOR)
+    s = K.Svg(960, 426, theme, "Two lanes to the planar integrated circuit", TWO_LANES_ALT, generator=GENERATOR)
     hist = s.c("hue:history")
     # lane 1: printing and photography, 1790–1860
     def lane(y, title, span, events, colour, slots, x0=70, x1=890):
         a, b = span
-        s.eyebrow(x0, y - 58, title, size=SMALL)
+        s.eyebrow(x0, y - 74, title, size=SMALL)
         s.line(x0, y, x1, y, colour, 2.4, opacity=0.6)
         for (yr, ylab, text, ref), slot in zip(events, slots):
             x = x0 + (yr - a) / (b - a) * (x1 - x0)
             s.circle(x, y, 5.5, fill=colour, stroke="surface", sw=1.4)
-            ty = {"up": y - 18, "down": y + 24, "up2": y - 46}[slot]
+            ty = {"up": y - 18, "down": y + 24, "up2": y - 52}[slot]
             anchor = "start" if x < x0 + 90 else ("end" if x > x1 - 90 else "middle")
             tx = x - 6 if anchor == "start" else (x + 6 if anchor == "end" else x)
             if slot != "down":
@@ -851,11 +936,12 @@ def draw_two_lanes(theme: str) -> str:
                    halo=True)
         return x0, x1
 
-    lane(118, "Printing and photography, 1796–1855", (1790, 1862), PRINT_LANE, hist, ["up", "down", "up", "down", "up2"])
-    lane(318, "Silicon, 1955–1960", (1954.3, 1960.7), SILICON_LANE, s.c("blue"), ["up", "down", "up", "up2"])
+    lane(128, "Printing and photography, 1796–1855", (1790, 1862), PRINT_LANE, hist, ["up", "down", "up", "down", "up2"])
+    lane(336, "Silicon, 1955–1960", (1954.3, 1960.7), SILICON_LANE, s.c("blue"), ["up", "down", "up", "up2"])
     # the bridge: coat · expose · develop · etch
-    bx, by = 480, 212
-    s.path(f"M{850},{150} C{850},{232} {150},{196} {80},{300}", fill="none", stroke="ink2", sw=1.6, dash="6 4", arrow="end")
+    bx, by = 480, 222
+    s.path("M900,128 C940,128 948,146 947,176 C946,214 260,190 80,232 C50,240 40,280 40,324", fill="none", stroke="ink2", sw=1.6,
+           dash="6 4", arrow="end")
     w = K.text_width("the loop every layer still runs: coat · expose · develop · etch", LABEL, 600) + 24
     s.rect(bx - w / 2, by - 13, w, 26, fill="surface", stroke="axis", sw=1, rx=13)
     s.text(bx, by + 4.5, "the loop every layer still runs: coat · expose · develop · etch", size=LABEL, color="ink", weight=600)
@@ -879,43 +965,68 @@ CHANGED_COLUMNS = [  # (title, before, after, one cited sentence, ref)
 ]
 
 
-def _changed_cell(s: K.Svg, x, y, w, col, narrow: bool) -> None:
+def _wrap_words(text: str, size: float, max_w: float) -> list[str]:
+    out, cur = [], ""
+    for word in text.split():
+        cand = (cur + " " + word).strip()
+        if K.text_width(cand, size) * 0.94 <= max_w or not cur:
+            cur = cand
+        else:
+            out.append(cur)
+            cur = word
+    return out + ([cur] if cur else [])
+
+
+def _changed_cell(s: K.Svg, x, y, w, col, narrow: bool) -> float:
+    """One before → after column; returns the y under its last line."""
     title, before, after, sentence, ref = col
     uv = _uv(s)
-    s.text(x + w / 2, y, title, size=15 if not narrow else 14, weight=700)
-    by = y + 28
+    f = K.BASE if narrow else SMALL
+    s.text(x + w / 2, y, title, size=16.5 if narrow else 15.5, weight=700)
+    by = y + 14
     bw = w - 16
-    s.rect(x + 8, by, bw, 24, fill=s.tint("muted", 0.12), stroke="axis", sw=0.9, rx=5)
-    s.text(x + w / 2, by + 16.5, before, size=LABEL, color="ink2")
-    ay = by + 24 + 22
-    s.line(x + w / 2, by + 26, x + w / 2, ay - 3, uv, 1.6, arrow="end")
-    s.rect(x + 8, ay, bw, 24, fill=s.tint("brand:violet600", 0.14), stroke=uv, sw=1.0, rx=5)
-    s.text(x + w / 2, ay + 16.5, after, size=LABEL, color="ink", weight=600)
+    bh = f + 12
+    s.rect(x + 8, by, bw, bh, fill=s.tint("muted", 0.12), stroke="axis", sw=0.9, rx=5)
+    s.text(x + w / 2, by + bh / 2 + f * 0.36, before, size=f, color="ink2")
+    ay = by + bh + 22
+    s.line(x + w / 2, by + bh + 2, x + w / 2, ay - 3, uv, 1.6, arrow="end")
+    s.rect(x + 8, ay, bw, bh, fill=tokens.mix(uv, s.t["surface"], 0.14), stroke=uv, sw=1.0, rx=5)
+    s.text(x + w / 2, ay + bh / 2 + f * 0.36, after, size=f, color="ink", weight=600)
+    y_end = ay + bh
     if not narrow:
-        lines(s, x + w / 2, ay + 46, sentence, size=SMALL, dy=15)
-        s.text(x + w / 2, ay + 46 + 3 * 15 + 2, ref, size=SMALL, color="muted")
+        rows = _wrap_words(" ".join(sentence), f, w - 14)
+        lines(s, x + w / 2, ay + bh + 22, rows, size=f, dy=17)
+        y_end = ay + bh + 22 + len(rows) * 17
+        s.text(x + w / 2, y_end, ref, size=f, color="muted")
+    return y_end
 
 
 def draw_changed_248(theme: str, *, narrow: bool = False) -> str:
+    """Four columns at 14 units (10 px at the 688 px column); the phone twin at 15.5 (9 px on a 360 px column)."""
     if narrow:
-        s = K.Svg(600, 360, theme, "What had to change at 248 nm", CHANGED_ALT, generator=GENERATOR)
-        s.eyebrow(12, 22, "Mercury lamp → KrF 248 nm: what had to change", size=SMALL)
+        s = K.Svg(600, 400, theme, "What had to change at 248 nm", CHANGED_ALT, generator=GENERATOR)
+        s.eyebrow(12, 24, "Mercury lamp → KrF 248 nm: what had to change", size=K.BASE)
         w = 290
+        y_end = 0.0
         for k, col in enumerate(CHANGED_COLUMNS):
             x = 10 + (k % 2) * (w + 6)
-            y = 70 + (k // 2) * 150
-            _changed_cell(s, x, y, w, col, narrow=True)
-        s.text(300, 346, "Before (grey) → after (violet); the sentences and references are on the full-width figure.",
-               size=SMALL, color="muted")
+            y = 66 + (k // 2) * 140
+            y_end = max(y_end, _changed_cell(s, x, y, w, col, narrow=True))
+        s.text(12, y_end + 34, "Before (grey) → after (violet); the sentences and", size=K.BASE, anchor="start", color="muted")
+        s.text(12, y_end + 54, "references are on the full-width figure.", size=K.BASE, anchor="start", color="muted")
+        s.h = y_end + 62
         return s.render()
-    s = K.Svg(960, 250, theme, "What had to change at 248 nm", CHANGED_ALT, generator=GENERATOR)
+    s = K.Svg(960, 330, theme, "What had to change at 248 nm", CHANGED_ALT, generator=GENERATOR)
     s.eyebrow(16, 22, "Mercury lamp → KrF 248 nm: what had to change at once", size=SMALL)
     w = 232
+    y_end = 0.0
     for k, col in enumerate(CHANGED_COLUMNS):
         x = 10 + k * (w + 4)
-        if k:
-            s.line(x - 2, 40, x - 2, 232, "grid", 1)
-        _changed_cell(s, x, 54, w, col, narrow=False)
+        y_end = max(y_end, _changed_cell(s, x, 56, w, col, narrow=False))
+    for k in range(1, len(CHANGED_COLUMNS)):
+        x = 10 + k * (w + 4)
+        s.line(x - 2, 40, x - 2, y_end + 4, "grid", 1)
+    s.h = y_end + 34
     footer(s, "Before (grey) → after (violet). Qualitative; [n] = reference on this page.")
     return s.render()
 

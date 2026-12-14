@@ -21,7 +21,7 @@ description: >-
 ![Two timeline lanes joined by an arrow: printing and photography from Senefelder's 1796 lithography through Niépce's 1827 bitumen image to Poitevin's 1855 carbon process, and silicon from the 1955 oxide mask through 1957 photoresist patterning to the first planar integrated circuit in 1960.](../assets/images/history/two-lanes-timeline-light.svg#gh-light-mode-only)
 ![Two timeline lanes joined by an arrow: printing and photography from Senefelder's 1796 lithography through Niépce's 1827 bitumen image to Poitevin's 1855 carbon process, and silicon from the 1955 oxide mask through 1957 photoresist patterning to the first planar integrated circuit in 1960.](../assets/images/history/two-lanes-timeline-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Two lanes to the planar integrated circuit.</strong> Lithography the printing craft and light-hardened coatings on one side; oxide masking, photoresist and the planar process on the other, joined by the loop every chip layer still runs: coat · expose · develop · etch. <em>Dates as cited on this page; ranges where sources differ.</em></figcaption>
+<figcaption><strong>Two lanes to the planar integrated circuit.</strong> Lithography the printing craft and light-hardened coatings on one side; oxide masking, photoresist and the planar process on the other, joined by the loop every chip layer still runs: coat · expose · develop · etch. Dates are as cited on the page, with ranges where sources differ. <em>Data chart from the chapter's references; no model badge.</em></figcaption>
 </figure>
 
 ## Writing on stone, 1796–1813

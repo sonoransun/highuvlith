@@ -9,7 +9,8 @@ What lives here (DESIGN §4.5 D2, §4.12, §5.0, §8.3):
 * :class:`Svg` — the tiny builder promoted out of ``nodes/make_node_schematics.py``
   (``rect/circle/path/line/polyline/text/dim_h/dim_v/swatch_legend/render``), bound to
   ``tokens.theme(name)`` so colours are theme keys (``"ink"``, ``"blue"``,
-  ``"grade:implemented"``, ``"hue:history"``, ``"brand:violet600"``) or ``#hex``;
+  ``"grade:implemented"``, ``"hue:history"``, ``"brand:violet600"``) or ``#hex``; in the dark
+  theme ``brand:violet600`` / ``brand:cyan700`` resolve to the 300 steps (:data:`DARK_BRAND_LIFT`);
 * the **D5 pupil grammar** — :func:`pupil`, :func:`orders`, :func:`support_circle`,
   :func:`wafer`: the pupil circle of radius NA, the source fill, diffraction orders
   coloured by |m|, the dashed (1+σ)NA/λ support circle, the wafer plane;
@@ -55,6 +56,13 @@ LABEL = tokens.TYPE["svg_label"]
 MIN_TEXT = 12.5
 
 GLYPH_WORDS = {slug: g[1] for slug, g in tokens.GRADES.items()}
+
+#: On the dark surface ``#201e29`` the deep brand hues are too dark to read as marks (violet-600
+#: ``#5b36c9`` is 2.20:1, cyan-700 ``#0e7490`` 3.06:1), so ``Svg.c("brand:<name>")`` resolves them
+#: to their 300 steps there (7.43:1 and 9.08:1), the same lift ``tokens.theme("dark")`` applies to
+#: the pupil fill and the material strokes. Strokes, fills and tints follow; a literal ``#hex`` and
+#: the ``tokens.SPECTRUM`` gradient stops do not. Light mode is unchanged. (Dark-mode audit F7.)
+DARK_BRAND_LIFT = {"violet600": "violet300", "cyan700": "cyan300"}
 
 
 def esc(s: str) -> str:
@@ -130,7 +138,10 @@ class Svg:
         if key.startswith("hue:"):
             return self.t["hues"][key[4:]]
         if key.startswith("brand:"):
-            return tokens.BRAND[key[6:]]
+            name = key[6:]
+            if self.theme == "dark":
+                name = DARK_BRAND_LIFT.get(name, name)
+            return tokens.BRAND[name]
         if key.startswith("pupil:"):
             return self.t["pupil"][key[6:]]
         if key.startswith("mat:"):

@@ -1,5 +1,5 @@
 ---
-description: "The reference section: reading order, the Rosetta table for the canonical run on every front end, the defaults each front end applies, and how a capability changes grade."
+description: "The reference section: reading order, the evidence behind every grade, the Rosetta table for the canonical run on every front end, the defaults each front end applies, and how a capability changes grade."
 ---
 
 # Reference
@@ -8,8 +8,8 @@ description: "The reference section: reading order, the Rosetta table for the ca
 
 <figure markdown="span">
 
-![Tile map of the capability matrix: one tile per row in eleven domain columns, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](../assets/images/reference/matrix-map-light.svg#gh-light-mode-only)
-![Tile map of the capability matrix: one tile per row in eleven domain columns, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](../assets/images/reference/matrix-map-dark.svg#gh-dark-mode-only)
+![Tile map of the capability matrix: one tile per row in eleven domain bands, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](../assets/images/reference/matrix-map-light.svg#gh-light-mode-only)
+![Tile map of the capability matrix: one tile per row in eleven domain bands, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone.](../assets/images/reference/matrix-map-dark.svg#gh-dark-mode-only)
 
 <figcaption><strong>One tile per matrix row; the row text is authoritative.</strong> Two-tone tiles are split grades (first colour = headline grade). <em>Drawn from the matrix itself.</em></figcaption>
 </figure>
@@ -60,13 +60,21 @@ Every capability is graded in the [capability matrix](../capability-matrix.md#st
 
     [Python →](../python-api.md)
 
--   **Research modules**
+-   **Python API modules**
+
+    ---
+
+    The entry points by physics area, once the image exists: sources and throughput, LIGA and materials, the volumetric chain, Talbot, stochastics, the research models and plotting.
+
+    [Modules →](../python-api-modules.md)
+
+-   **Optimization & research**
 
     ---
 
     Optimization, patterning, stochastics and research models, each graded row by row; none of them is the whole engine.
 
-    [Research modules →](../research-modules.md)
+    [Optimization & research →](../research-modules.md)
 
 -   **Extending highuvlith**
 
@@ -86,9 +94,23 @@ Every capability is graded in the [capability matrix](../capability-matrix.md#st
 
 </div>
 
+## How we know
+
+A grade is a claim about evidence. Four kinds of evidence stand behind the Implemented rows, each one sentence here and in full under [Architecture → Validation layering](../architecture.md#validation-layering):
+
+<!-- huv-table: stack -->
+| Evidence | What it pins |
+|---|---|
+| Closed-form fixtures | Each core module's unit tests compare against values computed independently of the code, with NumPy, SciPy, mpmath or the CXRO and NIST tables. |
+| Analytical limits | Integration tests hold the engine to closed forms: Fresnel and Brewster, the coherent three-beam image, TE/TM two-beam contrast, SOCS against a direct Abbe sum. |
+| Regression and property tests | A test that encodes a past bug is never weakened, random inputs are checked against physical bounds, and the [audit log](../capability-matrix.md#audit-log) keeps every corrected number. |
+| CI over examples, figures and the strict build | Every verified Python example runs and its printed output is compared, every caption's grade must equal its row, and any build warning fails. |
+
+Each technical page keeps its own evidence in a collapsed **Validation** block — for example on [Simulation pipeline](../pipeline.md), [Vector imaging](../vector-imaging.md), [Masks](../masks.md) and [Materials](../materials.md). Resist parameters are illustrative, the mask is thin, and the simulation stops at the developed resist. All of it is validation against physics, not calibrated to wafers.
+
 ## The Rosetta table
 
-One run threads the README, [getting started](../getting-started.md), the [Python API](../python-api.md), the [CLI](../cli.md) and the [Simulator index](../simulator/index.md): 65 nm opaque lines on a 180 nm pitch, F₂ 157.63 nm, NA 0.75, conventional illumination σ 0.7, the 0.3 printing threshold — exactly [`examples/sim.toml`](../../examples/sim.toml). The numbers below are recorded outputs (the Python line from the executed getting-started example, the CLI line from the transcript on the CLI page); `tests/docs/test_rosetta.py` asserts that Python and the CLI agree within the example runner's tolerances and that this table quotes the same numbers.
+The canonical run is set out once, front end by front end, under [Simulator → The canonical run](../simulator/index.md#the-canonical-run); this table is its ledger. The numbers below are recorded outputs (the Python line from the executed getting-started example, the CLI line from the transcript on the CLI page); `tests/docs/test_rosetta.py` asserts that Python and the CLI agree within the example runner's tolerances and that this table quotes the same numbers.
 
 <!-- rosetta:start -->
 <!-- huv-table: stack -->

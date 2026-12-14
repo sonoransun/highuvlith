@@ -14,7 +14,7 @@ Three consumers read this module and nothing else for colours:
 
 The module imports nothing beyond the standard library at import time: the stdlib SVG
 scripts and the CSS emitter must be able to use it without numpy or matplotlib.
-``chip(ax, ...)`` imports matplotlib lazily inside the function.
+``chip(ax, ...)`` draws on a matplotlib axes it is given; it imports nothing itself.
 
 Values are today's ``extra.css`` / ``style.py`` values unless marked NEW (DESIGN §4.1).
 Contrast (WCAG AA 4.5:1 text, 3:1 hairlines) was computed for every token: light
@@ -24,7 +24,10 @@ their own tint, the tint mixed into the page surface and quantised to 8 bits: li
 on white — implemented 4.61:1, simplified 4.57:1, theoretical 6.30:1, planned 5.20:1
 (at 12 % implemented 4.32:1 and simplified 4.25:1 failed AA; at 8 % simplified rounds
 to 4.498:1); dark 18 % on ``#201e29`` — 6.33 / 6.54 / 4.89 / 4.73:1. Hence the 7 % / 18 %
-tint caps. Re-run the dataviz palette validator before changing any value.
+tint caps. Dark chart chrome on ``#201e29`` (raised in the dark-mode pass): grid 1.43:1 (was
+1.27), axis 2.63:1 (was 1.92), ink2 9.53:1, first ordinal step 2.96:1 (was 2.03); the eight
+dark series run 4.26–5.91:1. Re-run the dataviz palette validator before changing any value.
+``SITE``, ``SLATE_ALPHA`` and ``SYNTAX_DARK`` are the dark site chrome (``--contrast`` prints the ratios).
 """
 
 from __future__ import annotations
@@ -81,15 +84,15 @@ RUNGS = ["In production", "Shipping", "Announced", "Demonstrated", "Roadmap", "P
 THEMES = {
     "light": dict(surface="#ffffff", ink="#0b0b0b", ink2="#52514e", muted="#6b6a65", grid="#e1e0d9",
                   axis="#c3c2b7", band="#f0efec"),
-    "dark": dict(surface="#201e29", ink="#f4f3f8", ink2="#c3c2b7", muted="#9b99a3", grid="#32303a",
-                 axis="#4d4b54", band="#2c2a35"),
+    "dark": dict(surface="#201e29", ink="#f4f3f8", ink2="#c6c4ce", muted="#9b99a3", grid="#3a3846",
+                 axis="#625f6b", band="#2c2a35"),
 }
 
 #: Categorical slots 1–8 (identity: assign in order, never cycle). ``highuvlith.viz.style``
 #: carries the same eight hexes per theme; ``tests/docs/test_viz_tokens.py`` pins that.
 SERIES = {
     "light": ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"),
-    "dark": ("#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"),
+    "dark": ("#4690ea", "#e5642e", "#1fab78", "#c98f00", "#df5f8d", "#2e952e", "#9a8ff0", "#ec6f6f"),
 }
 
 #: Names for the eight slots (the order above), used by the schematic MATERIAL table.
@@ -98,7 +101,7 @@ SERIES_NAMES = ("blue", "orange", "aqua", "yellow", "magenta", "green", "violet"
 #: Ordinal ramps (ordered classes such as doses): one hue, monotone lightness.
 ORDINAL = {
     "light": ("#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281"),
-    "dark": ("#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4"),
+    "dark": ("#2d68b8", "#3d82dc", "#5c9ced", "#86b8f2", "#b4d3f7"),
 }
 
 #: Documented blue ramp (steps 100..700), light -> dark; the field ramp's documented core.
@@ -170,10 +173,48 @@ PROVENANCE["roadmap"] = PROVENANCE["projection"]
 FONT_MPL = ["Helvetica Neue", "Helvetica", "Arial", "Liberation Sans", "DejaVu Sans"]
 #: Hand-built SVG ``<text>``: Roboto on the site, the system sans elsewhere.
 FONT_SVG = "Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
-TYPE = {"svg_base": 14, "svg_small": 12.5, "svg_label": 13, "mpl_base_pt": 9.5, "mpl_small_pt": 8.5}
+TYPE = {"svg_base": 15.5, "svg_small": 14, "svg_label": 14.5, "mpl_base_pt": 9.5, "mpl_small_pt": 8.5}
 #: Shared chip geometry (CSS ``.huv-chip``, ``svgkit.chip()``, ``tokens.chip()``).
 CHIP = dict(pad_x=0.55, pad_y=0.08, radius=999, font_scale=0.9, weight=600, tint=0.07, tint_dark=0.18,
             border=0.35, border_dark=0.45)
+
+#: Site chrome (the dark-mode pass): role -> (light, dark); light None = only the dark rules use it.
+#: The dark column elevates above the page ``#201e29`` (hue 250) and leaves the page alone, because
+#: the page colour is the figures' own surface; light values equal what light mode already renders.
+#: Ratios on ``#201e29``: ink-strong 13.86:1 (12.23 on the table-head tint); raised 1.10; overlay 1.30;
+#: tint-primary (violet-300) mixed 7 % gives the table head ``#2a2738`` (1.13), 10 % the mermaid node
+#: ``#2f2b3e`` (1.20); the zebra row is the raised surface. Every dark value is emitted inside
+#: ``@media screen`` (as Material scopes its slate palette), so printing from dark falls back to the
+#: ``:root`` light values: grade colours ≥ 5.02:1 on white instead of 1.67–2.54:1.
+SITE = {
+    "ink-strong": ("#000000de", "#ecebf2"),       # h1–h4, th, the caption lead
+    "tint-primary": ("#3a1f8f", "#b5a1ff"),       # what table heads and mermaid nodes mix in
+    "surface-raised": (None, "#282631"),          # cards, zebra rows, tiles, search meta
+    "surface-overlay": (None, "#33323c"),         # search panel, tooltips, instant preview (+ shadow z3)
+    "zebra": (None, "var(--huv-surface-raised)"),
+    "th-tint": (None, "7%"),
+    "node-tint": (None, "10%"),
+}
+
+#: Material's primary/accent variables in dark (the header stays #2a1766, 14.86:1 under white text;
+#: links violet-300 7.43:1; accent cyan-300 9.08:1, its hover text #0b1a22 9.81:1).
+SLATE_MATERIAL = {
+    "primary-fg-color": "#2a1766", "primary-fg-color--light": "#4a2fa8", "primary-fg-color--dark": "#1b0f45",
+    "typeset-a-color": "var(--huv-violet-300)", "accent-fg-color": "var(--huv-cyan-300)",
+    "accent-fg-color--transparent": "#22d3ee1f", "accent-bg-color": "#0b1a22", "accent-bg-color--light": "#0b1a22b3",
+}
+
+#: Material's slate ink alphas after the pass (hsla(250, 15 %, 90 %, α) on ``#201e29``):
+#: body .88 -> #cccad2 10.13:1; muted .64 -> #9d9ba4 6.00:1 (5.34 on code, 4.61 on overlay);
+#: icons/borders .40 -> #6e6c76 3.19:1; hairlines .14 -> #3b3944 1.46:1; code fg .90 -> #c6c3d0 8.46:1.
+SLATE_ALPHA = {"fg": 0.88, "fg-light": 0.64, "fg-lighter": 0.40, "fg-lightest": 0.14, "code-fg": 0.90}
+
+#: Dark syntax tokens on the code surface ``#292735`` (all ≥ 6.84:1, comments 5.75:1 and italic).
+SYNTAX_DARK = {
+    "keyword": "#8fb3ff", "string": "#5fd49a", "number": "#f99b85", "function": "#e5a3f2",
+    "constant": "#c3b8ff", "special": "#ff8fb3", "comment": "#a3a1ae", "operator": "#b8b6c3",
+    "punctuation": "#b8b6c3", "generic": "#b8b6c3", "variable": "#c6c3d0",
+}
 
 #: Rhythm, type scale and shape tokens of the site CSS (DESIGN §4.1).
 SPACE = {"s1": "0.4rem", "s2": "0.8rem", "s3": "1.2rem", "s4": "1.6rem", "s6": "2.4rem", "s8": "3.2rem"}
@@ -277,6 +318,11 @@ def theme(name: str) -> dict:
     t["grades"] = {slug: g[2 + idx] for slug, g in GRADES.items()}
     t["hues"] = {sec: v[idx] for sec, v in SECTION_HUES.items()}
     t["brand"] = dict(BRAND)
+    # On the dark surface the deep brand hues are too dark for strokes and tints: lift them.
+    brand_t = dict(BRAND)
+    if name == "dark":
+        brand_t["violet600"] = BRAND["violet300"]
+        brand_t["cyan700"] = BRAND["cyan300"]
     t["diverging"] = DIVERGING[name]
     t["chip_tint"] = CHIP["tint"] if name == "light" else CHIP["tint_dark"]
     t["chip_border"] = CHIP["border"] if name == "light" else CHIP["border_dark"]
@@ -286,16 +332,16 @@ def theme(name: str) -> dict:
             return SERIES[name][spec - 1]
         if isinstance(spec, tuple):
             hue, frac = spec
-            base = BRAND.get(hue) or t.get(hue)
+            base = brand_t.get(hue) or t.get(hue)
             if base is None:
                 raise KeyError(f"unknown hue {hue!r}")
             return mix(base, t["surface"], frac)
         return t[spec]
 
     t["pupil"] = {k: resolve(v) for k, v in PUPIL.items()}
-    t["pupil_stroke"] = {"fill": BRAND["violet600"], "coherent_core": BRAND["cyan700"]}
+    t["pupil_stroke"] = {"fill": brand_t["violet600"], "coherent_core": brand_t["cyan700"]}
     t["material"] = {k: resolve(v) for k, v in MATERIAL.items()}
-    t["material_stroke"] = {k: (BRAND.get(v[0]) or t[v[0]]) for k, v in MATERIAL.items()}
+    t["material_stroke"] = {k: (brand_t.get(v[0]) or t[v[0]]) for k, v in MATERIAL.items()}
     return t
 
 
@@ -315,12 +361,9 @@ def chip(ax, grade: str, xy, theme_: dict | str, *, size_pt: float | None = None
     ``grade`` is a slug (``implemented`` …), a glyph, or — with ``outlined=True`` — a
     readiness rung word (outlined slate pill, never a grade colour). ``xy`` is in data
     coordinates; the chip is laid out in points so it survives any axis scale. Returns
-    the text artist. matplotlib is imported here, not at module level.
+    the text artist. It only calls ``ax.text``, so this module never imports matplotlib.
     """
-    import matplotlib.patches as mpatches  # noqa: PLC0415
-    from matplotlib import transforms  # noqa: PLC0415
-
-    th = theme(theme_) if isinstance(theme_, str) else theme_
+    th =theme(theme_) if isinstance(theme_, str) else theme_
     size_pt = size_pt or TYPE["mpl_small_pt"] * CHIP["font_scale"]
     if outlined:
         colour = th["ink2"]
@@ -353,7 +396,7 @@ def _mark(slug: str) -> str:
 
 
 def css() -> str:
-    """The ``:root`` / ``[data-md-color-scheme="slate"]`` block that ``extra.css`` carries verbatim."""
+    """The token block that ``extra.css`` carries verbatim: ``:root`` (light) and one screen-scoped slate block."""
     g = {slug: v[2] for slug, v in GRADES.items()}
     gd = {slug: v[3] for slug, v in GRADES.items()}
     h = {k: v[0] for k, v in SECTION_HUES.items()}
@@ -361,6 +404,9 @@ def css() -> str:
     stops = ",".join(f"{c} {int(round(p * 100))}%" for p, c in SPECTRUM)
     b = BRAND
     s, f, sh = SPACE, FONT_SIZES, SHAPE
+    a = SLATE_ALPHA
+    ink = "".join(f" --md-default-fg-color{suf}:hsla(var(--md-hue),15%,90%,{a[k]:.2f});"
+                  for suf, k in (("", "fg"), ("--light", "fg-light"), ("--lighter", "fg-lighter"), ("--lightest", "fg-lightest")))
     return (
         "/* huv-tokens:start — generated by `python docs/figures/tokens.py --css`; do not edit by hand */\n"
         ":root {\n"
@@ -377,14 +423,20 @@ def css() -> str:
         f"  --huv-measure:{sh['measure']}; --huv-radius:{sh['radius']}; --huv-radius-pill:{sh['radius-pill']};\n"
         f"  --huv-hairline:{sh['hairline']}; --huv-rule:{sh['rule']}; --huv-motion:{sh['motion']};\n"
         f"  --huv-chip-tint:{int(CHIP['tint'] * 100)}%; --huv-chip-border:{int(CHIP['border'] * 100)}%;\n"
+        "  " + " ".join(f"--huv-{k}:{v[0]};" for k, v in SITE.items() if v[0]) + "\n"
         "}\n"
-        '[data-md-color-scheme="slate"] {\n'
+        '@media screen { [data-md-color-scheme="slate"] {   /* screen only, like Material\'s slate: print stays light */\n'
         "  --md-hue:250;\n"
         f"  --huv-implemented:{gd['implemented']}; --huv-simplified:{gd['simplified']}; --huv-theoretical:{gd['theoretical']}; --huv-planned:{gd['planned']};\n"
         f"  --huv-hue-home:{hd['home']}; --huv-hue-history:{hd['history']}; --huv-hue-nodes:{hd['nodes']};\n"
         f"  --huv-hue-future:{hd['future']}; --huv-hue-simulator:{hd['simulator']}; --huv-hue-reference:{hd['reference']};\n"
         f"  --huv-chip-tint:{int(CHIP['tint_dark'] * 100)}%; --huv-chip-border:{int(CHIP['border_dark'] * 100)}%;\n"
-        "}\n"
+        "  " + " ".join(f"--huv-{k}:{v[1]};" for k, v in SITE.items()) + "\n"
+        "  " + " ".join(f"--md-{k}:{v};" for k, v in SLATE_MATERIAL.items()) + "\n"
+        f" {ink}\n"
+        f"  --md-code-fg-color:hsla(var(--md-hue),18%,86%,{a['code-fg']:.2f});\n"
+        "  " + " ".join(f"--md-code-hl-{k}-color:{v};" for k, v in SYNTAX_DARK.items()) + "\n"
+        "} }\n"
         "/* huv-tokens:end */\n"
     )
 
@@ -395,12 +447,20 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(css())
         return 0
     if "--contrast" in argv:
-        for sec, (l, d) in SECTION_HUES.items():
-            print(f"{sec:10s} light {contrast_ratio(l, THEMES['light']['surface']):4.1f}:1   dark {contrast_ratio(d, THEMES['dark']['surface']):4.1f}:1")
-        for slug, (_g, _w, l, d) in GRADES.items():
-            tl = mix(l, THEMES["light"]["surface"], CHIP["tint"])
-            td = mix(d, THEMES["dark"]["surface"], CHIP["tint_dark"])
-            print(f"{slug:12s} chip text on tint light {contrast_ratio(l, tl):4.1f}:1   dark {contrast_ratio(d, td):4.1f}:1")
+        page = THEMES["dark"]["surface"]
+        for sec, (lt, dk) in SECTION_HUES.items():
+            print(f"{sec:10s} light {contrast_ratio(lt, THEMES['light']['surface']):4.1f}:1   dark {contrast_ratio(dk, page):4.1f}:1")
+        for slug, (_g, _w, lt, dk) in GRADES.items():
+            tl = mix(lt, THEMES["light"]["surface"], CHIP["tint"])
+            td = mix(dk, page, CHIP["tint_dark"])
+            print(f"{slug:12s} chip text on tint light {contrast_ratio(lt, tl):4.1f}:1   dark {contrast_ratio(dk, td):4.1f}:1"
+                  f"   print (light value on white) {contrast_ratio(lt, '#ffffff'):4.2f}:1")
+        for role, (_lt, dk) in SITE.items():
+            if dk.startswith("#"):
+                print(f"site {role:16s} dark {dk} on {page} {contrast_ratio(dk, page):5.2f}:1")
+        code = "#292735"
+        for tok, c in SYNTAX_DARK.items():
+            print(f"syntax {tok:12s} {c} on code {code} {contrast_ratio(c, code):4.2f}:1")
         return 0
     print(__doc__.split("\n\n")[0])
     print("usage: tokens.py --css | --contrast")

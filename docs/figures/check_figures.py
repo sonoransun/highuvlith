@@ -7,6 +7,7 @@
     python docs/figures/check_figures.py --export-registry [path]
     python docs/figures/check_figures.py --platform-independent [--regenerate]
     python docs/figures/check_figures.py --caption-labels          # diagnostic: every caption clause and how it resolves
+    python docs/figures/check_figures.py --label-sizes             # diagnostic: smallest label at the 688 px column
 
 ``--check`` runs with ``STRICT_DEFAULT = True`` since INT flipped it (``--tolerant`` restores
 the pre-INT mode; ``HUV_FIGCHECK_STRICT=1`` forces strict). **Asset-side findings are errors in every mode**: a missing variant, a
@@ -20,6 +21,9 @@ headline glyph (:func:`check_captions`, DESIGN §5.0). **Page-side findings are 
 while tolerant**: a listed page that does not embed the asset (or does not exist yet), a
 page caption that differs from the registry, an unregistered file under
 ``docs/assets/images/``, an absent ``huv-legend`` marker block, an alt over 300 characters.
+**The label-size rule is a warning in every mode** (:func:`check_label_sizes`): a page
+figure whose smallest label, scaled into the 688 px text column, is under 10 px (SVG) or
+9 px (PNG).
 The readiness check (V4c's ``future/check_readiness.py`` + ``readiness.csv``) is skipped
 with a printed note while those files are absent, and an error in strict mode.
 
@@ -309,6 +313,92 @@ def check_svg(path: Path, spec, errors: list[str], warnings: list[str]) -> None:
             errors.append(f"{rel}: font-family is not tokens.FONT_SVG: {sorted(bad)[:2]}")
 
 
+# ---------------------------------------------------------------------------
+# Label size at the text column (dark-mode audit F3, visuals audit 5(4)): a warning, never an error
+# ---------------------------------------------------------------------------
+
+#: The Material text column at a 1440 px window (``style.COLUMN_PX``), and the warning floors:
+#: the smallest label of a page figure, in CSS px, once the figure is scaled into that column.
+COLUMN_PX = 688
+MIN_LABEL_PX_SVG = 10.0
+MIN_LABEL_PX_PNG = 9.0
+_FONT_SIZE = re.compile(r'font-size(?:="|:\s*)([\d.]+)(?:px)?')
+_SVG_WIDTH = re.compile(r'<svg[^>]*?\swidth="([\d.]+)(pt|px)?"', re.S)
+
+
+def label_px(path: Path, spec) -> tuple[float, str] | None:
+    """(effective smallest label in CSS px at ``COLUMN_PX``, how it was measured), or None.
+
+    SVG: the smallest ``font-size`` × displayed width / viewBox width; a matplotlib SVG (text
+    as paths, no font-size) is taken at ``tokens.TYPE["mpl_small_pt"]`` in its pt viewBox.
+    PNG: a matplotlib raster whose smallest label is assumed to be ``mpl_small_pt`` at the
+    100 dpi logical scale; a 2× file is 2 pixels per logical px, an APNG frame 1. The figure is
+    displayed at min(intrinsic width, ``COLUMN_PX``) CSS px.
+    """
+    small_pt = tokens.TYPE["mpl_small_pt"]
+    if path.suffix == ".svg":
+        text = path.read_text(encoding="utf-8", errors="replace")
+        m = registry._VIEWBOX.search(text[:4096])
+        if not m:
+            return None
+        vbw = float(m.group(1))
+        wm = _SVG_WIDTH.search(text[:4096])
+        css_w = vbw if not wm else float(wm.group(1)) * (4 / 3 if wm.group(2) == "pt" else 1.0)
+        shown = min(COLUMN_PX, css_w)
+        sizes = [float(x) for x in _FONT_SIZE.findall(text)]
+        if sizes:
+            return min(sizes) * shown / vbw, f"svg font-size {min(sizes):g} in a {vbw:g}-wide viewBox"
+        if "matplotlib" in text[:2000]:
+            return small_pt * shown / vbw, f"matplotlib svg, {small_pt:g} pt in a {vbw:g} pt viewBox"
+        return None
+    if path.suffix == ".png":
+        size = registry.image_size(path)
+        if not size:
+            return None
+        px = size[0]
+        per_logical = 1 if (getattr(spec, "fmt", "") == "apng" and "-anim-" in path.name) else 2
+        logical = px / per_logical
+        font_px = small_pt * 100 / 72
+        return font_px * min(COLUMN_PX, px) / logical, f"png {small_pt:g} pt at {logical:g} px logical"
+    return None
+
+
+#: Generator modules whose rasters are real GUI captures: their text is the application's, not ours.
+_LABEL_SKIP_MODULES = {"make_gui_media.py"}
+
+
+def label_target(spec, out_dir: Path | None = None) -> Path | None:
+    """The file :func:`check_label_sizes` measures for ``spec`` (its dark main variant), or None.
+
+    Light shares the geometry; captures and GUI composites, narrow twins, README-only assets
+    and GIFs are not measured.
+    """
+    if spec.kind == "capture" or Path(getattr(spec, "module", "") or "").name in _LABEL_SKIP_MODULES:
+        return None
+    if not any(p != "README.md" for p in spec.pages):
+        return None
+    files = registry.all_files(spec, out_dir)
+    path = files.get("main-dark") or files.get("main")
+    return path if path is not None and path.exists() else None
+
+
+def check_label_sizes(specs, out_dir: Path | None = None) -> list[str]:
+    """Warnings for page figures whose smallest label falls under the floor at the text column."""
+    out: list[str] = []
+    for spec in specs:
+        path = label_target(spec, out_dir)
+        if path is None:
+            continue
+        got = label_px(path, spec)
+        if got is None:
+            continue
+        eff, how = got
+        floor = MIN_LABEL_PX_SVG if path.suffix == ".svg" else MIN_LABEL_PX_PNG
+        if eff < floor:
+            out.append(f"{spec.name}: smallest label ≈ {eff:.1f} px at the {COLUMN_PX} px column (floor {floor:g}; {how})")
+    return out
+
+
 def _readiness_check(strict: bool) -> tuple[list[str], list[str]]:
     script = HERE / "future" / "check_readiness.py"
     csv_ = HERE / "future" / "readiness.csv"
@@ -367,6 +457,8 @@ def run_check(specs, *, strict: bool, pages: list[str] | None = None, out_dir: P
             for t in registry.THEMES:
                 if not registry.still_file(spec, t, out_dir).exists():
                     errors.append(f"{spec.name}: animated without its -still- variant for {t}")
+    # label size at the text column: warnings in every mode
+    warnings += check_label_sizes(specs, out_dir)
     # page side
     e, w = registry.check_embeds(specs, pages=pages, strict=strict)
     errors += e
@@ -481,6 +573,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--platform-independent", action="store_true")
     ap.add_argument("--regenerate", action="store_true")
     ap.add_argument("--caption-labels", action="store_true", help="diagnostic: print every caption clause and its resolution")
+    ap.add_argument("--label-sizes", action="store_true",
+                    help="diagnostic: every page figure's smallest label in CSS px at the 688 px column")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
@@ -504,6 +598,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{s.name:40s} {mode:9s} {glyph} {label!r} -> {res}")
             for e in errs:
                 print(f"{s.name:40s} {mode:9s} ERROR {e}")
+        return 0
+    if args.label_sizes:
+        for s in specs:
+            path = label_target(s)
+            got = label_px(path, s) if path is not None else None
+            if got is not None:
+                floor = MIN_LABEL_PX_SVG if path.suffix == ".svg" else MIN_LABEL_PX_PNG
+                print(f"{got[0]:6.1f} px  {'LOW ' if got[0] < floor else '    '}{s.name:44s} {got[1]}")
         return 0
     if args.catalog:
         print(registry.catalog(specs, args.pages))

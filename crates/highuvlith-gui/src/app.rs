@@ -379,7 +379,7 @@ impl LithApp {
     }
 
     /// Whether the visible view has (any) result to show.
-    fn view_has_result(&self) -> bool {
+    pub(crate) fn view_has_result(&self) -> bool {
         needs(self.tab, self.viewer.dataset, self.source.route())
             .into_iter()
             .all(|n| match n {
@@ -531,8 +531,10 @@ impl LithApp {
     }
 }
 
-impl eframe::App for LithApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+impl LithApp {
+    /// One frame of the whole UI. The window (`eframe::App::update`) and the
+    /// windowless capture (`offscreen`) both call this.
+    pub fn ui(&mut self, ctx: &egui::Context) {
         if self.emoji_ok.is_none() {
             let probe = format!(
                 "{}{}{}",
@@ -575,5 +577,11 @@ impl eframe::App for LithApp {
                 });
         });
         self.handle_screenshot(ctx);
+    }
+}
+
+impl eframe::App for LithApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.ui(ctx);
     }
 }

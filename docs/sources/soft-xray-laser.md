@@ -4,9 +4,9 @@ description: "Plasma soft-X-ray lasers (capillary Ne-like Ar 46.9 nm; transient 
 
 # Soft X-ray laser
 
-**Status:** ✅ Implemented (🔶 output parameters) — fixed atomic lasing lines with exact photon number, coherence length and λ/4 limit; the presets reproduce reported average powers, but pulse durations, linewidth and coherent fraction are order-of-magnitude assumptions and gain is not modelled · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🔶 output parameters) — fixed atomic lasing lines with exact photon number and coherence length; the presets reproduce reported average laser output at the source, but pulse durations, linewidth and coherent fraction are order-of-magnitude assumptions and gain is not modelled · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Plasma-based soft-X-ray lasers are the table-top route to laser light — narrow-line, partially coherent, directional — at EUV and soft-X-ray wavelengths. In the collisional-excitation scheme, electron collisions in a hot, dense plasma column pump a J = 0 level of a closed-shell-like ion straight from its ground state, the J = 1 lower level empties radiatively, and spontaneous emission is amplified along the column. Because the transition is fixed by atomic structure, the wavelength is set by the choice of ion, not by a machine parameter. Two pumping schemes are modelled: the capillary discharge (Ne-like Ar, 46.9 nm; Rocca et al. 1994) and transient collisional excitation of a laser-heated solid target (Ni-like Ag 13.9, Cd 13.2, Mo 18.9 nm).</p>
+<p class="huv-lead">Plasma soft-X-ray lasers are the table-top route to narrow-line, partially coherent EUV and soft-X-ray light, at wavelengths fixed by the lasing ion. Their reported average powers, ≈ 1 µW to a few mW of laser output at the source, are five to eight orders of magnitude below the 250 W HVM class. <code>SxrlSource</code> keeps the line physics exact and labels the output numbers as inputs. Use it for interference-lithography and metrology studies, not production exposure.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "Plasma soft-X-ray lasers (capillary Ne-like Ar 46.9 nm; transient 
 ![Two lanes to coherent-core pupils: a femtosecond driver in a Ne or Ar jet drives the three-step process that emits an odd-harmonic comb up to Ip plus 3.17 Up; a capillary discharge or picosecond laser pumps a plasma column that lases by amplified spontaneous emission on a fixed atomic line.](../assets/images/diagrams/sources-cluster-tabletop-light.svg#gh-light-mode-only)
 ![Two lanes to coherent-core pupils: a femtosecond driver in a Ne or Ar jet drives the three-step process that emits an odd-harmonic comb up to Ip plus 3.17 Up; a capillary discharge or picosecond laser pumps a plasma column that lases by amplified spontaneous emission on a fixed atomic line.](../assets/images/diagrams/sources-cluster-tabletop-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> HHG: a femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each field crest, the freed electron gains up to 3.17 U_p and recombines, emitting one photon of I_p + KE every half-cycle, so the spectrum is an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p that phase matching and absorption limit. Soft-X-ray laser: a capillary discharge or picosecond pump makes a hot column of closed-shell-like ions, collisions invert a J = 0 level, and amplified spontaneous emission along the column yields a fixed atomic line. Both reach the engine as coherent-core pupils. <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Left, the four soft-X-ray laser presets as stems at 46.9, 18.9, 13.9 and 13.2 nm with reported powers from 1 µW to 0.16 mW and the computed Mo/Si reflectance band near 13.48 nm; right, coherence length against relative linewidth with the assumed 10⁻⁴ marked and the λ/4 limit.](../assets/images/sim/sources-sxrl-lines-light.png#gh-light-mode-only)
-![Left, the four soft-X-ray laser presets as stems at 46.9, 18.9, 13.9 and 13.2 nm with reported powers from 1 µW to 0.16 mW and the computed Mo/Si reflectance band near 13.48 nm; right, coherence length against relative linewidth with the assumed 10⁻⁴ marked and the λ/4 limit.](../assets/images/sim/sources-sxrl-lines-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Fixed lines, assumed widths.</strong> (a) The lasing wavelengths are atomic transitions (<code>sxrl(scheme).wavelength_nm</code>) and the stem heights the reported average powers the presets reproduce; the band is the reflectance FWHM of a 40-bilayer Mo/Si mirror computed by the materials module — Cd 13.2 nm falls inside it, Ag 13.9 nm just outside. (b) <code>coherence_length_um</code> is λ²/Δλ at any relative linewidth; the presets assume 10⁻⁴ (open markers), an order-of-magnitude input, while the λ/4 two-beam limit is exact. <em>Model: Plasma soft-X-ray laser ✅ (🔶 output parameters: powers reproduce reports, linewidth and durations assumed) · EUV/BEUV multilayer mirrors ✅.</em></figcaption>
+<figcaption><strong>A harmonic comb and a lasing ion line: two table-top routes to coherent light.</strong> HHG: a femtosecond driver at ~10¹⁴ W/cm² tunnel-ionises the gas near each field crest and the returning electron emits an odd-harmonic comb with spacing 2ħω and cutoff I_p + 3.17 U_p; soft-X-ray laser: a capillary discharge or picosecond pump makes a hot column of closed-shell-like ions, collisions invert a J = 0 level, and amplified spontaneous emission yields a fixed atomic line. Both reach the engine as coherent-core pupils. <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "Plasma soft-X-ray lasers (capillary Ne-like Ar 46.9 nm; transient 
 
 </div>
 
-<p class="huv-lead">Their narrow lines and partial coherence make them natural sources for interference-type lithography — table-top 46.9 nm capillary lasers have printed nanoscale periodic patterns by Lloyd's-mirror and Talbot exposure — but their reported average powers, ≈ 1 µW to a few mW, are five to eight orders of magnitude below the 250 W HVM class: pattern-demonstration and metrology sources, not production ones. `SxrlSource` keeps the line physics exact and the output numbers labelled as inputs. The soft-X-ray-laser lane of the mechanism drawing is this page's; the HHG lane has its own page.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "Plasma soft-X-ray lasers (capillary Ne-like Ar 46.9 nm; transient 
 | Coherence → pupil | coherent Gaussian from ζ = 0.3 (Ar) / 0.2 (Ag, Cd, Mo) through σ_core/√ζ (σ ≈ 0.09 / 0.11) |
 | Power | 0.156 mW (Ar), 0.1 mW (Ag, Mo), 1 µW (Cd) **average laser output at the source**: pulse energy × rate, five to eight orders below 250 W |
 | Presets | `sxrl_ar_46nm9()`, `sxrl_ag_13nm9()`, `sxrl(scheme=…)` (`ar_46nm9`, `ag_13nm9`, `cd_13nm2`, `mo_18nm9`) |
-| Grade | ✅ Implemented (🔶 output parameters) |
 | Compare with | [HHG](hhg.md) · [Synchrotron](synchrotron.md) · [Interference and two-photon lithography](../processes/interference-volumetric.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.sxrl_ar_46nm9()` · TOML `[source] type = "sxrl"` · CLI `highuvlith sources --family sxrl` · GUI Source panel
@@ -71,6 +60,8 @@ flowchart LR
 
 ## Key equations
 
+In the collisional-excitation scheme, electron collisions in a hot, dense plasma column pump a J = 0 level of a closed-shell-like ion straight from its ground state, the J = 1 lower level empties radiatively, and spontaneous emission is amplified along the column. Because the transition is fixed by atomic structure, the wavelength is set by the choice of ion, not by a machine parameter. Two pumping schemes are modelled: the capillary discharge (Ne-like Ar, 46.9 nm; Rocca et al. 1994) and transient collisional excitation of a laser-heated solid target (Ni-like Ag 13.9, Cd 13.2, Mo 18.9 nm). Each preset is one transition:
+
 | Scheme (`SxrlScheme`) | Ion | Transition | λ (nm) | Photon energy (eV) |
 |---|---|---|---|---|
 | `CapillaryNeLikeAr` | Ar⁸⁺ (Ne-like) | 3p ¹S₀ → 3s ¹P₁ | 46.9 | 26.44 |
@@ -88,6 +79,8 @@ N_\gamma = \frac{E_\text{pulse}}{E_\gamma}, \qquad P = E_\text{pulse}\, f, \qqua
 Two-beam interference at half-angle θ writes a period p = λ/(2 sin θ), so the minimum half-pitch is λ/4 (11.7 nm for Ar, 3.3 nm for Cd). The coherent fraction ζ maps to a mode count M ≈ 1/ζ and to a Gaussian pupil fill through the shared `sigma_from_coherence` heuristic.
 
 ## Real machines
+
+Their narrow lines and partial coherence make them natural sources for interference-type lithography — table-top 46.9 nm capillary lasers have printed nanoscale periodic patterns by Lloyd's-mirror and Talbot exposure — but they are pattern-demonstration and metrology sources, not production ones. The reported average outputs:
 
 <!-- huv-table: stack -->
 
@@ -112,6 +105,14 @@ Other device parameters are order of magnitude: capillary pulses ~1 ns, transien
 
 ## What the model does
 
+<figure markdown="span">
+
+![Left, the four soft-X-ray laser presets as stems at 46.9, 18.9, 13.9 and 13.2 nm with reported powers from 1 µW to 0.16 mW and the computed Mo/Si reflectance band near 13.48 nm; right, coherence length against relative linewidth with the assumed 10⁻⁴ marked and the λ/4 limit.](../assets/images/sim/sources-sxrl-lines-light.png#gh-light-mode-only)
+![Left, the four soft-X-ray laser presets as stems at 46.9, 18.9, 13.9 and 13.2 nm with reported powers from 1 µW to 0.16 mW and the computed Mo/Si reflectance band near 13.48 nm; right, coherence length against relative linewidth with the assumed 10⁻⁴ marked and the λ/4 limit.](../assets/images/sim/sources-sxrl-lines-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Fixed lines, assumed widths.</strong> (a) The lasing wavelengths are atomic transitions (<code>sxrl(scheme).wavelength_nm</code>), the stems the reported average powers, the band a 40-bilayer Mo/Si mirror's computed reflectance FWHM: Cd 13.2 nm falls inside, Ag 13.9 nm just outside. (b) <code>coherence_length_um</code> = λ²/Δλ, with the presets' assumed 10⁻⁴ linewidth open and the λ/4 two-beam limit exact. <em>Model: Plasma soft-X-ray laser ✅ (🔶 output parameters: powers reproduce reports, linewidth and durations assumed) · EUV/BEUV multilayer mirrors ✅.</em></figcaption>
+</figure>
+
 `SxrlSource` ([`source_models/sxrl.rs`](../../crates/highuvlith-core/src/source_models/sxrl.rs)) implements `LithographySource`; the scheme is selected by `SxrlScheme`:
 
 - `wavelength_nm()` returns the scheme's fixed line — there is no free wavelength field to drift out of sync; the CLI rejects a `wavelength_nm` more than 1 % from the lasing line.
@@ -120,6 +121,8 @@ Other device parameters are order of magnitude: capillary pulses ~1 ns, transien
 - `pulse_energy_j()`, `rep_rate_hz()`, `pulse_duration_s()` are live; `shot_to_shot_rms()` (10 % default, assumed) feeds the stochastic dose-jitter term.
 - Presets `ar_46nm9()`, `ag_13nm9()`, `cd_13nm2()`, `mo_18nm9()`, `preset(scheme)` and `new(scheme, pulse_energy_uj, rep_rate_hz, pulse_duration_ps, coherence)`.
 - Not modelled: the gain, saturation and refraction physics of the amplifier (the output energy is an input), the beam profile, the line shape, polarization.
+
+The stored fields, and what consumes each one:
 
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
@@ -174,7 +177,7 @@ print(ag.wavelength_nm, f"{mo.average_power_w:.3g} W")   # 2 uJ x 100 Hz
     13.9 0.0002 W
     ```
 
-### TOML keys
+## TOML keys
 
 Example: [`examples/sim_sxrl.toml`](../../examples/sim_sxrl.toml).
 

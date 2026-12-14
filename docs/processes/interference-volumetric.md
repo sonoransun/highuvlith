@@ -6,19 +6,7 @@ description: "Multi-beam interference and two-photon voxel writing in highuvlith
 
 **Status:** ✅ Implemented (🔶 absorption, interfaces, two-photon focus) — analytic vector N-beam superposition; scalar absorption, no interface Fresnel coefficients or vector focusing · [matrix](../capability-matrix.md#deep-layer-and-non-projection-processes)
 
-<p class="huv-lead">Interference lithography superposes a few coherent plane waves so their stationary lattice exposes a whole periodic structure in one shot; two-photon writing scans a femtosecond focus whose I² absorption confines a voxel below the diffraction limit. Both give volumetric latent images, so <code>interference.rs</code> evaluates fields on a <code>Grid3D</code> and emits PAC volumes for the z-resolved bake and development tiers.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | N polarized plane waves on a 3-D grid; one- and two-photon PAC; fill fraction; voxel writer |
-| Does not | interface Fresnel transmission, substrate reflection, vector focusing, polymerization dynamics |
-| Default scene | four-beam umbrella, 355 nm in n = 1.67, 40° air-side, 2 µm cube |
-| Grade | ✅ Implemented (🔶 absorption, interfaces, two-photon focus) |
-| Compare with | [Talbot lithography](talbot.md) · [Alternatives to projection](../future/alternative-patterning.md) |
-
-</div>
+<p class="huv-lead">Interference lithography superposes a few coherent plane waves whose stationary lattice exposes a whole periodic structure in one shot. Two-photon writing scans a femtosecond focus whose I² absorption confines a sub-diffraction voxel. <code>interference.rs</code> evaluates both on a <code>Grid3D</code> for the z-resolved bake and development tiers. Use it for lattice geometry and fill fractions, not interface or focusing effects.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "Multi-beam interference and two-photon voxel writing in highuvlith
 ![Three x–z projections of interference-lithography beams: two beams at ±30° refracting into a resist of index 1.6 with the transverse wavevector equal on both sides of the interface, three beams at azimuths 0°, 120° and 240° (hexagonal lattice), and a central beam plus a 60° umbrella (3-D lattice).](../assets/images/diagrams/interference-beam-geometry-light.svg#gh-light-mode-only)
 ![Three x–z projections of interference-lithography beams: two beams at ±30° refracting into a resist of index 1.6 with the transverse wavevector equal on both sides of the interface, three beams at azimuths 0°, 120° and 240° (hexagonal lattice), and a central beam plus a 60° umbrella (3-D lattice).](../assets/images/diagrams/interference-beam-geometry-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Each beam is an infinite plane wave polarized perpendicular to its k-vector; two beams at ±θ write a 1-D grating whose period λ/(2·sin θ_air) survives refraction because the transverse wavevector is conserved across the interface, three beams at azimuths 0°, 120° and 240° write a hexagonal lattice, and a central beam plus a three-beam umbrella writes a 3-D lattice. Air-side half-angles 30°, 30° and 60° into n = 1.6, the engine figure's values. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- interference-lattice -> processes/interference-volumetric.md -->
-<figure markdown="span">
-
-![Three exposure maps from multi-beam interference: parallel lines from two beams, a hexagonal dot lattice from three beams, and a vertical slice through the three-dimensional lattice written by four beams.](../assets/images/sim/interference-lattice-light.png#gh-light-mode-only)
-![Three exposure maps from multi-beam interference: parallel lines from two beams, a hexagonal dot lattice from three beams, and a vertical slice through the three-dimensional lattice written by four beams.](../assets/images/sim/interference-lattice-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Lattices written by interfering plane waves.</strong> Coherent 200 nm beams recorded in a resist of index 1.6 as a Dill latent image (exposed fraction shown): two beams write lines and three a hexagonal lattice (30° air-side half-angle, top slice); four beams in an umbrella (60°) write a 3-D lattice, here cut in x–z. <em>Model: multi-beam interference ✅ (🔶 per-beam scalar absorption; single-exposure Dill kinetics).</em></figcaption>
+<figcaption><strong>Two, three or four beams write a 1-D, 2-D or 3-D lattice.</strong> Each beam is an infinite plane wave polarized perpendicular to its k-vector; two beams at ±θ write a 1-D grating whose period λ/(2·sin θ_air) survives refraction because the transverse wavevector is conserved across the interface, three beams at azimuths 0°, 120° and 240° write a hexagonal lattice, and a central beam plus a three-beam umbrella writes a 3-D lattice. Air-side half-angles 30°, 30° and 60° into n = 1.6, the engine figure's values. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,12 +26,15 @@ description: "Multi-beam interference and two-photon voxel writing in highuvlith
 | Post-exposure bake (anisotropic Gaussian) | ✅ Implemented | constant lateral D (optional on these volumes) | [Volumetric exposure](volumetric-exposure.md#post-exposure-bake) |
 | 3D development (fast marching) | ✅ Implemented | static rate field | [Volumetric exposure](volumetric-exposure.md#development-tier-2-fast-marching) |
 | Two-grating EUV interference lithography | 🔶 Simplified | ideal TE beams from thin-mask ±m orders | [Talbot](talbot.md#two-grating-euv-interference) |
+| Not modelled | — | interface Fresnel transmission, substrate reflection, vector focusing, polymerization dynamics | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `huv.simulate_interference(...)` · CLI `deep --config examples/interference.toml` · TOML `[deep] preset = "four_beam_umbrella"` · GUI volume viewer · physics → [volumetric exposure](volumetric-exposure.md)
 
 </div>
 
 ## How it works
+
+Both processes give volumetric latent images: the field or the scanned voxels are evaluated on a `Grid3D` and returned as photo-active-compound (PAC) volumes for the z-resolved bake and development tiers.
 
 ```mermaid
 flowchart TD
@@ -66,6 +48,15 @@ flowchart TD
     E --> F["Volumetric bake<br/>+ development<br/>depth map / fast marching /<br/>level set"]
     E2 --> F
 ```
+
+<!-- interference-lattice -> processes/interference-volumetric.md -->
+<figure markdown="span">
+
+![Three exposure maps from multi-beam interference: parallel lines from two beams, a hexagonal dot lattice from three beams, and a vertical slice through the three-dimensional lattice written by four beams.](../assets/images/sim/interference-lattice-light.png#gh-light-mode-only)
+![Three exposure maps from multi-beam interference: parallel lines from two beams, a hexagonal dot lattice from three beams, and a vertical slice through the three-dimensional lattice written by four beams.](../assets/images/sim/interference-lattice-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Two beams write lines, three a hexagonal lattice, four a 3-D lattice.</strong> Coherent 200 nm beams recorded in a resist of index 1.6 as a Dill latent image (exposed fraction): lines and the hexagonal lattice at a 30° air-side half-angle (top slice), and the four-beam umbrella (60°) cut in x–z. <em>Model: multi-beam interference ✅ (🔶 per-beam scalar absorption; single-exposure Dill kinetics).</em></figcaption>
+</figure>
 
 ### The field and its period
 
@@ -111,7 +102,7 @@ accumulating $\propto I^2$ into every voxel for each point of the scan path. **T
 ![Three panels: the fill fraction of a four-beam interference lattice rising with dose for one- and two-photon kinetics; the squared intensity of a 200 nm Gaussian focus in the r-z plane with its beam envelope; on-axis intensity and intensity squared against z, the latter narrower.](../assets/images/sim/interference-fill-voxel-light.png#gh-light-mode-only)
 ![Three panels: the fill fraction of a four-beam interference lattice rising with dose for one- and two-photon kinetics; the squared intensity of a 200 nm Gaussian focus in the r-z plane with its beam envelope; on-axis intensity and intensity squared against z, the latter narrower.](../assets/images/sim/interference-fill-voxel-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Dose sets the fill; I² kinetics shrink the voxel.</strong> (a) Iso-surface fill fraction (m &lt; 0.5) of the four-beam umbrella lattice against the dose scale for one-photon and two-photon kinetics, each point a <code>simulate_interference</code> run (355 nm in n = 1.67, 40° air-side); (b) the scalar Gaussian focus I² for w₀ = 200 nm at 800 nm in n = 1.5 with its w(z) envelope; (c) on-axis I and I² in units of the Rayleigh length, the I² voxel shorter by √(√2 − 1). Panels (b) and (c) are closed-form Gaussian-beam formulas, no high-NA vector focusing, and the voxel writer itself is Rust-only. <em>Model: multi-beam interference ✅ (🔶 two-photon kinetics, per-beam scalar absorption).</em></figcaption>
+<figcaption><strong>Dose sets the fill; I² kinetics shrink the voxel.</strong> (a) Fill fraction (m &lt; 0.5) of the four-beam umbrella lattice against the dose scale for one- and two-photon kinetics, each point a <code>simulate_interference</code> run (355 nm in n = 1.67, 40° air-side); (b, c) the scalar Gaussian focus I² for w₀ = 200 nm at 800 nm in n = 1.5 and its on-axis I and I², the I² voxel shorter by √(√2 − 1): closed-form formulas, not the engine, whose voxel writer is Rust-only. <em>Model: multi-beam interference ✅ (🔶 two-photon kinetics, per-beam scalar absorption).</em></figcaption>
 </figure>
 
 ## Process regime
@@ -121,7 +112,7 @@ accumulating $\propto I^2$ into every voxel for each point of the scan path. **T
 | Resists | SU-8, thick negative epoxies (interference); acrylate/IP-series photopolymers (two-photon) | [1, 2] |
 | Thickness | 0.5–100 µm films; mm-scale two-photon volumes | [1, 2] |
 | Wavelengths | 325–532 nm CW/pulsed (interference); 780–800 nm fs (two-photon) | [1, 3] |
-| Period | $\Lambda = \lambda/(2\sin\theta_{air})$, down to ~λ/2 | [4] |
+| Period | Λ = λ/(2 sin θ_air), down to ~λ/2 | [4] |
 | Two-photon voxel | ~100–200 nm lateral, elongated ~3× axially | [3] |
 | Dose control | Fill fraction tuned by dose/threshold — sets photonic-crystal band structure | [1] |
 | Post-process | Develop unexposed regions (negative tone); optional inversion (Si double templating) | [1] |
@@ -146,15 +137,17 @@ The resulting PAC `Grid3D` feeds the volumetric tiers: an optional bake (`apply_
 | `PlaneWave.k_hat` | unit vector | phase term + absorption path length | live |
 | `PlaneWave.amplitude` | — | field sum | live |
 | `PlaneWave.phase_rad` | rad | carrier phase (lattice offset control) | live |
-| `PlaneWave.polarization` | unit vector | per-component projection $\hat\varepsilon_{i,c}$ | live |
-| `InterferenceSetup.wavelength_vacuum_nm` | nm | spatial frequency $2\pi n/\lambda$ | live |
-| `InterferenceSetup.medium_index` | — | spatial frequency $2\pi n/\lambda$ in `intensity` (and Snell at preset construction) | live |
-| `InterferenceSetup.absorption_per_nm` | 1/nm | per-beam decay $a_i(z)$ | live |
-| `GaussianFocus.waist_nm` / `.wavelength_nm` / `.medium_index` | nm / nm / — | $w(z)$, $z_R$, `intensity_at` | live |
+| `PlaneWave.polarization` | unit vector | per-component projection ε̂_i,c | live |
+| `InterferenceSetup.wavelength_vacuum_nm` | nm | spatial frequency 2πn/λ | live |
+| `InterferenceSetup.medium_index` | — | spatial frequency 2πn/λ in `intensity` (and Snell at preset construction) | live |
+| `InterferenceSetup.absorption_per_nm` | 1/nm | per-beam decay a_i(z) | live |
+| `GaussianFocus.waist_nm` / `.wavelength_nm` / `.medium_index` | nm / nm / — | w(z), z_R, `intensity_at` | live |
 | Interface Fresnel coefficients, substrate reflection | — | — | planned |
 | Polymerization threshold/diffusion kinetics | — | — | planned |
 
 ## Usage
+
+**Default scene:** four-beam umbrella, 355 nm in n = 1.67, 40° air-side, 2 µm cube.
 
 ### Python
 
@@ -254,14 +247,14 @@ let pac = voxels_to_pac(&grid, 5.0);
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_two_beam_period_and_index_invariance` | fringe period = $\lambda/(2\sin\theta_{air}) = 200$ nm; identical for $n = 1.0$ and $n = 1.7$ | one pixel; 1e-9 relative |
+| `test_two_beam_period_and_index_invariance` | fringe period = λ/(2 sin θ_air) = 200 nm; identical for n = 1.0 and n = 1.7 | one pixel; 1e-9 relative |
 | `test_two_beam_visibility_unity` | equal-amplitude TE beams give visibility 1 with a near-zero null | 1e-6 |
-| `test_two_beam_absorption_decays_exponentially` | x-averaged intensity ratio = $e^{-\alpha \Delta z / \cos\theta}$ | exact |
+| `test_two_beam_absorption_decays_exponentially` | x-averaged intensity ratio = e^(−αΔz/cos θ) | exact |
 | `test_three_beam_hex_c3_symmetry` | equal pairwise fringe wavevector magnitudes | — |
 | `test_four_beam_umbrella_shape`, `test_intensity_non_negative` | lattice shape; positivity | — |
-| `test_gaussian_focus_waist_and_two_photon_falloff` | $w(z_R) = w_0\sqrt{2}$, on-axis $I(z_R) = 1/2$, two-photon exposure falls 4× at $z_R$ | — |
+| `test_gaussian_focus_waist_and_two_photon_falloff` | w(z_R) = w₀√2, on-axis I(z_R) = 1/2, two-photon exposure falls 4× at z_R | — |
 | `test_write_voxels_peak_at_focus_and_fill_fraction` | exposure peaks at the focus voxel; fill fraction small and positive | — |
-| `test_expose_two_photon_sharper_than_one_photon` | $m$ matches $e^{-CDI}$ / $e^{-CDI^2}$ | — |
+| `test_expose_two_photon_sharper_than_one_photon` | m matches e^(−CDI) / e^(−CDI²) | — |
 | `test_planewave_zero_k_rejected`, `test_planewave_non_orthogonal_polarization_rejected`, `test_planewave_non_unit_polarization_rejected`, `test_planewave_normalizes_non_unit_k`, `test_invalid_preset_parameters` | constructor guards | — |
 | Python `test_interference_two_beam_period`, `test_interference_two_photon_less_consumed`; CLI `test_parse_interference_config` | FFT-measured period 200 nm; two-photon consumes less; config parsing | — |
 

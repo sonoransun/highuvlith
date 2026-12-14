@@ -27,6 +27,8 @@ description: >-
 
 ## Proximity X-ray lithography, 1972–1998
 
+Proximity X-ray printing had the wavelength to beat optics and lost on its 1:1 mask.
+
 The [proximity-printing trade-off](origins.md), a blur of about
 √(λg), has an obvious fix: make λ tiny. In 1972 D. L. Spears and H. I. Smith at MIT Lincoln
 Laboratory reported "high-resolution pattern replication using soft X rays" [2]. Proximity X-ray
@@ -52,7 +54,12 @@ art around 2000 [40]. In 1993 Smith and Schattenburg had doubted that projection
 multilayer mirrors at 13 nm could ever match proximity XRL [3]. That projection approach became
 [EUV](euv.md); [beyond EUV](../future/beyond-euv.md#where-x-rays-still-pattern-liga) returns to X-ray proximity printing.
 
+**Survives as:** nothing in chip making; its X-rays live on in LIGA, next.
+
 ## LIGA: deep X-rays for tall microstructures, 1982–2025
+
+Deep X-ray lithography is the one X-ray path that never stopped, because it makes tall
+microstructures, not chips.
 
 X-ray shadow printing did find a lasting home, at much harder X-rays and much larger scales.
 At the Kernforschungszentrum Karlsruhe, E. W. Becker, W. Ehrfeld and colleagues combined
@@ -74,7 +81,7 @@ against about 3 µm for g-line light over a 20 µm gap.
 ![Left: dose across an absorber edge at 8 keV, where Fresnel diffraction gives the knife-edge 0.25 at the edge and ringing up to 1.37, unlike the smooth legacy Gaussian blur; right: dose across the edge at five depths of the polychromatic beam, the developed edge moving about 300 nm over 500 µm.](../assets/images/sim/liga-fresnel-edge-light.png#gh-light-mode-only)
 ![Left: dose across an absorber edge at 8 keV, where Fresnel diffraction gives the knife-edge 0.25 at the edge and ringing up to 1.37, unlike the smooth legacy Gaussian blur; right: dose across the edge at five depths of the polychromatic beam, the developed edge moving about 300 nm over 500 µm.](../assets/images/sim/liga-fresnel-edge-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Proximity diffraction at a LIGA absorber edge.</strong> (a) Monochromatic 8 keV straight edge, 100 µm gap: the default Fresnel (angular-spectrum) model gives the knife-edge pattern — 0.25 at the geometric edge, a 1.37 maximum and ringing — while the legacy <code>gaussian</code> option smooths the step with σ = ½√(λg); both curves are simulator output. (b) Polychromatic bending-magnet beam, no filter: absorbed dose across the edge at five depths and the developed edge at a 2.5 kJ/cm³ threshold. <em>Model: LIGA proximity diffraction ✅ (🔶 thin-screen absorber; no photo- or secondary-electron transport).</em></figcaption>
+<figcaption><strong>At a LIGA absorber edge the dose rings: Fresnel diffraction, not a Gaussian blur.</strong> (a) A monochromatic 8 keV straight edge at a 100 µm gap: the default Fresnel (angular-spectrum) model gives the knife-edge pattern (0.25 at the geometric edge, a 1.37 maximum, ringing), the legacy <code>gaussian</code> option a step smoothed with σ = ½√(λg). (b) An unfiltered bending-magnet beam: the absorbed dose across the edge at five depths and the developed edge at a 2.5 kJ/cm³ threshold. <em>Model: LIGA proximity diffraction ✅ (🔶 thin-screen absorber; no photo- or secondary-electron transport).</em></figcaption>
 </figure>
 
 **What highuvlith models here: deep-X-ray lithography is modelled directly, from a
@@ -93,6 +100,8 @@ ratio, a damage-ceiling check, the exposure time for an absolute beam, and the d
 | Depth dose and exposure time in thick PMMA | spectral depth dose with NIST μ and μ_en; bending-magnet spectrum; absolute dose rate and exposure time from ring parameters | ✅ Implemented | [LIGA deep X-ray](../processes/liga-deep-xray.md) |
 | Diffraction across the proximity gap | scalar angular-spectrum propagation of the complex Au absorber field per energy bin; thin-screen absorber, no electron transport | ✅ Implemented (🔶 thin-screen absorber) | [LIGA deep X-ray](../processes/liga-deep-xray.md) |
 | Electroforming and moulding | not modelled | — | [processes](../processes/index.md) |
+
+**Survives as:** LIGA beamlines at synchrotrons, for microstructures hundreds of micrometres tall.
 
 ### Try it in highuvlith
 
@@ -166,6 +175,8 @@ for e_c, filters in cases:
 
 ## Electron beams, 1960–2019
 
+Electrons beat light on resolution and lose on speed.
+
 An electron beam has a wavelength of a few picometres, so it is not diffraction-limited in any
 practical sense. It writes serially, one spot or shape at a time, instead of printing a whole
 field at once.
@@ -198,8 +209,12 @@ field at once.
   [23]. Where mask writing and direct write may go next is on
   [alternatives to projection](../future/alternative-patterning.md#electron-beams-indispensable-for-masks-too-slow-for-wafers).
 
+**Survives as:** the writer of advanced photomasks, variable-shaped and multi-beam, and a direct
+writer for R&D and prototyping.
+
 ## Ion beams, 1987–2009
 
+Ion projection lost to EUV; focused ions found smaller, permanent jobs.
 Ions scatter less than electrons in resist and can be focused tightly. **Ion projection
 lithography** was developed in Europe through the 1990s. IMS in Vienna built an IPL prototype that
 resolved below 50 nm by 2001, before the industry settled on EUV, and then turned its
@@ -209,7 +224,13 @@ application, together with ion-induced deposition for rewiring circuits [26]. FI
 circuit edit remain standard. Helium-ion microscopes (introduced in 2006) have since written
 lines below 10 nm in research [27, 28].
 
+**Survives as:** focused-ion-beam mask repair and circuit edit, and the beam-array technology
+inside IMS's multi-beam mask writers.
+
 ## Nanoimprint, 1995–2024
+
+Imprint copies a pattern with a mould instead of an image; it has reached a memory fab, but
+not, as far as anyone has confirmed, volume production.
 
 Nanoimprint lithography replaces optics with a mould. In 1995 Stephen Chou, Peter Krauss and
 Preston Renstrom pressed a patterned mould into a heated polymer and made vias and trenches
@@ -231,7 +252,13 @@ lower power use and possibly lower cost of ownership than projection tools [33].
 2024 Canon delivered one to the Texas Institute for Electronics [34]. Sreenivasan's 2017 review
 describes how imprint steppers were engineered for semiconductor volume production [35].
 
+**Survives as:** Canon's FPA-1200NZ2C, at a NAND fab and a research institute; volume production
+not confirmed.
+
 ## Directed self-assembly, 2001–2023
+
+Self-assembly draws lines finer than the guide that aligns them, but never with few enough
+defects to multiply pitch in production.
 
 Block copolymers, two polymers chemically joined end to end, separate into regular domains with
 periods of a few tens of nanometres. **Directed self-assembly** (DSA) uses a coarse
@@ -254,7 +281,11 @@ heuristic, and it does not solve self-consistent-field theory.**
 | Block-copolymer morphologies and registration | analytic lamellae, cylinders and spheres; lamellar graphoepitaxy registration with a strong-segregation commensurability penalty; mean-field ODT check | 🔶 Simplified | [research modules](../research-modules.md) |
 | Defectivity | a defect index that is an uncalibrated heuristic; not SCFT | 🔶 Simplified | [research modules](../research-modules.md) |
 
+**Survives as:** a research route to smoothing and rectifying EUV patterns.
+
 ## Interference lithography, 1836–2011
+
+Interference needs no mask and no lens, and it prints only periodic patterns.
 
 Two coherent beams crossing at a half-angle θ make fringes with period λ/(2 sin θ), with no mask
 and no lens. Interference lithography is a standard way to write large, precise gratings; at MIT,
@@ -280,6 +311,9 @@ model under coherent normal illumination.**
 | Two-, three- and four-beam interference, two-photon exposure | analytic vector-component plane-wave superposition; per-beam scalar absorption, no substrate reflection | ✅ Implemented (🔶 two-photon) | [interference and volumetric exposure](../processes/interference-volumetric.md) |
 | Talbot carpet, displacement and achromatic Talbot | scalar thin-mask grating orders with exact angular-spectrum propagation; coherent normal illumination | 🔶 Simplified | [Talbot lithography](../processes/talbot.md) |
 | Two-grating EUV interference | fringe period p/(2m) and visibility for ideal TE beams; no zero-order background or mask 3-D | 🔶 Simplified | [Talbot lithography](../processes/talbot.md) |
+
+**Survives as:** large-area gratings, displacement Talbot lithography for periodic arrays, and EUV
+interference test beds.
 
 ### Try it in highuvlith
 
@@ -311,7 +345,7 @@ print(f"fringe period {period:.0f} nm; PAC ranges from {pac.min():.2f} to {pac.m
 ![Left: a two-beam interference pattern recorded as a photoactive-compound map with a 193 nm fringe period. Middle: the Talbot carpet behind a 1 micrometre grating lit at 193 nm. Right: the displacement-Talbot image, which has half the grating period.](../assets/images/sim/site/site-interference-and-talbot-light.png#gh-light-mode-only)
 ![Left: a two-beam interference pattern recorded as a photoactive-compound map with a 193 nm fringe period. Middle: the Talbot carpet behind a 1 micrometre grating lit at 193 nm. Right: the displacement-Talbot image, which has half the grating period.](../assets/images/sim/site/site-interference-and-talbot-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Lensless patterning at 193 nm.</strong> (a) The page's two-beam example (30° half-angle in air, resist n = 1.7): a 193 nm fringe period shown as the Dill photoactive compound (PAC) through depth — at the example's default dose the PAC only falls from 1.00 to 0.92, so the colour scale is stretched; (b) self-imaging behind a 1 µm binary amplitude grating by exact angular-spectrum propagation; (c) averaging over a scanned gap (DTL) gives a stationary image at half the period. <em>Model: multi-beam interference ✅ (per-beam scalar absorption, no substrate reflection) · Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
+<figcaption><strong>Lensless patterning at 193 nm.</strong> (a) The page's two-beam example (30° half-angle in air, resist n = 1.7): the 193 nm fringe period in the Dill photoactive compound (PAC) through depth, which falls only from 1.00 to 0.92 at the default dose, so the scale is stretched; (b) self-imaging behind a 1 µm binary grating by exact angular-spectrum propagation and (c) its scanned-gap (DTL) average at half the period. <em>Model: multi-beam interference ✅ (per-beam scalar absorption, no substrate reflection) · Talbot / DTL 🔶 (scalar thin mask, coherent normal illumination).</em></figcaption>
 </figure>
 
 ## Where each path survived

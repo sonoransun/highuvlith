@@ -19,7 +19,7 @@
 #   5b  docs/figures/check_figures.py --check    (standalone form; skipped when absent)
 #   6   --examples: pytest tests/docs            (verify-examples + caption/toml/rosetta tests; the
 #                                                compiled extension is copied from the mirror if absent)
-#   7   --qa: serve the built site and run scripts/qa_site.mjs --sample in light/dark/print/phone
+#   7   --qa: serve the built site and run scripts/qa_site.mjs --sample in light/dark/print/print-dark/phone
 #                                                (page-form asserts warn unless HUV_QA_STRICT=1)
 #   8   --figures: LOCAL ONLY — refused when CI is set — regenerate every generator on the figure
 #       machine and `git diff --exit-code docs/assets/images` (reproducibility; DESIGN §9.3-7)
@@ -154,7 +154,7 @@ PY
       sleep 0.25
     done
     mkdir -p "$SITE/qa"
-    if "$NODE" scripts/qa_site.mjs --site "http://127.0.0.1:$PORT/highuvlith" --modes light,dark,print,phone --sample --out "$SITE/qa" >"$SITE/qa.log" 2>&1; then echo "   ok ($(tail -1 "$SITE/qa.log"))"; else echo "   FAIL ($(tail -1 "$SITE/qa.log"))"; grep -E "^FAIL|^- \*\*" "$SITE/qa/qa-report.md" 2>/dev/null | head -30; tail -5 "$SITE/qa.log"; gate_fail; fi
+    if "$NODE" scripts/qa_site.mjs --site "http://127.0.0.1:$PORT/highuvlith" --modes light,dark,print,print-dark,phone --sample --out "$SITE/qa" >"$SITE/qa.log" 2>&1; then echo "   ok ($(tail -1 "$SITE/qa.log"))"; else echo "   FAIL ($(tail -1 "$SITE/qa.log"))"; grep -E "^FAIL|^- \*\*" "$SITE/qa/qa-report.md" 2>/dev/null | head -30; tail -5 "$SITE/qa.log"; gate_fail; fi
     echo "   report: $SITE/qa/qa-report.md"
     kill $HTTP_PID 2>/dev/null; trap - EXIT
   fi

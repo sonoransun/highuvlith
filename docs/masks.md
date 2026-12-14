@@ -4,9 +4,9 @@ description: "The mask model: features and complex transmittance, the simulation
 
 # Masks
 
-**Status:** ✅ Implemented (🔶 mask model) — exact thin-mask spectra, commensurate grids and antialiased rasterization are validated against closed forms and quadrature; the Kirchhoff thin mask has no mask-3D and images an alternating PSM as binary · [matrix](capability-matrix.md#masks-metrics-and-process-window)
+**Status:** ✅ Implemented (🔶 mask model) — exact thin-mask spectra, commensurate grids and antialiased rasterization, validated against closed forms and quadrature; the Kirchhoff mask has no mask 3-D and images an alternating PSM as binary · [matrix](capability-matrix.md#masks-metrics-and-process-window)
 
-<p class="huv-lead">This page is the mask stage of the pipeline: how a pattern is described, why the simulation field must hold whole periods of it, how its spectrum is computed exactly, and how it is rasterized. It is for anyone who builds a <code>MaskConfig</code> or writes a <code>[mask]</code> table and wants to know what the engine images. What happens to the image afterwards — CD, NILS, MEEF and the process window — lives on <a href="metrics-and-process-window.md">Metrics &amp; process window</a>; the imaging engine itself on <a href="pipeline.md">Simulation pipeline</a>.</p>
+<p class="huv-lead">This page is the mask stage: how a pattern is described, why the field must hold whole periods, and how its spectrum is computed exactly. Image metrics live on <a href="metrics-and-process-window.md">Metrics &amp; process window</a>. The model is a thin Kirchhoff mask with exact spectra and no mask 3-D: trust trends, not mask-3D-sensitive layers.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -23,7 +23,7 @@ description: "The mask model: features and complex transmittance, the simulation
 ![Top: rasterized transmittance of a 65/180 nm grating, a 90 nm contact array, a serif line, and the same line as an attenuated PSM (amplitude 0.24, phase 180 degrees). Bottom: the grating's spectrum with exactly zero off-harmonic orders, and the serif pattern's 2-D spectrum inside the pupil circles.](assets/images/sim/masks-primitives-spectra-light.png#gh-light-mode-only)
 ![Top: rasterized transmittance of a 65/180 nm grating, a 90 nm contact array, a serif line, and the same line as an attenuated PSM (amplitude 0.24, phase 180 degrees). Bottom: the grating's spectrum with exactly zero off-harmonic orders, and the serif pattern's 2-D spectrum inside the pupil circles.](assets/images/sim/masks-primitives-spectra-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Mask primitives and their exact spectra.</strong> Rasterized transmittance from <code>MaskConfig.rasterize</code> for the canonical 65/180 nm grating on a two-period commensurate field, a 90/180 nm contact-hole array, a line with two overlapping hammerhead serifs (features painted in order) and the same serif line as an attenuated PSM (|t| = √0.06, phase 180°); each panel names the <code>spectrum_method</code> the engine uses. Below, |S| from <code>MaskConfig.spectrum</code>: the grating's off-harmonic orders are exactly zero and its first orders sit outside NA/λ but inside the (1+σ)NA/λ support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, which is why the canonical run images them only through off-axis source points. <em>Model: exact thin-mask spectra ✅ · antialiased rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; alternating-PSM phase regions not modelled).</em></figcaption>
+<figcaption><strong>Mask primitives have exact spectra; the grating's off-harmonic orders are exactly zero.</strong> Top, <code>MaskConfig.rasterize</code> of the 65/180 nm grating, a 90/180 nm contact array, a serifed line and that line as an attenuated PSM (|t| = √0.06, phase 180°), each with its <code>spectrum_method</code>. Below, the grating's first orders lie outside NA/λ, inside the (1+σ)NA/λ support of F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7: only off-axis source points image them. <em>Model: exact thin-mask spectra ✅ · antialiased rasterization ✅ · mask model 🔶 (Kirchhoff thin mask; alternating-PSM phase regions not modelled).</em></figcaption>
 </figure>
 
 | What is modeled | Grade | Dominant approximation | Details |
@@ -99,7 +99,7 @@ flowchart TD
 ![Two columns for 65 nm lines on a 180 nm pitch: on a 256 nm field at 1 nm the FFT cuts the grating at 1.42 periods, the spectrum leaks into every bin and the image has the wrong period and contrast; on the commensurate 0.703 nm pixel only the harmonics remain and the contrast is 0.454.](assets/images/sim/masks-commensurate-light.png#gh-light-mode-only)
 ![Two columns for 65 nm lines on a 180 nm pitch: on a 256 nm field at 1 nm the FFT cuts the grating at 1.42 periods, the spectrum leaks into every bin and the image has the wrong period and contrast; on the commensurate 0.703 nm pixel only the harmonics remain and the contrast is 0.454.](assets/images/sim/masks-commensurate-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Commensurate versus incommensurate.</strong> Left, the canonical grating on the old 256 nm default field (1.42 periods): the FFT's periodic copy inserts a defect at the field edge, the spectrum leaks into every bin and the aerial image has the wrong period and contrast; right, the field <code>commensurate_grid(256, 1.0)</code> picks (0.703 nm pixel, one period) gives the harmonics only and the canonical run's contrast. The engine warns on the left-hand case and the CLI auto-adjusts, so it occurs only when a user opts out. <em>Model: commensurate grids ✅ · exact thin-mask spectra ✅ · Hopkins imaging ✅.</em></figcaption>
+<figcaption><strong>Whole periods give clean harmonics; a truncated field leaks into every bin.</strong> Left, the canonical grating on the old 256 nm default field (1.42 periods): a defect at the field edge, and the image gets the wrong period and contrast; right, <code>commensurate_grid(256, 1.0)</code> picks a 0.703 nm pixel (one period): harmonics only, the canonical contrast. The engine warns on the left-hand case and the CLI auto-adjusts; it occurs only when a user opts out. <em>Model: commensurate grids ✅ · exact thin-mask spectra ✅ · Hopkins imaging ✅.</em></figcaption>
 </figure>
 
 ### Commensurate grids
@@ -152,7 +152,7 @@ calculation. The old answer came from the spurious 256 nm period.
 ![Three mask transmission strips for 65 nm lines on a 180 nm pitch: the intended pattern; the v1 raster with 115 nm absorbers repeating every 256 nm and a thin sliver at the field seam; and the v2 raster that repeats the 180 nm unit cell exactly.](assets/images/sim/masks-ls-geometry-fix-light.png#gh-light-mode-only)
 ![Three mask transmission strips for 65 nm lines on a 180 nm pitch: the intended pattern; the v1 raster with 115 nm absorbers repeating every 256 nm and a thin sliver at the field seam; and the v2 raster that repeats the 180 nm unit cell exactly.](assets/images/sim/masks-ls-geometry-fix-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>What v1 got wrong and v2 fixed.</strong> Top: the intended 65 nm lines on a 180 nm pitch; middle: what v1 rasterized for <code>line_space(65, 180)</code> on the old 256 nm default field, re-drawn from the v1 source and not simulated — the absorber was the 115 nm space width and the FFT's one-period field made it a 256 nm pattern with a 12 nm sliver at the seam; bottom: v2 rasterizes one 180 nm unit cell on a commensurate grid (antialiased; imaging uses the exact analytic spectrum). <em>Model: exact thin-mask spectra ✅ · mask model 🔶 (Kirchhoff thin mask).</em></figcaption>
+<figcaption><strong>v1 repeated the field, not the pitch; v2 repeats the 180 nm unit cell.</strong> Top, the intended 65 nm lines on a 180 nm pitch; middle, v1's <code>line_space(65, 180)</code> on the old 256 nm default field, re-drawn from the v1 source and not simulated: a 115 nm absorber (the space width) and a 12 nm sliver at the seam; bottom, v2's one-cell commensurate raster (antialiased; imaging uses the exact analytic spectrum). <em>Model: exact thin-mask spectra ✅ · mask model 🔶 (Kirchhoff thin mask).</em></figcaption>
 </figure>
 
 The fix is recorded in the capability matrix's audit log ("Incommensurate masks").
@@ -307,7 +307,8 @@ The `[mask]` and `[grid]` keys are listed in [TOML configuration](configuration.
 ## Limits
 
 - Thin-mask model only: no mask-3D effects (absorber height, shadowing, edge
-  diffraction), and no alternating-PSM phase regions.
+  diffraction), and no alternating-PSM phase regions: an alternating PSM is imaged as
+  binary.
 - Geometry outside the field is clipped, not wrapped. Place finite features inside
   the field, or use a periodic primitive on a commensurate grid.
 - The raster fallback (overlapping polygons, oversize masks) is exact only for

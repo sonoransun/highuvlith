@@ -4,7 +4,7 @@
 </picture></p>
 <h1 align="center">highuvlith</h1>
 <p align="center">A lithography simulator that tells you exactly what it computes — 436 nm → 13.5 nm → X-ray.</p>
-<p align="center"><a href="https://github.com/sonoransun/highuvlith/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sonoransun/highuvlith/actions/workflows/ci.yml/badge.svg"></a> <a href="https://sonoransun.github.io/highuvlith/"><img alt="Docs" src="https://img.shields.io/badge/docs-sonoransun.github.io%2Fhighuvlith-blue"></a> <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg"></a> <a href="docs/capability-matrix.md"><img alt="graded ✅🔶🧪🗺️" src="https://img.shields.io/badge/graded-%E2%9C%85%20%F0%9F%94%B6%20%F0%9F%A7%AA%20%F0%9F%97%BA%EF%B8%8F-555"></a></p>
+<p align="center"><a href="https://github.com/sonoransun/highuvlith/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sonoransun/highuvlith/actions/workflows/ci.yml/badge.svg"></a> <a href="https://sonoransun.github.io/highuvlith/"><img alt="Docs" src="https://img.shields.io/badge/docs-sonoransun.github.io%2Fhighuvlith-blue"></a> <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg"></a> <a href="docs/capability-matrix.md"><img alt="capability matrix" src="https://img.shields.io/badge/capability%20matrix-%E2%9C%85%20%F0%9F%94%B6%20%F0%9F%A7%AA%20%F0%9F%97%BA%EF%B8%8F-555"></a></p>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/images/diagrams/spectrum-strip-hero-still-dark.svg">
@@ -19,7 +19,7 @@
 
 ## What it is
 
-highuvlith is a Rust physics engine that images a mask through partially coherent projection optics — refractive, immersion, EUV mirrors, Schwarzschild or zone plate — from the mercury g-line to hard X-rays. It has four front ends: a Python package, a TOML-driven command line, an egui desktop app and six Jupyter notebooks, all running the same engine. The aerial image is carried into resist and development models, process-window analysis, stochastics and mask optimization, with deep-layer modules for LIGA, volumetric exposure, grayscale, interference and Talbot lithography, and a theoretical (🧪) projection of heralded electron–photon ghost lithography, for which no writer exists.
+highuvlith is a Rust physics engine that images a mask through partially coherent projection optics — refractive, immersion, EUV mirrors, Schwarzschild or zone plate — from the mercury g-line to hard X-rays. A Python package, a TOML-driven CLI, a GUI and six Jupyter notebooks all run the same engine, which carries the aerial image into resist and development, process-window analysis, stochastics and mask optimization. Its ✅ Implemented models are validated against closed forms and independent numerical references; nothing is calibrated to wafers: resist parameters are illustrative, the mask is thin, and the engine stops at the developed resist (etch is 🗺️ Planned).
 
 <!-- huv-legend:start -->
 <!-- huv-table: stack -->
@@ -28,64 +28,7 @@ highuvlith is a Rust physics engine that images a mask through partially coheren
 | Computed by code, covered by tests, physics validated against analytical results | Runs end-to-end but with documented approximations or reduced dimensionality; the assumption is stated inline wherever the capability is described | Parameterized and runnable, but models speculative physics; outputs are research projections, not validated engineering | Not in code; roadmap only. Never described in prose as if it runs |
 <!-- huv-legend:end -->
 
-> [!NOTE]
-> **Honesty is the product.** Every capability is graded in the [capability matrix](docs/capability-matrix.md); nothing in this README claims more than it.
-
-## See it
-
-<table>
-<tr>
-<td align="center" valign="top" width="33%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/imaging-illumination-shapes-dark.png">
-  <img alt="Three pupil fills (a filled disk, a ring and two poles on the x axis), the aerial-image cross-sections they give for 65 nm lines on a 130 nm pitch, below the coherent limit lambda/NA of 210 nm, with the dipole giving the deepest modulation, and contrast versus pitch for the three fills." width="280" src="docs/assets/images/sim/imaging-illumination-shapes-light.png">
-</picture>
-
-Off-axis illumination below λ/NA: conventional, annular and dipole fills at k₁ ≈ 0.31 (Hopkins/SOCS ✅). <a href="docs/pipeline.md">→ details</a>
-</td>
-<td align="center" valign="top" width="33%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/talbot-carpet-dark.png">
-  <img alt="A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period." width="280" src="docs/assets/images/sim/talbot-carpet-light.png">
-</picture>
-
-Talbot carpet of a 100 nm grating at 13.5 nm and the half-period DTL image (Talbot/DTL 🔶). <a href="docs/processes/talbot.md">→ details</a>
-</td>
-<td align="center" valign="top" width="33%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/optim-ilt-contacts-dark.png">
-  <img alt="Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls." width="280" src="docs/assets/images/sim/optim-ilt-contacts-light.png">
-</picture>
-
-Inverse lithography of a contact array with the exact adjoint gradient (ILT ✅). <a href="docs/research-modules.md">→ details</a>
-</td>
-</tr>
-</table>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/home-generations-dark.png">
-  <img alt="Five computed aerial images of equal lines and spaces that look alike: KrF 248 nm at NA 0.80 printing a 217 nm pitch, ArF 193 nm at NA 0.93 (145 nm), ArF immersion NA 1.35 (100 nm), EUV 13.5 nm at NA 0.33 (28.6 nm) and High-NA EUV at NA 0.55 (17.2 nm), all at k1 = 0.35 with contrast about 0.9." width="820" src="docs/assets/images/sim/home-generations-light.png">
-</picture>
-
-*Five generations, one pattern: KrF, dry ArF, immersion ArF, EUV and High-NA EUV each printing equal lines and spaces at k₁ = 0.35, computed by the engine — 217 nm to 17.2 nm pitch, a 12.6× span, all at contrast 0.90. Hopkins imaging ✅; thin mask, no resist. The two EUV tiles are imaged through EUV projection optics 🔶 (isotropic pupil, assumed 0.2·NA obscuration at NA 0.55, no mask 3-D).*
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/through-focus-still-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/images/sim/anim/through-focus-still-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/through-focus-anim-dark.gif">
-  <img alt="Animated focus sweep of 90 nm lines at 180 nm pitch, F2 157.63 nm, NA 0.75: the aerial image and its cut under conventional sigma 0.7 lose nearly all contrast by 500 nm of defocus while an x-dipole keeps most of it; a third panel traces contrast against focus for both with a moving marker." width="800" src="docs/assets/images/sim/anim/through-focus-anim-light.gif">
-</picture>
-
-*Through focus: conventional σ 0.7 against an x-dipole, 90 nm lines at 180 nm pitch (through-focus imaging ✅). A still frame is on the [getting-started page](docs/getting-started.md).*
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-dark.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-anim-dark.gif">
-  <img alt="Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip." width="800" src="docs/assets/images/sim/anim/photon-to-pattern-anim-light.gif">
-</picture>
-
-*From photon to pattern: one exposure from pupil fill to developed resist, every stage computed by the engine with the grade chip of its model on each frame. The etch and strip at the end are a labelled schematic, because etch and pattern transfer is 🗺️ Planned. Walkthrough on the [pipeline page](docs/pipeline.md#from-photon-to-pattern).*
+Every capability is graded in the [capability matrix](docs/capability-matrix.md), and nothing in this README claims more than it.
 
 ## Quick start
 
@@ -99,7 +42,7 @@ pip install maturin numpy
 maturin develop --release    # Rust core + Python package
 ```
 
-Every snippet below was run against this repository in CI; the printed numbers are what it produced.
+Every snippet below was run against this repository in CI; the printed numbers are what it produced. The examples start from the canonical run, 65 nm lines on a 180 nm pitch with an F₂ laser at 157.63 nm, because the project began as a 157 nm simulator ([the 157 nm detour](docs/history/157nm-detour.md)); examples 2 and 3 move to 193 nm immersion and 13.5 nm EUV.
 
 ### 1. A first aerial image
 
@@ -330,43 +273,51 @@ X-ray tube, 100 um PMMA: exposure 39.5 h
 
 </details>
 
-### Same run, three front ends
-
-The command line and the desktop app run the same engine on the same case as example 1:
-
-```bash
-cargo build --release -p highuvlith-cli
-target/release/highuvlith simulate --config examples/sim.toml --output aerial.png   # F2, 65/180 nm, NA 0.75
-cargo run --release -p highuvlith-gui -- --preset f2 --cd 65 --pitch 180            # the same run, live
-```
-
-The CLI reports the numbers of example 1 on its 256-pixel grid, and [`examples/sim.toml`](examples/sim.toml) is the TOML behind them:
-
-```text
-Results:
-  Contrast:  0.4545
-  Printed CD (dark feature at I = 0.3000): 41.20 nm
-  NILS:      0.654
-```
-
-[`tests/docs/test_rosetta.py`](tests/docs/test_rosetta.py) asserts that the Python, CLI and reference-page numbers agree.
-
-## Four ways in
+## See it
 
 <table>
 <tr>
-<td align="center">
+<td align="center" valign="top" width="33%">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/gui/gui-strip-dark.png">
-  <img alt="Three captures of the desktop app side by side: the Process window tab with Bossung curves and the exposure–defocus window, the Volume viewer on a Talbot carpet, and the Aerial image tab for EUV 16 nm lines on a 32 nm pitch." width="840" src="docs/assets/images/gui/gui-strip-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/imaging-illumination-shapes-dark.png">
+  <img alt="Three pupil fills (a filled disk, a ring and two poles on the x axis), the aerial-image cross-sections they give for 65 nm lines on a 130 nm pitch, below the coherent limit lambda/NA of 210 nm, with the dipole giving the deepest modulation, and contrast versus pitch for the three fills." width="280" src="docs/assets/images/sim/imaging-illumination-shapes-light.png">
 </picture>
 
-The desktop app: process window, volume viewer and aerial image — real captures, dark theme, nothing mocked. <a href="docs/gui.md">→ GUI page</a>
+Off-axis illumination below λ/NA: conventional, annular and dipole fills at k₁ ≈ 0.31 (Hopkins/SOCS ✅). <a href="docs/pipeline.md">→ details</a>
+</td>
+<td align="center" valign="top" width="33%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/talbot-carpet-dark.png">
+  <img alt="A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period." width="280" src="docs/assets/images/sim/talbot-carpet-light.png">
+</picture>
+
+Talbot carpet of a 100 nm grating at 13.5 nm and the half-period DTL image (Talbot/DTL 🔶). <a href="docs/processes/talbot.md">→ details</a>
+</td>
+<td align="center" valign="top" width="33%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/optim-ilt-contacts-dark.png">
+  <img alt="Inverse lithography for a two-by-two contact array: the target, the continuous mask after 0, 10, 20 and 35 iterations growing serifs and assist-like rings, the printed image of the final binary mask with its contour on the target, and cost histories: the adjoint keeps descending, the proxy stalls." width="280" src="docs/assets/images/sim/optim-ilt-contacts-light.png">
+</picture>
+
+Inverse lithography of a contact array with the exact adjoint gradient (ILT ✅). <a href="docs/research-modules.md">→ details</a>
 </td>
 </tr>
 </table>
 
-The CLI runs every example configuration end to end (its test suite runs each one):
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-dark.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/images/sim/anim/photon-to-pattern-still-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/anim/photon-to-pattern-anim-dark.gif">
+  <img alt="Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip." width="800" src="docs/assets/images/sim/anim/photon-to-pattern-anim-light.gif">
+</picture>
+
+*From photon to pattern: one exposure from pupil fill to developed resist, every stage computed by the engine with the grade chip of its model on each frame. The etch and strip at the end are a labelled schematic, because etch and pattern transfer is 🗺️ Planned. Walkthrough on the [pipeline page](docs/pipeline.md#from-photon-to-pattern).*
+
+## Four ways in
+
+**Python.** The [quick start](#quick-start) above; the [Python API](docs/python-api.md) documents every class and function.
+
+**CLI.** Build it once, then run any example configuration end to end (its test suite runs each one):
 
 ```bash
 cargo build --release -p highuvlith-cli
@@ -384,31 +335,64 @@ $B sources                                                      # every preset, 
 $B materials --wavelength 13.5                                  # CXRO-derived constants
 ```
 
-Unknown or misspelled TOML keys are rejected with a suggestion; the schema is in [docs/configuration.md](docs/configuration.md). Six notebooks run in CI: [quickstart](examples/notebooks/01_quickstart_aerial.ipynb) · [source gallery](examples/notebooks/02_source_gallery.ipynb) · [deep lithography](examples/notebooks/03_deep_litho.ipynb) · [imaging physics](examples/notebooks/04_imaging_physics.ipynb) · [source physics](examples/notebooks/05_source_physics.ipynb) · [process and optimization](examples/notebooks/06_process_and_optimization.ipynb) — see [examples/](examples/README.md).
+Unknown or misspelled TOML keys are rejected with a suggestion; the schema is in [docs/configuration.md](docs/configuration.md). The canonical run, `examples/sim.toml`, prints the numbers of example 1 on the CLI's 256-pixel grid, and [`tests/docs/test_rosetta.py`](tests/docs/test_rosetta.py) asserts that the Python, CLI and reference-page numbers agree:
+
+```text
+Results:
+  Contrast:  0.4545
+  Printed CD (dark feature at I = 0.3000): 41.20 nm
+  NILS:      0.654
+```
+
+**GUI.** `cargo run --release -p highuvlith-gui -- --preset f2 --cd 65 --pitch 180` opens the same run, live.
+
+<table>
+<tr>
+<td align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/gui/gui-strip-dark.png">
+  <img alt="Three captures of the GUI side by side: the Process window tab with Bossung curves and the exposure–defocus window, the Volume viewer on a Talbot carpet, and the Aerial image tab for EUV 16 nm lines on a 32 nm pitch." width="840" src="docs/assets/images/gui/gui-strip-light.png">
+</picture>
+
+The desktop app: process window, volume viewer and aerial image — real captures, dark theme, nothing mocked. <a href="docs/gui.md">→ GUI page</a>
+</td>
+</tr>
+</table>
+
+**Notebooks.** Six notebooks run in CI: [quickstart](examples/notebooks/01_quickstart_aerial.ipynb) · [source gallery](examples/notebooks/02_source_gallery.ipynb) · [deep lithography](examples/notebooks/03_deep_litho.ipynb) · [imaging physics](examples/notebooks/04_imaging_physics.ipynb) · [source physics](examples/notebooks/05_source_physics.ipynb) · [process and optimization](examples/notebooks/06_process_and_optimization.ipynb) — see [examples/](examples/README.md).
 
 ## What it computes
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/reference/matrix-map-dark.png">
-  <img alt="Tile map of the capability matrix: one tile per row in eleven domain columns, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone." width="820" src="docs/assets/images/reference/matrix-map-light.png">
+  <img alt="Tile map of the capability matrix: one tile per row in eleven domain bands, coloured by headline grade (green implemented, amber simplified, purple theoretical, blue planned), split grades two-tone." width="820" src="docs/assets/images/reference/matrix-map-light.png">
 </picture>
 
 *The [capability matrix](docs/capability-matrix.md) as a tile map, one tile per row, drawn from the matrix itself.*
 
-Grades are copied row by row from the [capability matrix](docs/capability-matrix.md), split grades included: the headline badge comes first and the qualified part follows in parentheses with its own badge, so `✅ (🔶 coherence bound)` is an exact, tested capability whose coherence bound rests on a stated approximation.
+Grades are copied row by row from the [capability matrix](docs/capability-matrix.md), split grades included: the headline badge comes first and the qualified part follows in parentheses with its own badge, so `✅ (🔶 coherence bound)` is a tested capability whose coherence bound rests on a stated approximation.
 
-| Area | What it computes | Grades |
-|---|---|---|
-| Imaging | Hopkins imaging, factorized TCC/SOCS ✅ · defocus / through-focus ✅ · vector (polarized) high-NA imaging ✅ · broadband per-wavelength imaging ✅ · narrow-band polychromatic shortcut 🔶 · illumination pupil fills ✅ · flare 🔶 | ✅ Implemented · 🔶 Simplified |
-| Optics | refractive dry ✅ · 193 nm immersion ✅ · Schwarzschild ✅ · Fresnel zone plate ✅ · Zernike aberrations ✅ · EUV projection NA 0.33 / High-NA 0.55 🔶 · opt-in multilayer pupil 🔶 | ✅ Implemented · 🔶 Simplified |
-| Masks and metrics | exact thin-mask spectrum ✅ · commensurate periodic grids ✅ · antialiased rasterization ✅ · CD / ILS / NILS / MEEF ✅ · mask model and types 🔶 · process window / ED analysis 🔶 | ✅ Implemented · 🔶 Simplified |
-| Sources | VUV excimer ✅ (🧪 Ar₂ preset) · DUV/UV heritage ✅ (🔶 representative parameters) · Sn laser-produced plasma ✅ (🔶 CE defaults, étendue; 🧪 Gd/Tb power) · synchrotron ✅ (🔶 coherence bound) · XFEL ✅ (🧪 CW-SC and ERL presets) · high-harmonic generation ✅ (🔶 harmonic intensities) · soft-X-ray laser ✅ (🔶 assumed splits, no gain) · machine-parameter physics layer ✅ · X-ray tube 🔶 (✅ lines, edges, Duane–Hunt, Be window) · discharge plasma 🔶 · LPA-FEL 🔶 · dose-limited throughput 🔶 · inverse Compton 🧪 · betatron 🧪 · SSMB 🧪 · Smith–Purcell 🧪 · entangled-photon 🧪 | ✅ Implemented · 🔶 Simplified · 🧪 Theoretical |
-| Resist | anisotropic Gaussian bake ✅ · 3D development by fast marching ✅ · 3D development by level set ✅ (🔶 first-order front) · 2D Dill exposure 🔶 · 2D Mack development 🔶 · chemically amplified bake 🔶 · volumetric exposure 🔶 · grayscale 🔶 | ✅ Implemented · 🔶 Simplified |
-| Deep layers | LIGA depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber) · multi-beam interference / two-photon ✅ (🔶 two-photon, scalar absorption) · Talbot / DTL / ATL 🔶 · two-grating EUV interference 🔶 · heralded ghost lithography (electron–photon pairs) 🧪 | ✅ Implemented · 🔶 Simplified · 🧪 Theoretical |
-| Optimization and stochastics | ILT mask optimization ✅ · OPC ✅ · photon shot noise ✅ · dose jitter ✅ · SRAF insertion 🔶 · multiple patterning (LELE, SADP, SAQP) 🔶 · DSA 🔶 · LER/LWR Monte Carlo 🔶 | ✅ Implemented · 🔶 Simplified |
-| Materials | CXRO/Henke optical constants ✅ · NIST X-ray attenuation ✅ · EUV/BEUV multilayer mirrors ✅ · thin-film transfer matrix ✅ · materials database 🔶 | ✅ Implemented · 🔶 Simplified |
-| Research | ptychography (ePIE) 🔶 · quantum lithography (N-photon / N00N) 🧪 · MNSL moiré nanosphere emission 🧪 | 🔶 Simplified · 🧪 Theoretical |
-| Roadmap | GPU compute backend 🗺️; etch and pattern transfer 🗺️ (the engine stops at the developed resist); depth-resolved vector imaging in the resist stack, a Jones-pupil lens model, the anamorphic High-NA mask side, a stochastic resist Monte Carlo and resist models inside OPC/ILT are listed in [docs/roadmap.md](docs/roadmap.md); rigorous mask 3D (EMF) is an explicit non-goal | 🗺️ Planned |
+| Area | What it computes |
+|---|---|
+| Imaging | Hopkins imaging, factorized TCC/SOCS ✅ · defocus / through-focus ✅ · vector (polarized) high-NA imaging ✅ · broadband per-wavelength imaging ✅ · narrow-band polychromatic shortcut 🔶 · illumination pupil fills ✅ · flare 🔶 |
+| Optics | refractive dry ✅ · 193 nm immersion ✅ · Schwarzschild ✅ · Fresnel zone plate ✅ · Zernike aberrations ✅ · EUV projection NA 0.33 / High-NA 0.55 🔶 · opt-in multilayer pupil 🔶 |
+| Masks and metrics | exact thin-mask spectrum ✅ · commensurate periodic grids ✅ · antialiased rasterization ✅ · CD / ILS / NILS / MEEF ✅ · mask model and types 🔶 · process window / ED analysis 🔶 |
+| Sources | VUV excimer ✅ (🧪 Ar₂ preset) · DUV/UV heritage ✅ (🔶 representative parameters) · Sn laser-produced plasma ✅ (🔶 CE defaults, étendue; 🧪 Gd/Tb power) · synchrotron ✅ (🔶 coherence bound) · XFEL ✅ (🧪 CW-SC and ERL presets) · high-harmonic generation ✅ (🔶 harmonic intensities) · soft-X-ray laser ✅ (🔶 assumed splits, no gain) · machine-parameter physics layer ✅ · X-ray tube 🔶 (✅ lines, edges, Duane–Hunt, Be window) · discharge plasma 🔶 · LPA-FEL 🔶 · dose-limited throughput 🔶 · inverse Compton 🧪 · betatron 🧪 · SSMB 🧪 · Smith–Purcell 🧪 · entangled-photon 🧪 |
+| Resist | anisotropic Gaussian bake ✅ · 3D development by fast marching ✅ · 3D development by level set ✅ (🔶 first-order front) · 2D Dill exposure 🔶 · 2D Mack development 🔶 · chemically amplified bake 🔶 · volumetric exposure 🔶 · grayscale 🔶 |
+| Deep layers | LIGA depth dose and exposure time ✅ · LIGA proximity diffraction ✅ (🔶 thin-screen absorber) · multi-beam interference / two-photon ✅ (🔶 two-photon, scalar absorption) · Talbot / DTL / ATL 🔶 · two-grating EUV interference 🔶 · heralded ghost lithography (electron–photon pairs) 🧪 |
+| Optimization and stochastics | ILT mask optimization ✅ · OPC ✅ · photon shot noise ✅ · dose jitter ✅ · SRAF insertion 🔶 · multiple patterning (LELE, SADP, SAQP) 🔶 · DSA 🔶 · LER/LWR Monte Carlo 🔶 |
+| Materials | CXRO/Henke optical constants ✅ · NIST X-ray attenuation ✅ · EUV/BEUV multilayer mirrors ✅ · thin-film transfer matrix ✅ · materials database 🔶 |
+| Research | ptychography (ePIE) 🔶 · quantum lithography (N-photon / N00N) 🧪 · MNSL moiré nanosphere emission 🧪 |
+| Roadmap | GPU compute backend 🗺️; etch and pattern transfer 🗺️ (the engine stops at the developed resist); depth-resolved vector imaging in the resist stack, a Jones-pupil lens model, the anamorphic High-NA mask side, a stochastic resist Monte Carlo and resist models inside OPC/ILT are listed in [docs/roadmap.md](docs/roadmap.md); rigorous mask 3D (EMF) is an explicit non-goal |
+
+A 🧪 row is a projection, not engineering: heralded electron–photon ghost lithography, for example, is modelled although no writer for it exists ([page](docs/processes/ghost-lithography.md)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/home-generations-dark.png">
+  <img alt="Five computed aerial images of equal lines and spaces that look alike: KrF 248 nm at NA 0.80 printing a 217 nm pitch, ArF 193 nm at NA 0.93 (145 nm), ArF immersion NA 1.35 (100 nm), EUV 13.5 nm at NA 0.33 (28.6 nm) and High-NA EUV at NA 0.55 (17.2 nm), all at k1 = 0.35 with contrast about 0.9." width="820" src="docs/assets/images/sim/home-generations-light.png">
+</picture>
+
+*Five generations, one pattern: KrF, dry ArF, immersion ArF, EUV and High-NA EUV each printing equal lines and spaces at k₁ = 0.35, computed by the engine — 217 nm to 17.2 nm pitch, a 12.6× span, all at contrast 0.90. Hopkins imaging ✅; thin mask, no resist. The two EUV tiles are imaged through EUV projection optics 🔶 (isotropic pupil, assumed 0.2·NA obscuration at NA 0.55, no mask 3-D).*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/process-pipeline-strip-dark.png">
@@ -445,16 +429,11 @@ Grades are copied row by row from the [capability matrix](docs/capability-matrix
 
 All physics lives in one Rust crate, `highuvlith-core`; the Python package (PyO3, GIL-free compute, zero-copy NumPy results), the CLI and the GUI are thin adapters over it. An image passes through seven stages — source, optics, mask, aerial image, film, resist, metrics — with the deep-layer modules bypassing projection; [docs/architecture.md](docs/architecture.md) has the module map, the data flow and the validation layers.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/sim/imaging-socs-anatomy-dark.png">
-  <img alt="Four panels: the engine's source-point lattices for a conventional and a dipole fill, the exact mask orders of a 65 nm / 180 nm grating inside the pupil, the first four SOCS kernels with their captured-energy staircase, and the aerial cross-section converging as kernels are added." width="820" src="docs/assets/images/sim/imaging-socs-anatomy-light.png">
-</picture>
-
-*Inside the aerial-image stage: the sampled source points, the mask orders inside the pupil, the first SOCS kernels and the image converging as kernels are added (Hopkins imaging ✅).*
-
 ## Documentation
 
 **[sonoransun.github.io/highuvlith](https://sonoransun.github.io/highuvlith/)** tells the story the simulator sits in — how chips have been printed, node by node, and what comes next — beside the simulator reference. The same pages live in [`docs/`](docs/) and read on GitHub.
+
+**Where to start:** a process question → [the table on the home page](docs/index.md#ask-it-a-process-question); a first run → [getting started](docs/getting-started.md); what is real → [the capability matrix](docs/capability-matrix.md).
 
 <table>
 <tr>
@@ -487,16 +466,16 @@ All physics lives in one Rust crate, `highuvlith-core`; the Python package (PyO3
 
 | Section | Pages |
 |---|---|
-| Simulator | [Simulator index](https://sonoransun.github.io/highuvlith/simulator/) · [Getting started](https://sonoransun.github.io/highuvlith/getting-started/) · [Simulation pipeline](https://sonoransun.github.io/highuvlith/pipeline/) · [Optical systems](https://sonoransun.github.io/highuvlith/optics/) · [Vector imaging](https://sonoransun.github.io/highuvlith/vector-imaging/) · [Masks](https://sonoransun.github.io/highuvlith/masks/) · [Metrics and process window](https://sonoransun.github.io/highuvlith/metrics-and-process-window/) · [Materials](https://sonoransun.github.io/highuvlith/materials/) · [Research modules](https://sonoransun.github.io/highuvlith/research-modules/) · [Architecture](https://sonoransun.github.io/highuvlith/architecture/) |
+| Simulator | [Simulator index](https://sonoransun.github.io/highuvlith/simulator/) · [Getting started](https://sonoransun.github.io/highuvlith/getting-started/) · [Simulation pipeline](https://sonoransun.github.io/highuvlith/pipeline/) · [Optical systems](https://sonoransun.github.io/highuvlith/optics/) · [Vector imaging](https://sonoransun.github.io/highuvlith/vector-imaging/) · [Masks](https://sonoransun.github.io/highuvlith/masks/) · [Metrics and process window](https://sonoransun.github.io/highuvlith/metrics-and-process-window/) · [Materials](https://sonoransun.github.io/highuvlith/materials/) · [Optimization & research](https://sonoransun.github.io/highuvlith/research-modules/) · [Architecture](https://sonoransun.github.io/highuvlith/architecture/) |
 | Sources | [Overview](https://sonoransun.github.io/highuvlith/sources/) · [DUV/UV heritage](https://sonoransun.github.io/highuvlith/sources/duv-heritage/) · [VUV excimer](https://sonoransun.github.io/highuvlith/sources/vuv-excimer/) · [Laser-produced plasma](https://sonoransun.github.io/highuvlith/sources/lpp/) · [Discharge-produced plasma](https://sonoransun.github.io/highuvlith/sources/dpp/) · [Synchrotron](https://sonoransun.github.io/highuvlith/sources/synchrotron/) · [XFEL](https://sonoransun.github.io/highuvlith/sources/xfel/) · [LPA-FEL](https://sonoransun.github.io/highuvlith/sources/lpa-fel/) · [SSMB](https://sonoransun.github.io/highuvlith/sources/ssmb/) · [Inverse Compton](https://sonoransun.github.io/highuvlith/sources/inverse-compton/) · [Smith–Purcell](https://sonoransun.github.io/highuvlith/sources/smith-purcell/) · [High-harmonic generation](https://sonoransun.github.io/highuvlith/sources/hhg/) · [Soft X-ray laser](https://sonoransun.github.io/highuvlith/sources/soft-xray-laser/) · [X-ray tube](https://sonoransun.github.io/highuvlith/sources/xray-tube/) · [Betatron](https://sonoransun.github.io/highuvlith/sources/betatron/) · [Entangled photons](https://sonoransun.github.io/highuvlith/sources/entangled-photon/) |
 | Processes | [Overview](https://sonoransun.github.io/highuvlith/processes/) · [Thin film](https://sonoransun.github.io/highuvlith/processes/thin-film/) · [Resist models](https://sonoransun.github.io/highuvlith/processes/resist-models/) · [Volumetric exposure](https://sonoransun.github.io/highuvlith/processes/volumetric-exposure/) · [LIGA deep X-ray](https://sonoransun.github.io/highuvlith/processes/liga-deep-xray/) · [Grayscale](https://sonoransun.github.io/highuvlith/processes/grayscale/) · [Interference and two-photon](https://sonoransun.github.io/highuvlith/processes/interference-volumetric/) · [Talbot lithography](https://sonoransun.github.io/highuvlith/processes/talbot/) · [Heralded ghost lithography](https://sonoransun.github.io/highuvlith/processes/ghost-lithography/) |
-| Reference | [Reference index](https://sonoransun.github.io/highuvlith/reference/) · [Capability matrix](https://sonoransun.github.io/highuvlith/capability-matrix/) · [TOML configuration](https://sonoransun.github.io/highuvlith/configuration/) · [CLI](https://sonoransun.github.io/highuvlith/cli/) · [GUI](https://sonoransun.github.io/highuvlith/gui/) · [Python API](https://sonoransun.github.io/highuvlith/python-api/) |
+| Reference | [Reference index](https://sonoransun.github.io/highuvlith/reference/) · [Capability matrix](https://sonoransun.github.io/highuvlith/capability-matrix/) · [TOML configuration](https://sonoransun.github.io/highuvlith/configuration/) · [CLI](https://sonoransun.github.io/highuvlith/cli/) · [GUI](https://sonoransun.github.io/highuvlith/gui/) · [Python API](https://sonoransun.github.io/highuvlith/python-api/) · [Python API modules](https://sonoransun.github.io/highuvlith/python-api-modules/) |
 | Develop and try | [Extending highuvlith](https://sonoransun.github.io/highuvlith/extending/) · [Roadmap](https://sonoransun.github.io/highuvlith/roadmap/) · [Playground](https://sonoransun.github.io/highuvlith/playground/) (in-browser calculators: teaching toys, not the engine) · [Contributing](CONTRIBUTING.md) |
 
 <details>
-<summary>Validation and performance</summary>
+<summary>Validation and performance (test counts as of 2026-10-01; benchmarks as of 2026-09-30)</summary>
 
-Validation is layered; every tier pins something the one above it cannot:
+Validation is layered; every tier pins something the one above it cannot. The counts below were last refreshed on 2026-10-01; the suites have grown since.
 
 | Layer | Where | What it pins |
 |---|---|---|
@@ -517,7 +496,7 @@ Validation is layered; every tier pins something the one above it cannot:
 | Docs tooling | 42 MkDocs-hook tests, 18 playground-physics tests (Node), 31 math-linter tests |
 <!-- /TEST-COUNTS -->
 
-Performance, measured with `cargo bench -p highuvlith-core` ([`benches/aerial_benchmark.rs`](crates/highuvlith-core/benches/aerial_benchmark.rs); criterion, release build, 20 SOCS kernels) on an Apple M3 Pro (11 cores) shared with other build jobs — treat the numbers as ±20 %. VUV = F₂, σ 0.7, NA 0.75, 2 nm pixels; EUV = 13.5 nm, σ 0.7, Schwarzschild NA 0.33, 1 nm pixels. Measured on 2026-09-30 when the exact engine was merged; later additions (clear-field normalization, vector and multilayer options) were not re-benchmarked.
+Performance, measured with `cargo bench -p highuvlith-core` ([`benches/aerial_benchmark.rs`](crates/highuvlith-core/benches/aerial_benchmark.rs); criterion, release build, 20 SOCS kernels) on an Apple M3 Pro (11 cores) shared with other build jobs — treat the numbers as ±20 %. VUV = F₂, σ 0.7, NA 0.75, 2 nm pixels; EUV = 13.5 nm, σ 0.7, Schwarzschild NA 0.33, 1 nm pixels. Measured on 2026-09-30 when the current imaging engine was merged and not re-benchmarked since; later additions (clear-field normalization, vector and multilayer options) are not in these numbers.
 
 | Operation | Time |
 |---|---|

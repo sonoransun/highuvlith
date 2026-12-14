@@ -102,15 +102,18 @@ THEMES: dict[str, dict[str, Any]] = {
         "baseline": "#383835",
         "border": (1.0, 1.0, 1.0, 0.10),
         "diverging_mid": "#383835",
+        # Lifted in the docs dark-mode pass (December 2026): every slot 4.26-5.91:1 on the
+        # docs' dark page #201e29 (4.52-6.27 on this surface), adjacent slots ΔE >= 8.9 / 9.3
+        # under simulated protanopia / deuteranopia. docs/figures/tokens.py carries the same hexes.
         "categorical": (
-            "#3987e5",
-            "#d95926",
-            "#199e70",
-            "#c98500",
-            "#d55181",
-            "#008300",
-            "#9085e9",
-            "#e66767",
+            "#4690ea",  # 1 blue
+            "#e5642e",  # 2 orange
+            "#1fab78",  # 3 aqua
+            "#c98f00",  # 4 yellow
+            "#df5f8d",  # 5 magenta
+            "#2e952e",  # 6 green
+            "#9a8ff0",  # 7 violet
+            "#ec6f6f",  # 8 red
         ),
     },
 }

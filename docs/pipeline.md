@@ -4,9 +4,9 @@ description: "The seven stages of every highuvlith simulation — source samplin
 
 # Simulation pipeline
 
-**Status:** ✅ Implemented — exact scalar Hopkins imaging (factorized TCC, exact defocus inside the pupil, per-wavelength TCCs) validated against a direct Abbe sum; vector imaging ✅; flare and the resist stages 🔶 as each stage states · [matrix](capability-matrix.md#core-imaging)
+**Status:** ✅ Implemented (🔶 EUV projection pupil, flare, resist) — exact scalar Hopkins imaging of a thin mask and the sampled source, validated against a direct Abbe sum; vector imaging ✅; the stage table below grades each stage · [matrix](capability-matrix.md#core-imaging)
 
-<p class="huv-lead">Every highuvlith simulation runs the same seven stages: a source fills the pupil, an optic defines the transfer function, a mask supplies a complex transmittance, the Hopkins image is formed from a factorized TCC, the film stack modulates intensity in depth, resist chemistry turns dose into a latent image, and metrics quantify the result. This page is for anyone who wants to know what the engine computes at each stage and where it approximates. The optics, mask, film and resist models each have a page of their own; this page owns the imaging stage.</p>
+<p class="huv-lead">Every highuvlith simulation runs seven stages, from source to metrics. This page says what each stage computes and where it approximates; each model has its own page. Up to the aerial image the engine is exact for a thin mask and its sampled source in the scalar model (use vector mode above NA ≈ 0.8); the EUV scanner pupil, flare and resist are simplified (🔶). Use it for image physics, not for calibrated resist profiles.</p>
 
 <figure markdown="span">
 
@@ -35,15 +35,24 @@ graph LR
 
 </details>
 
-<div class="huv-physics huv-physics--single" markdown>
+## From photon to pattern
 
+One exposure, followed end to end: the engine computes every stage from the pupil fill to the developed resist, and the animation stops computing there. The etch and strip that follow are drawn as a labelled schematic, because pattern transfer is not modelled (the capability matrix lists it as 🗺️ Planned).
+
+<!-- photon-to-pattern-anim -> pipeline.md -->
 <figure markdown="span">
 
-![Three pupil diagrams: a sigma 0.7 fill at k1 0.40 with the first orders inside the support circle, a matched dipole at k1 0.30 with its zeroth and first order placed symmetrically, and the k1 = 0.25 limit with pole and order on opposite rims; the toy's image cut and contrast sit under each.](assets/images/diagrams/pupil-orders-still-light.svg#gh-light-mode-only)
-![Three pupil diagrams: a sigma 0.7 fill at k1 0.40 with the first orders inside the support circle, a matched dipole at k1 0.30 with its zeroth and first order placed symmetrically, and the k1 = 0.25 limit with pole and order on opposite rims; the toy's image cut and contrast sit under each.](assets/images/diagrams/pupil-orders-still-dark.svg#gh-dark-mode-only)
+![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-light.svg#gh-light-mode-only)
+![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Three pupils, one rule.</strong> A conventional σ 0.7 fill still images at k₁ = 0.40 (the ±1 orders are inside the (1+σ)·NA/λ support circle); a dipole matched to the pitch images at k₁ = 0.30 with two beams; at k₁ = 0.25 pole and order sit on opposite rims and nothing below it prints in one exposure. The resting frame of the animation on the lithography-arithmetic page. <em>Closed form and geometry; not the engine. No model badge.</em></figcaption>
+<figcaption><strong>From photon to pattern, one exposure in nine stages.</strong> 150 nm lines on a 300 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 150 nm of the default (illustrative) resist on Si at 16 mJ/cm²: the pupil fill, the mask's orders, the aerial image through ±300 nm of focus, standing waves every λ/2n = 47.8 nm, the Dill latent image, a 20/10 nm bake that damps the bands to ×0.43 (closed form ×0.42) and a level-set front that leaves 131 nm lines. Etch and strip are a schematic, an idealised vertical transfer of the developed profile, not computed. <em>Model: Illumination pupil fills ✅ · Exact thin-mask spectrum ✅ · Hopkins imaging ✅ · Defocus / through-focus imaging ✅ · Thin-film transfer matrix ✅ · volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · 3D development (level set) ✅ (🔶 first-order front) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
 </figure>
+
+## How one image is built
+
+The figure takes the canonical run's image apart into the four things the engine computes: source points, mask orders, SOCS kernels and the partial sums that converge on the image. The table under it grades every stage and links its section; it is the map of the rest of this page.
+
+<div class="huv-physics huv-physics--single" markdown>
 
 <figure markdown="span">
 
@@ -68,19 +77,6 @@ graph LR
 **Same thing elsewhere:** Python `SimulationEngine(source, optics, mask, grid=…)` · CLI `highuvlith simulate --config examples/sim.toml` · TOML `[source] [optics] [mask] [grid] [process]` · GUI Aerial tab · physics → [Optical systems](optics.md)
 
 </div>
-
-## From photon to pattern
-
-One exposure, followed end to end: the engine computes every stage from the pupil fill to the developed resist, and the animation stops computing there. The etch and strip that follow are drawn as a labelled schematic, because pattern transfer is not modelled (the capability matrix lists it as 🗺️ Planned).
-
-<!-- photon-to-pattern-anim -> pipeline.md -->
-<figure markdown="span">
-
-![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-light.svg#gh-light-mode-only)
-![Animation in nine stages for 150 nm lines at 300 nm pitch: pupil fill, mask orders, aerial image through focus, standing waves in the resist, latent image, bake, a level-set front clearing the spaces to leave 131 nm lines, then a labelled schematic etch and strip.](assets/images/sim/anim/photon-to-pattern-anim-dark.svg#gh-dark-mode-only)
-
-<figcaption><strong>From photon to pattern, one exposure in nine stages.</strong> 150 nm lines on a 300 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 150 nm of the default (illustrative) resist on Si at 16 mJ/cm²: (a) the source fills the pupil; (b) the mask's orders enter it (|c<sub>1</sub>/c<sub>0</sub>| = 2/π); (c) the aerial image through ±300 nm of focus; (d) the in-film intensity I<sub>aer</sub>(x; z/n)·S(z) bands every λ/2n = 47.8 nm; (e) the Dill latent image; (f) a 20/10 nm Gaussian bake (σ ∝ √t) damps the standing wave to ×0.43 (closed form ×0.42); (g) the level-set front clears the spaces in 30 s, leaving 131 nm lines (the CD <code>simulate_volumetric</code> reports for the same run); (h, i) etch and strip are a schematic — an idealised vertical transfer of the developed profile, not computed. <em>Model: Illumination pupil fills ✅ · Exact thin-mask spectrum ✅ · Hopkins imaging ✅ · Defocus / through-focus imaging ✅ · Thin-film transfer matrix ✅ · volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · 3D development (level set) ✅ (🔶 first-order front) · Etch and pattern transfer 🗺️ (schematic only).</em></figcaption>
-</figure>
 
 ## Stage 1 — Source
 
@@ -120,8 +116,11 @@ Point counts: σ = 0.7 disk ≈ 1180 points, σ = 1 ≈ 2250, annulus 0.5–0.9 
 
 | Variant | Grade | Dominant approximation | Details |
 |---|---|---|---|
-| EUV projection optics | 🔶 Simplified | isotropic wafer-side pupil, obscuration size assumed, no anamorphic magnification, no mask 3-D | [Optical systems](optics.md#euv-scanner-projection-optics) |
+| Refractive optics (dry) | ✅ Implemented | scalar pupil with Zernike aberrations and apodization; NA below 1 | [Refractive](optics.md#refractive-projection-optics) |
 | Immersion optics | ✅ Implemented | scalar pupil with the medium's defocus phase; polarization via vector mode | [Immersion](optics.md#immersion) |
+| EUV projection optics | 🔶 Simplified | isotropic wafer-side pupil, obscuration size assumed, no anamorphic magnification, no mask 3-D | [Optical systems](optics.md#euv-scanner-projection-optics) |
+| Schwarzschild objective | ✅ Implemented | annular scalar pupil; mirror reflectance a constant unless the multilayer pupil is attached | [Schwarzschild](optics.md#schwarzschild-objective) |
+| Fresnel zone plate | ✅ Implemented | first-order pupil, constant efficiency, strongly chromatic | [Zone plate](optics.md#fresnel-zone-plate) |
 
 The optic contributes a complex pupil `P(fx, fy; z, λ)`: magnitude is transmission (apodization, obscuration, mirror reflectivity), phase carries Zernike aberrations plus defocus. The defocus phase is the exact plane-wave (angular-spectrum) form $\Phi_z(\rho) = (2\pi n/\lambda) z (1 - \sqrt{1 - (\mathrm{NA}\rho/n)^2})$ in the image-space medium of index $n$ (1 dry; water $n$ = 1.437 for the 193i immersion preset, which allows NA 1.35) in every optic; the paraxial $\pi z \mathrm{NA}^2 \rho^2/(n\lambda)$ remains available via `paraxial_defocus = true`. EUV scanner projection optics (NA 0.33, and NA 0.55 with a central obscuration) are available alongside the Schwarzschild objective and the zone plate, and reflective optics can optionally carry an angle-dependent multilayer pupil, which under clear-field normalization appears as pupil apodization and phase rather than as a dose change. The engine keeps its own copy of the optics (`OpticalSystem::clone_box`) because it re-evaluates the pupil at every new focus plane and wavelength. The four implementations, the defocus-phase plot and the refractive-below-110-nm honesty rule are on the [optics page](optics.md).
 
@@ -170,9 +169,9 @@ A[\mathbf f, s] &= \sqrt{w_s}\, P(\mathbf f + \mathbf s;\, z, \lambda).
 \end{aligned}
 ```
 
-The engine never forms the TCC entry by entry: it assembles the factor $A$ — one column per source point (in vector mode, `columns_per_source_point` columns per point, filled by `optics::vector::field_columns`) — in parallel, so `TCC = A·Aᴴ` holds exactly. The figure in the Physics Strip above shows every ingredient for the canonical run: the sampled source points, the exact mask orders, the first four kernels and the partial sums converging on the image.
+The engine never forms the TCC entry by entry: it assembles the factor $A$ — one column per source point (in vector mode, `columns_per_source_point` columns per point, filled by `optics::vector::field_columns`) — in parallel, so `TCC = A·Aᴴ` holds exactly. The figure under [How one image is built](#how-one-image-is-built) shows every ingredient for the canonical run: the sampled source points, the exact mask orders, the first four kernels and the partial sums converging on the image.
 
-**Mask-frequency support.** Rows of $A$ are all mask orders with $|\mathbf f| \le (1 + \sigma_{\max}) \mathrm{NA}/\lambda$ — an off-axis source point at σ steers orders up to $(1+\sigma)\mathrm{NA}/\lambda$ into the pupil — minus rows no source point steers inside the pupil. This is what lets partially coherent light image pitches between λ/(NA(1+σ)) and λ/NA: a 160 nm pitch at λ = 100 nm, NA 0.5, σ 0.7 images with contrast ≈ 0.48. Pointwise intensities are exact only when the grid Nyquist frequency covers the support, `pixel ≤ λ / (2·NA·(1+σ_max))`; `kernel_diagnostics(z, λ).support_exceeds_nyquist` flags violations. The three-pupil drawing in the Physics Strip is the geometry of the same rule.
+**Mask-frequency support.** Rows of $A$ are all mask orders with $|\mathbf f| \le (1 + \sigma_{\max}) \mathrm{NA}/\lambda$ — an off-axis source point at σ steers orders up to $(1+\sigma)\mathrm{NA}/\lambda$ into the pupil — minus rows no source point steers inside the pupil. This is what lets partially coherent light image pitches between λ/(NA(1+σ)) and λ/NA: a 160 nm pitch at λ = 100 nm, NA 0.5, σ 0.7 images with contrast ≈ 0.48. Pointwise intensities are exact only when the grid Nyquist frequency covers the support, `pixel ≤ λ / (2·NA·(1+σ_max))`; `kernel_diagnostics(z, λ).support_exceeds_nyquist` flags violations. The three-pupil drawing on the [lithography-arithmetic page](nodes/litho-math.md) is the geometry of the same rule.
 
 <figure markdown="span">
 
@@ -189,7 +188,7 @@ Where the light sits inside the pupil matters as much as how much of it there is
 ![Three pupil fills (a filled disk, a ring and two poles on the x axis), the aerial-image cross-sections they give for 65 nm lines on a 130 nm pitch, below the coherent limit lambda/NA of 210 nm, with the dipole giving the deepest modulation, and contrast versus pitch for the three fills.](assets/images/sim/imaging-illumination-shapes-light.png#gh-light-mode-only)
 ![Three pupil fills (a filled disk, a ring and two poles on the x axis), the aerial-image cross-sections they give for 65 nm lines on a 130 nm pitch, below the coherent limit lambda/NA of 210 nm, with the dipole giving the deepest modulation, and contrast versus pitch for the three fills.](assets/images/sim/imaging-illumination-shapes-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Off-axis illumination below λ/NA.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, 1:1 lines on a 130 nm pitch (k<sub>1</sub> ≈ 0.31; λ/NA = 210 nm): (a–c) pupil fills of the source (circle = NA), all with outer σ ≤ 0.8 so they share the λ/(NA·1.8) ≈ 117 nm cutoff; (d) aerial-image cross-sections at best focus — moving the light to the pupil edge in the direction of the grating (annular, and most of all the x-dipole) puts more of it into two-beam (0, ±1) imaging and raises the contrast. (e) The same fills across pitch: the dipole gives the highest contrast here, but only for gratings of this orientation — the same pattern rotated by 90° does not get its off-axis benefit. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅ · illumination pupil fills ✅; no flare, thin mask, no resist.</em></figcaption>
+<figcaption><strong>Light at the pupil edge restores contrast below λ/NA.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, 1:1 lines on a 130 nm pitch (k<sub>1</sub> ≈ 0.31; λ/NA = 210 nm): (a–c) fills with outer σ ≤ 0.8 share the λ/(NA·1.8) ≈ 117 nm cutoff; (d) annular and, most of all, the x-dipole put more light into two-beam (0, ±1) imaging. (e) Across pitch the dipole wins only for this orientation, not rotated by 90°. <em>Model: Hopkins imaging (factorized TCC/SOCS) ✅ · illumination pupil fills ✅; no flare, thin mask, no resist.</em></figcaption>
 </figure>
 
 ### SOCS eigendecomposition
@@ -216,7 +215,7 @@ With `DefocusModel::Exact` (default) the focus plane enters $A$ through $P(\math
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/socs-focus-still-light.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/socs-focus-anim-light.png#gh-light-mode-only" alt="Animation through focus from -400 to +400 nm: the exact model's SOCS kernels change shape at every plane and the dipole image keeps its contrast, while the legacy kernel-phase model keeps its in-focus kernels and its contrast collapses and revives; a marker tracks contrast versus focus for both." data-huv-still="assets/images/sim/anim/socs-focus-still-light.png"></picture>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/images/sim/anim/socs-focus-still-dark.png"><img class="huv-no-zoom huv-anim" src="assets/images/sim/anim/socs-focus-anim-dark.png#gh-dark-mode-only" alt="Animation through focus from -400 to +400 nm: the exact model's SOCS kernels change shape at every plane and the dipole image keeps its contrast, while the legacy kernel-phase model keeps its in-focus kernels and its contrast collapses and revives; a marker tracks contrast versus focus for both." data-huv-still="assets/images/sim/anim/socs-focus-still-dark.png"></picture>
 
-<figcaption><strong>Focus changes the kernels, not just the image.</strong> 65 nm lines on a 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, x-dipole (σ<sub>c</sub> ≈ 0.58), −400 to +400 nm: the exact model rebuilds the kernel set at every plane and the dipole keeps most of its contrast; the legacy KernelPhase model multiplies the in-focus kernels by one on-axis phase per mask frequency and its contrast collapses and revives (thin grey: conventional σ 0.7). <em>Model: defocus / through-focus imaging ✅ (exact phase in the pupil per source point; 🔶 legacy KernelPhase, kept for comparison).</em></figcaption>
+<figcaption><strong>Focus changes the kernels, not just the image.</strong> 65 nm lines on a 180 nm pitch, F<sub>2</sub> 157.63 nm, NA 0.75, x-dipole (σ<sub>c</sub> ≈ 0.58), −400 to +400 nm: the exact model rebuilds the kernels at every plane and the dipole keeps most of its contrast; the legacy KernelPhase model applies one on-axis phase per mask frequency and its contrast collapses and revives (thin grey: conventional σ 0.7). <em>Model: defocus / through-focus imaging ✅ (exact phase in the pupil per source point; 🔶 legacy KernelPhase, kept for comparison).</em></figcaption>
 </figure>
 
 `DefocusModel::KernelPhase` keeps the fast approximation of the first engine — in-focus kernels times the on-axis paraxial phase $e^{i\pi z \lambda |\mathbf f|^2}$ of each mask frequency. It is exact only for coherent on-axis light; with off-axis illumination it cannot represent two-beam imaging: a symmetric dipole at $\sigma_c = \lambda/(2p \mathrm{NA})$ keeps its contrast through focus almost unchanged (0.89 → 0.88 at 300 nm; exactly for vanishing pole size for p = 150 nm, λ = 100 nm, NA 0.5) while conventional σ = 0.7 drops 0.37 → 0.15, but under `KernelPhase` the dipole contrast collapses to 0.15 already at 100 nm. Use it only for on-axis, near-coherent illumination.
@@ -226,7 +225,7 @@ With `DefocusModel::Exact` (default) the focus plane enters $A$ through $P(\math
 ![Contrast versus focus for 90 nm lines at 180 nm pitch: the exact defocus model decays smoothly, the legacy kernel-phase model shows false contrast revivals; two intensity maps versus focus show the same difference.](assets/images/sim/imaging-defocus-model-light.png#gh-light-mode-only)
 ![Contrast versus focus for 90 nm lines at 180 nm pitch: the exact defocus model decays smoothly, the legacy kernel-phase model shows false contrast revivals; two intensity maps versus focus show the same difference.](assets/images/sim/imaging-defocus-model-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Why the defocus fix matters.</strong> Simulated 90 nm lines on a 180 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, no flare) through ±400 nm of focus: the exact model applies the defocus phase inside the pupil for every source point, while the legacy <code>kernel_phase</code> option multiplies each mask frequency by one on-axis phase and predicts Talbot-like contrast revivals that partially coherent illumination washes out. <em>Model: defocus / through-focus imaging ✅ (exact, the default; 🔶 legacy KernelPhase, kept for comparison only).</em></figcaption>
+<figcaption><strong>Through ±400 nm of focus the exact model's contrast decays smoothly; the legacy model's revivals are false.</strong> Simulated 90 nm lines on a 180 nm pitch (F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, no flare): the exact model applies the defocus phase inside the pupil for every source point; the legacy <code>kernel_phase</code> option multiplies each mask frequency by one on-axis phase and predicts Talbot-like revivals that partially coherent illumination washes out. <em>Model: defocus / through-focus imaging ✅ (exact, the default; 🔶 legacy KernelPhase, kept for comparison only).</em></figcaption>
 </figure>
 
 The same through-focus sweep, run for a conventional fill and a matched dipole on 90 nm lines, is the animation on the [getting-started page](getting-started.md); its resting frame is below.
@@ -236,7 +235,7 @@ The same through-focus sweep, run for a conventional fill and a matched dipole o
 ![Best focus of 90 nm lines at 180 nm pitch, F2 157.63 nm, NA 0.75: the aerial image and its cut under conventional sigma 0.7 (contrast 0.59) and under an x-dipole (0.90), with the contrast-against-focus curves of both beside them.](assets/images/sim/anim/through-focus-rest-light.png#gh-light-mode-only)
 ![Best focus of 90 nm lines at 180 nm pitch, F2 157.63 nm, NA 0.75: the aerial image and its cut under conventional sigma 0.7 (contrast 0.59) and under an x-dipole (0.90), with the contrast-against-focus curves of both beside them.](assets/images/sim/anim/through-focus-rest-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Best focus, the resting frame of the through-focus animation.</strong> 90 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75: conventional σ 0.7 above, an x-dipole at σ_c ≈ 0.58 below; the curves at right show how each loses contrast with defocus (the animation plays on the getting-started page). <em>Model: defocus / through-focus imaging ✅ · scalar, thin mask, no flare, no resist.</em></figcaption>
+<figcaption><strong>At best focus the dipole already images with more contrast than conventional σ 0.7.</strong> 90 nm lines on a 180 nm pitch at 157.63 nm, NA 0.75: conventional σ 0.7 above, an x-dipole at σ<sub>c</sub> ≈ 0.58 below; the curves at right show how each loses contrast with defocus (the animation plays on the getting-started page). <em>Model: defocus / through-focus imaging ✅ · scalar, thin mask, no flare, no resist.</em></figcaption>
 </figure>
 
 ### Spectral imaging
@@ -249,7 +248,7 @@ The same through-focus sweep, run for a conventional fill and a matched dipole o
 ![Contrast versus pitch near the resolution limit for a three-harmonic HHG comb: the exact per-wavelength curve lies between the single-harmonic curves, while the narrow-band approximation is identical to the centre harmonic alone.](assets/images/sim/imaging-hhg-comb-light.png#gh-light-mode-only)
 ![Contrast versus pitch near the resolution limit for a three-harmonic HHG comb: the exact per-wavelength curve lies between the single-harmonic curves, while the narrow-band approximation is identical to the centre harmonic alone.](assets/images/sim/imaging-hhg-comb-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Honest comb imaging: the exact path images every harmonic, the narrow-band path only the centre one.</strong> A neon HHG source (800 nm driver) filtered to 12.8–14.4 nm keeps harmonics 57, 59 and 61, each with its own cutoff pitch λ<sub>q</sub>/(NA(1+σ)) (grey: each harmonic alone); the exact path rebuilds the TCC at every spectral sample, so the comb image is the weighted sum of the three harmonics' images (q 57 carries most of the filtered flux) and its contrast lies between the single-harmonic curves. The narrow-band path keeps the centre-λ kernels and only shifts focus — with reflective optics (no chromatic focus shift) it is identical to the centre harmonic alone; EUV projection optics NA 0.33, unobscured, no flare, near-coherent Gaussian fill (σ ≈ 0.05). <em>Model: broadband imaging (<code>compute_multiwavelength</code>) ✅ · narrow-band polychromatic (<code>compute_polychromatic</code>) 🔶 (valid for Δλ/λ ≪ 1) · high-harmonic generation ✅ (🔶 power: comb and cutoff exact, driver power assumed).</em></figcaption>
+<figcaption><strong>The exact path images every harmonic; the narrow-band path only the centre one.</strong> Neon HHG (800 nm driver) filtered to 12.8–14.4 nm keeps harmonics 57, 59 and 61 (grey: each alone). Through reflective EUV optics (NA 0.33, unobscured, σ ≈ 0.05, no flare) the narrow-band path equals q 59 alone; the exact comb lies between the single-harmonic curves. <em>Model: broadband imaging (<code>compute_multiwavelength</code>) ✅ · narrow-band polychromatic (<code>compute_polychromatic</code>) 🔶 (valid for Δλ/λ ≪ 1) · high-harmonic generation ✅ (🔶 power: comb and cutoff exact, driver power assumed).</em></figcaption>
 </figure>
 
 ### Image normalization (relative intensity)
@@ -272,7 +271,7 @@ Uniform stray light 🔶: the image is blended as $I \leftarrow (1-\phi) I + \ph
 
 ### Kernel access
 
-`AerialImageEngine::kernels(z) → Arc<KernelSet>` (contract C1) returns the dense n×n frequency-domain kernels (`Fft2D::forward` layout, unit norm), eigenvalues (already divided by $I_{\text{clear}}$ in the default normalization), focus plane, wavelength, and captured energy; `compute(mask, z)` before flare equals $\sum_k \lambda_k |\mathrm{IFFT}(K_k \odot M)|^2$ with those kernels in either normalization mode (pinned by `kernels_reproduce_compute` and `absolute_mode_is_relative_times_clear_field`). Python exposes the same set as `SimulationEngine.kernels(focus_nm)` and `kernel_eigenvalues()`; panel (c) of the Physics-Strip figure is drawn from them.
+`AerialImageEngine::kernels(z) → Arc<KernelSet>` (contract C1) returns the dense n×n frequency-domain kernels (`Fft2D::forward` layout, unit norm), eigenvalues (already divided by $I_{\text{clear}}$ in the default normalization), focus plane, wavelength, and captured energy; `compute(mask, z)` before flare equals $\sum_k \lambda_k |\mathrm{IFFT}(K_k \odot M)|^2$ with those kernels in either normalization mode (pinned by `kernels_reproduce_compute` and `absolute_mode_is_relative_times_clear_field`). Python exposes the same set as `SimulationEngine.kernels(focus_nm)` and `kernel_eigenvalues()`; panel (c) of the figure under [How one image is built](#how-one-image-is-built) is drawn from them.
 
 <details markdown="1">
 <summary>Performance — release-build timings of the imaging engine</summary>
@@ -308,7 +307,7 @@ The adaptive sampler costs ≈ 0.3 ms per engine; images from cached kernels are
 ![Five panels along the process pipeline for one exposure: the aerial image of 150 nm lines, the standing-wave exposing intensity through the resist, the banded latent image, the same image smoothed by the bake, and the developed profile at 30 s with fast-marching isochrones and the level-set front.](assets/images/sim/process-pipeline-strip-light.png#gh-light-mode-only)
 ![Five panels along the process pipeline for one exposure: the aerial image of 150 nm lines, the standing-wave exposing intensity through the resist, the banded latent image, the same image smoothed by the bake, and the developed profile at 30 s with fast-marching isochrones and the level-set front.](assets/images/sim/process-pipeline-strip-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>One exposure, five stages.</strong> 150 nm lines on a 300 nm pitch at 157.63 nm, NA 0.75, σ 0.7 in 150 nm of resist on Si, 24 mJ/cm²: (a) the aerial image; (b) the exposing intensity S(z) = (n<sub>r</sub>/n<sub>0</sub>)|E(z)|² with its λ/2n standing wave; (c) the banded latent image; (d) after the 20/10 nm Gaussian bake; (e) development at 30 s with surface inhibition (rate ratio 0.3, 15 nm) — fast-marching isochrones and the level-set front. The default resist is illustrative and low-contrast. <em>Model: Hopkins imaging ✅ · thin-film transfer matrix ✅ · volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first-order front).</em></figcaption>
+<figcaption><strong>One exposure, five stages: standing waves band the latent image, the bake smooths it, development opens the spaces.</strong> 150 nm lines on a 300 nm pitch at 157.63 nm (NA 0.75, σ 0.7) in 150 nm of resist on Si at 24 mJ/cm²: (a) the aerial image, (b) the in-resist intensity S(z) with its λ/2n standing wave, (c) the latent image, (d) after a 20/10 nm Gaussian bake, (e) development at 30 s with surface inhibition (rate ratio 0.3, 15 nm): fast-marching isochrones and the level-set front. The default resist is illustrative and low-contrast. <em>Model: Hopkins imaging ✅ · thin-film transfer matrix ✅ · volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first-order front).</em></figcaption>
 </figure>
 
 ## Stage 6 — Resist

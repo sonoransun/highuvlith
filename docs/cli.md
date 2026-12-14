@@ -16,7 +16,7 @@ description: "The highuvlith command line: seven subcommands over TOML configs, 
 ![Five PNGs the highuvlith command line wrote, pixel for pixel: the aerial image of simulate examples/sim.toml (contrast 0.4545), the LIGA developed-depth map, the volumetric x–z developed profile, the Talbot wafer-plane image (contrast 0.457) and the ILT mask of optimize examples/optimize_ilt.toml.](assets/images/sim/cli-output-gallery-light.png#gh-light-mode-only)
 ![Five PNGs the highuvlith command line wrote, pixel for pixel: the aerial image of simulate examples/sim.toml (contrast 0.4545), the LIGA developed-depth map, the volumetric x–z developed profile, the Talbot wafer-plane image (contrast 0.457) and the ILT mask of optimize examples/optimize_ilt.toml.](assets/images/sim/cli-output-gallery-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>What the CLI writes.</strong> Its own PNGs for five bundled configs, untouched (its own colormap and min–max normalisation); each panel names the command, its config, what the image is and the size the binary wrote. <code>simulate</code> saves the aerial image, <code>deep</code> the mode's characteristic map (LIGA developed depth, volumetric x–z profile, Talbot wafer-plane image) and <code>optimize</code> the optimized mask; the headline number under each panel is the one the command prints. <em>Grades per command as in the At-a-glance table below; the CLI's own files.</em></figcaption>
+<figcaption><strong>The CLI's own PNGs for five bundled configs, untouched.</strong> Each keeps the CLI's colormap and min–max normalisation, and each panel names the command, its config, what the image is and the size the binary wrote: <code>simulate</code> saves the aerial image, <code>deep</code> the mode's characteristic map (LIGA developed depth, volumetric x–z profile, Talbot wafer-plane image) and <code>optimize</code> the optimized mask. The headline number under each panel is the one the command prints. <em>Grades per command as in the At-a-glance table below; the CLI's own files.</em></figcaption>
 </figure>
 
 ## Find by task
@@ -437,7 +437,7 @@ $ highuvlith optimize --config examples/optimize_sadp.toml
   Pitch walk 4.000 nm, CD range 0.000 nm
 ```
 
-See also: Python [Optimization and patterning](python-api.md#optimization-and-patterning) · physics [Research modules](research-modules.md)
+See also: Python [Optimization and patterning](python-api.md#optimization-and-patterning) · physics [Optimization & research](research-modules.md)
 
 ---
 

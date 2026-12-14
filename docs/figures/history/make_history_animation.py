@@ -158,7 +158,7 @@ def draw(theme: str, *, animate: bool = True) -> str:
         s.text(x, PY1 + 20, str(yr), size=SMALL, color="ink2")
     s.line(PX0, PY1, PX1, PY1, "axis", 1.2)
     s.line(PX0, PY0, PX0, PY1, "axis", 1.2)
-    s.text(PX0 - 8, PY0 - 10, "R (nm), log", size=SMALL, anchor="end", color="ink2")
+    s.text(6, PY0 - 11, "R (nm), log", size=SMALL, anchor="start", color="ink2")  # inside the canvas at 14 units
     s.text((PX0 + PX1) / 2, PY1 + 40, "year of introduction or first shipment", size=SMALL, color="ink2")
     # k1 = 0.25 is a floor on k1, not on R; the chart marks the EUV restart instead with a label
     # --- legend (static), under the axis label

@@ -117,6 +117,8 @@ plugins:
       height: auto
       zoomable: true
       draggable: false
+      background: none
+      shadow: false
       auto_themed: true
       auto_caption: false
       caption_position: bottom
@@ -300,7 +302,7 @@ nav:
           - Interference & two-photon: processes/interference-volumetric.md
           - Talbot lithography: processes/talbot.md
           - Heralded ghost lithography: processes/ghost-lithography.md
-      - Research modules: research-modules.md
+      - Optimization & research: research-modules.md
       - Architecture: architecture.md
   - Reference:
       - reference/index.md

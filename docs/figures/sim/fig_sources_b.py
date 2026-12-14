@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from matplotlib import patheffects
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -30,6 +31,12 @@ import style as S
 from common import FigureSpec, fmt_si, native, register
 
 HC_EV_NM = 1239.84193  # h c in eV·nm (CODATA 2018)
+
+#: Two-panel strips are drawn 7.6 in wide (they were 9.6): the page shows them in one 688 px column, where their
+#: 7.5 pt labels now land at >= 9.5 px instead of 7.5 px (DESIGN §5.0 width class).
+STRIP_W = 7.6
+#: Crowded strips are stacked into rows at the column's width instead.
+PAGE_W = 7.2
 
 #: Asset-name prefixes this module may write (Appendix F); checked at registration.
 OWNED_PREFIXES = ("sources-hhg-", "sources-ssmb-", "sources-ics-", "sources-noon-", "sources-sxrl-",
@@ -188,14 +195,12 @@ _register(FigureSpec(
     alt="Two odd-harmonic combs on a photon-energy axis: argon from an 800 nm driver spans harmonics 11 to 33 "
         "(cutoff 53.6 eV) and neon spans 15 to 63 (cutoff 97.3 eV); each comb sits on a flat plateau that rolls off "
         "below the cutoff, with the 25 to 35 nm passband and the selected harmonics 27 and 59 marked.",
-    caption="<strong>The harmonic comb the engine samples.</strong> Full-comb mode of the two HHG presets "
-            "(<code>hhg(full_comb=True).spectrum()</code>, summed per harmonic): odd harmonics of the 800 nm driver "
-            "from the first line above the ionization potential to the single-atom cutoff "
-            "<i>I</i><sub>p</sub> + 3.17 <i>U</i><sub>p</sub>, flat on the plateau and rolling off above 0.9 of the "
-            "cutoff. The band shows the 25–35 nm passband the page uses with the exact per-wavelength imaging path; "
-            "the selected harmonics are the monochromatized presets with their derived powers. "
-            "<em>Model: High-harmonic generation ✅ (🔶 intensities: line positions and the cutoff are exact, the "
-            "relative intensities are an empirical envelope).</em>",
+    caption="<strong>The comb the engine samples: odd harmonics flat on the plateau, rolling off near the "
+            "cutoff.</strong> Full-comb mode of the two HHG presets (<code>hhg(full_comb=True).spectrum()</code>, "
+            "summed per harmonic) for the 800 nm driver, from the ionization potential to <i>I</i><sub>p</sub> + 3.17 "
+            "<i>U</i><sub>p</sub>. The band is the page's 25–35 nm passband; the selected harmonics are the "
+            "monochromatized presets. <em>Model: High-harmonic generation ✅ (🔶 intensities: line positions and the "
+            "cutoff are exact, the relative intensities are an empirical envelope).</em>",
     pages=("sources/hhg.md",),
 ))
 
@@ -321,13 +326,12 @@ _register(FigureSpec(
     alt="Log-scale HHG average power versus photon energy: the engine's record curve steps from 12.9 mW below 26.5 eV "
         "to 0.14 mW at 30 eV and is interpolated down to 1 microwatt at 92 eV, with six cited measurements, the two "
         "presets below the curve and a 50 W-driver projection nine times above it.",
-    caption="<strong>Where the presets sit against what HHG has delivered.</strong> The engine's "
-            "<code>measured_power_record</code> curve is anchored on three cited records and log-interpolated between "
-            "30 and 92 eV, where the curated set holds no measurement; above 92 eV it is blank, so a derived power there "
-            "is unanchored. The Ar and Ne presets (assumed 3 W and 20 W drivers times an order-of-magnitude "
-            "efficiency) fall at 0.54 and 0.86 of the record; the same Ar harmonic from a 50 W driver would be 9× "
-            "above it and is labelled a projection. <em>Model: High-harmonic generation ✅ (🔶 intensities: the "
-            "conversion efficiency is an order-of-magnitude estimate).</em>",
+    caption="<strong>Both presets sit below what HHG has delivered.</strong> The engine's "
+            "<code>measured_power_record</code> rests on three cited records, log-interpolated, without measurements, between 30 and 92 eV "
+            "and blank above 92 eV, where a derived power is unanchored. The Ar and Ne presets (assumed 3 W and 20 W "
+            "drivers × an order-of-magnitude efficiency) reach 0.54 and 0.86 of the record; a 50 W Ar driver would be "
+            "9× above it, labelled a projection. <em>Model: High-harmonic generation ✅ (🔶 intensities: the conversion "
+            "efficiency is an order-of-magnitude estimate).</em>",
     pages=("sources/hhg.md",),
 ))
 
@@ -413,11 +417,10 @@ _register(FigureSpec(
         "full bunching, crossing 250 W at b 0.073 and 1 kW at b 0.146 (4.2 nm rms microbunches), above a 1.67 W "
         "spontaneous floor, with the whole range marked undemonstrated.",
     caption="<strong>Every watt of the SSMB projection is a bunching factor nobody has sustained.</strong> "
-            "<code>ssmb(bunching_factor=b).average_power_w</code> for the 400 MeV, 1 A design point with its "
-            "100-period K = 1.6 radiator: the power is P(b = 1)·b² exactly, so the 1 kW projection is the statement "
-            "b ≈ 0.146 — 4.2 nm rms microbunches at harmonic 78, every turn — and 250 W needs b ≈ 0.073. The top axis "
-            "is the Gaussian microbunch length that gives each b; the hatched range has no demonstration at any EUV "
-            "harmonic (one-turn microbunching has been shown at 1064 nm). <em>Model: SSMB storage ring 🧪.</em>",
+            "<code>ssmb(bunching_factor=b).average_power_w</code> for the 400 MeV, 1 A design point (100-period K = "
+            "1.6 radiator) is P(b = 1)·b², so 1 kW means b ≈ 0.146 every turn (4.2 nm rms microbunches at harmonic "
+            "78) and 250 W b ≈ 0.073. The hatched range has no EUV demonstration; one-turn microbunching was shown at "
+            "1064 nm. <em>Model: SSMB storage ring 🧪.</em>",
     pages=("sources/ssmb.md",),
 ))
 
@@ -468,7 +471,7 @@ def ics_compute(fast: bool):
 
 
 def ics_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.2), gridspec_kw={"wspace": 0.38})
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(PAGE_W, 7.6), gridspec_kw={"hspace": 0.42})
     for a in (ax, bx):
         S.style_axes(a, th, grid="both")
         a.set_xscale("log")
@@ -496,8 +499,8 @@ def ics_draw(d, th: S.Theme):
     bx.set_title("(b) Off-axis photons are redder")
     bx.legend([Line2D([], [], color=th.s(2)), Line2D([], [], color=th.ink2, linestyle=(0, (4, 3)))],
               ["angular red-shift (exact kinematics)", f"engine bandwidth: quadrature with 2ΔE/E = {d['e_spread']:.1%}"],
-              loc="lower right", fontsize=S.SMALL_PT - 0.5)
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.9, bottom=0.14)
+              loc="upper left", fontsize=S.SMALL_PT - 0.5)  # the empty corner: the red-shift rises to the right
+    fig.subplots_adjust(left=0.11, right=0.97, top=0.95, bottom=0.08)
     return fig
 
 
@@ -509,12 +512,12 @@ _register(FigureSpec(
     alt="Two log-log panels for the 13.5 nm inverse-Compton design point at gamma 4.378: the collected photon "
         "fraction rises from 0.003 percent at 1 mrad to 2.8 percent at the 32.4 mrad band edge and half at 1 over "
         "gamma; the off-axis red-shift crosses the 2 percent Mo/Si band at the same 32.4 mrad.",
-    caption="<strong>Why only 2.8 % of the scattered photons are usable.</strong> (a) The exact collection fraction "
-            "of the Thomson dipole pattern boosted to the lab (<code>ics(collection_half_angle_mrad=θ)</code>) for the "
-            "1.73 MeV electrons that reach 13.5 nm from a 1030 nm laser: half the photons lie inside 1/γ ≈ 228 mrad. "
-            "(b) But a photon at angle θ is red-shifted by γ²θ², so staying inside the 2 % multilayer band caps the "
-            "half-angle at 32.4 mrad and the fraction at 2.8 % — the number behind the design point's 71 µW. "
-            "<em>Model: Inverse Compton scattering 🧪 (✅ exact kinematics; 🔶 quadrature bandwidth).</em>",
+    caption="<strong>Only 2.8 % of the scattered photons are usable.</strong> (a) The exact collection fraction of "
+            "the boosted Thomson dipole pattern (<code>ics(collection_half_angle_mrad=θ)</code>) for 1.73 MeV "
+            "electrons on a 1030 nm laser: half the photons lie inside 1/γ ≈ 228 mrad. (b) Off-axis photons are "
+            "red-shifted by γ²θ², so the 2 % multilayer band caps the half-angle at 32.4 mrad and the fraction at 2.8 "
+            "%, behind the design point's 71 µW. <em>Model: Inverse Compton scattering 🧪 (✅ exact kinematics; 🔶 "
+            "quadrature bandwidth).</em>",
     pages=("sources/inverse-compton.md",),
 ))
 
@@ -557,7 +560,7 @@ def noon_ladder_compute(fast: bool):
 
 
 def noon_ladder_draw(d, th: S.Theme):
-    fig, ax = plt.subplots(figsize=(S.FULL_WIDTH, 4.7))
+    fig, ax = plt.subplots(figsize=(PAGE_W, 5.0))
     S.style_axes(ax, th, grid="x")
     ax.set_xscale("log")
     ys = np.arange(len(NOON_SCENARIOS))[::-1] * 1.0
@@ -576,9 +579,10 @@ def noon_ladder_draw(d, th: S.Theme):
                                                                        shrinkA=0, shrinkB=0), zorder=4)
             yrs = t / YEAR_S
             txt = f"{'≥ ' if is_bound else ''}{t:.0e} s ≈ {yrs:.3g} yr".replace("e+", "e")
-            ax.text(t * (5.0 if is_bound else 1.6), y, txt, color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="center")
+            ax.text(t * (5.0 if is_bound else 1.6), y, txt, color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="center",
+                    path_effects=[patheffects.withStroke(linewidth=3 * 72 / S.LOGICAL_DPI, foreground=th.surface)], zorder=5)
     ax.set_yticks(ys)
-    ax.set_yticklabels([lab for _, lab, _ in NOON_SCENARIOS], fontsize=S.SMALL_PT)
+    ax.set_yticklabels([lab.replace(", σ", ",\nσ", 1) for _, lab, _ in NOON_SCENARIOS], fontsize=S.SMALL_PT)
     ax.tick_params(axis="y", length=0)
     ax.axvline(d["t_classical"], color=th.ink2, linewidth=S.HAIR_PT * 1.4, linestyle=(0, (4, 3)), zorder=2)
     ax.text(d["t_classical"] * 1.4, ys[0] + 0.62, f"classical 30 mJ/cm² at HVM wafer power: {d['t_classical'] * 1e3:.0f} ms per cm²",
@@ -595,8 +599,8 @@ def noon_ladder_draw(d, th: S.Theme):
                Patch(**S.provenance_style("projection", th.ink2, th))]
     fig.legend(handles, ["10⁶ pairs/s (SPDC class, the default)", "10⁹ pairs/s (hypothetical)",
                          "hollow: disputed early claims; arrow: a lower bound on the time"], loc="lower center",
-               fontsize=S.SMALL_PT - 0.5, ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.0), columnspacing=1.4)
-    fig.subplots_adjust(left=0.36, right=0.98, top=0.95, bottom=0.24)
+               fontsize=S.SMALL_PT - 0.5, ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0), columnspacing=1.4)
+    fig.subplots_adjust(left=0.29, right=0.9, top=0.95, bottom=0.24)
     return fig
 
 
@@ -606,12 +610,12 @@ _register(FigureSpec(
     compute=noon_ladder_compute,
     draw=noon_ladder_draw,
     alt="Log-time bars for clearing 1 cm² with entangled pairs under four cross-section scenarios at 10⁶ and 10⁹ pairs/s: 320 years for the largest disputed claim, at least 10¹⁶ s for the independent bound and beyond the age of the Universe for the tightest, against 45 ms classically.",
-    caption="<strong>Exposure time from the pair rate: years at best, longer than the Universe at the bounds.</strong> "
-            "<code>entangled_noon(pair_rate_hz=…).derived_quantities()</code> turns the pair rate into the time to "
-            "clear 1 cm² with an assumed 10 % of molecules reacting; the two bound scenarios use independent "
-            "<i>upper</i> bounds on the entangled two-photon cross-section, so their bars are lower bounds on the time "
-            "(arrows), while the hollow bars rest on disputed early claims. The dashed line is the classical reference: "
-            "a 30 mJ/cm² dose at the derived 0.67 W wafer power. <em>Model: Entangled-photon (NOON) source 🧪.</em>",
+    caption="<strong>Exposure time from the pair rate: years at best, longer than the Universe at the "
+            "bounds.</strong> <code>entangled_noon(pair_rate_hz=…).derived_quantities()</code> gives the time to "
+            "clear 1 cm² with an assumed 10 % of molecules reacting; bound scenarios use independent <i>upper</i> "
+            "bounds on the cross-section, so their bars are lower bounds on time, and hollow bars rest on disputed "
+            "claims. Dashed: 30 mJ/cm² at the derived 0.67 W wafer power. <em>Model: Entangled-photon (NOON) source "
+            "🧪.</em>",
     pages=("sources/entangled-photon.md", "future/quantum-and-exotic.md"),
 ))
 
@@ -655,7 +659,7 @@ def noon_split_compute(fast: bool):
 
 
 def noon_split_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH, 4.3))
+    fig = plt.figure(figsize=(STRIP_W, 4.7))
     gs = fig.add_gridspec(2, 3, height_ratios=[0.55, 1.0], hspace=0.12, wspace=0.3)
     cmap = S.field_cmap()
     x = d["x"]
@@ -681,13 +685,13 @@ def noon_split_draw(d, th: S.Theme):
                 va="top")
         if k == 0:
             bx.set_ylabel("exposure (clear field = 1)")
-            bx.text(0.03, 0.82, f"cutoff pitch λ/(NA(1+σ)) = {d['cutoff_pitch']:.0f} nm > {NOON_PITCH_NM:.0f} nm:\nno ±1 orders reach the wafer",
+            bx.text(0.03, 0.82, f"cutoff pitch λ/(NA(1+σ))\n= {d['cutoff_pitch']:.0f} nm > {NOON_PITCH_NM:.0f} nm:\nno ±1 orders reach\nthe wafer",
                     transform=bx.transAxes, color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="top")
         elif k == 1:
-            bx.text(0.03, 0.82, "sharper where there is structure,\nbut nothing to sharpen here", transform=bx.transAxes,
+            bx.text(0.03, 0.82, "sharper where there is\nstructure, but nothing\nto sharpen here", transform=bx.transAxes,
                     color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="top")
         else:
-            bx.text(0.03, 0.82, "presumes an undemonstrated N00N state\nand a two-photon resist",
+            bx.text(0.03, 0.82, "presumes an undemonstrated\nN00N state and a\ntwo-photon resist",
                     transform=bx.transAxes, color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="top")
     fig.subplots_adjust(left=0.07, right=0.98, top=0.9, bottom=0.14)
     return fig
@@ -757,7 +761,7 @@ def sxrl_compute(fast: bool):
 
 
 def sxrl_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.3), gridspec_kw={"wspace": 0.36, "width_ratios": [1.25, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(STRIP_W, 4.7), gridspec_kw={"wspace": 0.36, "width_ratios": [1.25, 1]})
     S.style_axes(ax, th, grid="y")
     ax.set_yscale("log")
     ax.axvspan(*d["band"], color=th.band, zorder=0, lw=0)
@@ -812,12 +816,11 @@ _register(FigureSpec(
     draw=sxrl_draw,
     alt="Left, the four soft-X-ray laser presets as stems at 46.9, 18.9, 13.9 and 13.2 nm with reported powers from 1 µW to 0.16 mW and the computed Mo/Si reflectance band near 13.48 nm; right, coherence length against relative linewidth with the assumed 10⁻⁴ marked and the λ/4 limit.",
     caption="<strong>Fixed lines, assumed widths.</strong> (a) The lasing wavelengths are atomic transitions "
-            "(<code>sxrl(scheme).wavelength_nm</code>) and the stem heights the reported average powers the presets "
-            "reproduce; the band is the reflectance FWHM of a 40-bilayer Mo/Si mirror computed by the materials module "
-            "— Cd 13.2 nm falls inside it, Ag 13.9 nm just outside. (b) <code>coherence_length_um</code> is λ²/Δλ "
-            "at any relative linewidth; the presets assume 10⁻⁴ (open markers), an order-of-magnitude input, while "
-            "the λ/4 two-beam limit is exact. <em>Model: Plasma soft-X-ray laser ✅ (🔶 output parameters: powers "
-            "reproduce reports, linewidth and durations assumed) · EUV/BEUV multilayer mirrors ✅.</em>",
+            "(<code>sxrl(scheme).wavelength_nm</code>), the stems the reported average powers, the band a 40-bilayer "
+            "Mo/Si mirror's computed reflectance FWHM: Cd 13.2 nm falls inside, Ag 13.9 nm just outside. (b) "
+            "<code>coherence_length_um</code> = λ²/Δλ, with the presets' assumed 10⁻⁴ linewidth open and the λ/4 "
+            "two-beam limit exact. <em>Model: Plasma soft-X-ray laser ✅ (🔶 output parameters: powers reproduce "
+            "reports, linewidth and durations assumed) · EUV/BEUV multilayer mirrors ✅.</em>",
     pages=("sources/soft-xray-laser.md",),
     extra={"model_rows": {"Plasma soft-X-ray laser": "Plasma soft-X-ray laser (Ne-like Ar 46.9, Ni-like Ag 13.9 / Cd 13.2 / Mo 18.9 nm)"}},
 ))
@@ -868,9 +871,8 @@ def sp_compute(fast: bool):
 
 
 def sp_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.2), gridspec_kw={"wspace": 0.34})
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(PAGE_W, 7.6), gridspec_kw={"hspace": 0.42})
     S.style_axes(ax, th, grid="both")
-    items = []
     for k, c in enumerate(d["curves"]):
         colour = th.s(1 + k)
         ax.plot(d["theta"], c["lam"], color=colour, linewidth=S.LINE_PT, zorder=3)
@@ -884,29 +886,30 @@ def sp_draw(d, th: S.Theme):
                 arrowprops=dict(arrowstyle="-", color=th.axis, lw=S.HAIR_PT, shrinkA=0, shrinkB=3))
     ax.set_xlim(0, 180)
     ax.set_xticks([0, 45, 90, 135, 180])
-    ax.set_ylim(0, 20.5)
+    ax.set_ylim(0, 24)  # headroom: the rotated "90° design point" label clears the 30 keV curve
     ax.set_xlabel("observation angle θ from the beam (°)")
     ax.set_ylabel("emitted wavelength (nm)")
     ax.set_title(f"(a) λ = (a/m)(1/β − cos θ), period a = {d['period']:.3f} nm, m = 1")
     S.style_axes(bx, th, grid="both")
     bx.set_yscale("log")
-    items = []
     for k, r in enumerate(d["reach"]):
         colour = th.s(1 + k)
         bx.plot(d["h"], r["fac"], color=colour, linewidth=S.LINE_PT, zorder=3)
-        items.append((d["h"][-1], r["fac"][-1], f"{r['label']}: h_int = {r['h_int']:.3f} nm".replace("h_int", "$h_\\mathrm{int}$")))
-    S.end_labels(bx, items, th, dx_px=6, fontsize=S.SMALL_PT - 0.5)
+        # inside the axes, right-aligned under each line end (the y range runs past the vdW end to hold its label)
+        bx.annotate(f"{r['label']}: h_int = {r['h_int']:.3f} nm".replace("h_int", "$h_\\mathrm{int}$"),
+                    (d["h"][-1], r["fac"][-1]), xytext=(-4, -7), textcoords="offset points",
+                    ha="right", va="top", color=th.ink2, fontsize=S.SMALL_PT - 0.5)
     S.dot(bx, [5.0], [d["reach"][0]["at5"]], th.s(1), th, size_px=8.0, zorder=5)
-    bx.annotate(f"h = 5 nm above the grating:\n×{d['reach'][0]['at5']:.1e}", (5.0, d["reach"][0]["at5"]), xytext=(-12, -30),
+    bx.annotate(f"h = 5 nm above the grating:\n×{d['reach'][0]['at5']:.1e}", (5.0, d["reach"][0]["at5"]), xytext=(-12, -42),
                 textcoords="offset points", ha="right", va="top", color=th.ink2, fontsize=S.SMALL_PT,
                 arrowprops=dict(arrowstyle="-", color=th.axis, lw=S.HAIR_PT, shrinkA=0, shrinkB=3))
     bx.set_xlim(0, 5)
-    bx.set_ylim(1e-80, 3)
+    bx.set_ylim(1e-90, 3)  # room under the vdW line's end for its label
     bx.set_yticks([1, 1e-20, 1e-40, 1e-60, 1e-80])
     bx.set_xlabel("impact height h above the structure (nm)")
     bx.set_ylabel("evanescent coupling exp(−h / h_int)".replace("h_int", "$h_\\mathrm{int}$"))
     bx.set_title("(b) The electron's field reaches a fraction of a nanometre")
-    fig.subplots_adjust(left=0.08, right=0.8, top=0.9, bottom=0.14)
+    fig.subplots_adjust(left=0.1, right=0.97, top=0.94, bottom=0.08)
     return fig
 
 
@@ -916,13 +919,12 @@ _register(FigureSpec(
     compute=sp_compute,
     draw=sp_draw,
     alt="Left, Smith–Purcell wavelength against observation angle for a 4.43 nm period at 30 and 100 keV, 13.5 nm at the 90° design point; right, the evanescent coupling exp(−h/h_int) falling to about 10⁻⁶ at 5 nm for the preset's 0.37 nm reach and far faster for a 0.028 nm reach.",
-    caption="<strong>The kinematics are exact; the reach is the problem.</strong> (a) <code>smith_purcell(…)."
-            "wavelength_nm</code> over the observation angle for the preset's derived 4.433 nm period: 13.5 nm at 90° "
-            "from 30 keV electrons, tunable from 9.1 to 17.9 nm, and 8.1 nm at 90° from 100 keV. (b) The emitted "
-            "intensity falls as exp(−h/h<sub>int</sub>) with the electron's distance from the structure, "
-            "h<sub>int</sub> = βγλ/4π = 0.37 nm here (0.028 nm for the 1.02 nm van-der-Waals case), so a beam 5 nm "
-            "above the grating loses a factor 10⁶. <em>Model: Smith–Purcell free-electron grating 🧪 (✅ kinematics; "
-            "the sub-nW power estimate with its assumed coupling is not drawn).</em>",
+    caption="<strong>The kinematics are exact; the reach is the problem.</strong> (a) "
+            "<code>smith_purcell(…).wavelength_nm</code> for the derived 4.433 nm period: 13.5 nm at 90° from 30 keV "
+            "electrons, tunable 9.1–17.9 nm, 8.1 nm from 100 keV. (b) Emission falls as exp(−h/h<sub>int</sub>) with "
+            "h<sub>int</sub> = βγλ/4π = 0.37 nm (0.028 nm for the 1.02 nm van-der-Waals case), so a beam 5 nm above "
+            "the grating loses a factor 10⁶. <em>Model: Smith–Purcell free-electron grating 🧪 (✅ kinematics; the "
+            "sub-nW power estimate with its assumed coupling is not drawn).</em>",
     pages=("sources/smith-purcell.md",),
 ))
 
@@ -996,7 +998,7 @@ def tube_compute(fast: bool):
 
 
 def tube_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.3), gridspec_kw={"wspace": 0.34, "width_ratios": [1.7, 1]})
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(PAGE_W, 7.8), gridspec_kw={"hspace": 0.38, "height_ratios": [1.5, 1]})
     S.style_axes(ax, th, grid="y")
     ax.set_yscale("log")
     handles, labels = [], []
@@ -1006,14 +1008,19 @@ def tube_draw(d, th: S.Theme):
         handles.append(Line2D([], [], color=colour))
         labels.append(f"{t['anode']} anode, {t['kvp']:.0f} kV: {t['series']}, mean {t['mean_kev']:.1f} keV, {fmt_si(t['power'], 'W')} into 4π")
         ax.plot([t["e0"], t["e0"]], [1e5, 2.2e5], color=colour, linewidth=S.LINE_PT, zorder=4)
-        ax.text(t["e0"], 2.5e5, f"{t['kvp']:.0f} kV", color=colour, fontsize=S.SMALL_PT - 1, ha="center", va="bottom")
+        if all(u["kvp"] != t["kvp"] for u in d["tubes"][:k]):  # Mo and Rh share 50 kV: one label, in ink
+            ax.text(t["e0"], 2.5e5, f"{t['kvp']:.0f} kV", color=colour if sum(u["kvp"] == t["kvp"] for u in d["tubes"]) == 1
+                    else th.ink2, fontsize=S.SMALL_PT - 1, ha="center", va="bottom")
         if t["line_groups"]:
             g = max(t["line_groups"], key=lambda g: t["flux"][g].max())
             i = g[int(np.argmax(t["flux"][g]))]
-            ax.annotate(f"{t['anode']} {t['series'][0]}", (t["e"][i], t["flux"][i]), xytext=(0, 9), textcoords="offset points",
-                        ha="center", color=colour, fontsize=S.SMALL_PT - 0.5)
+            # Cu K (8 keV) sits beside W L and Rh K beside Mo K: those two labels go to the side of their line
+            dx, dy, ha = {"Cu": (-5, -6, "right"), "Rh": (6, -6, "left")}.get(t["anode"], (0, 9, "center"))
+            ax.annotate(f"{t['anode']} {t['series'][0]}", (t["e"][i], t["flux"][i]), xytext=(dx, dy),
+                        textcoords="offset points", ha=ha, va="center" if ha != "center" else "bottom", color=colour,
+                        fontsize=S.SMALL_PT - 0.5)
     ax.text(1.2, 1.6e5, "Be window\nroll-off", color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="bottom")
-    ax.text(45, 1.3e5, "Duane–Hunt limits ↑", color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="bottom", ha="center")
+    ax.text(38.5, 1.3e5, "Duane–Hunt limits →", color=th.ink2, fontsize=S.SMALL_PT - 0.5, va="bottom", ha="right")
     ax.legend(handles, labels, loc="upper right", fontsize=S.SMALL_PT - 1)
     ax.set_xlim(0, 63)
     ax.set_ylim(1e5, 2e11)
@@ -1038,7 +1045,7 @@ def tube_draw(d, th: S.Theme):
     bx.set_xlabel("photon energy (keV)")
     bx.set_ylabel("Be window transmission T(E)")
     bx.set_title("(b) The exit window removes the soft photons")
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.9, bottom=0.14)
+    fig.subplots_adjust(left=0.11, right=0.98, top=0.95, bottom=0.07)
     return fig
 
 
@@ -1048,12 +1055,11 @@ _register(FigureSpec(
     compute=tube_compute,
     draw=tube_draw,
     alt="Left, log-scale tube spectra for W 60 kV, Mo 50 kV, Cu 40 kV and Rh 50 kV anodes: bremsstrahlung continua ending at each tube voltage, K lines for Mo, Cu and Rh and L lines for W; right, the Be window transmission for 100, 250 and 500 µm, reaching one half near 3.4 keV for 250 µm.",
-    caption="<strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> "
-            "of the four anode presets: Kramers bremsstrahlung ending at each Duane–Hunt limit, K lines where the tube "
-            "voltage exceeds the K edge (Mo, Cu, Rh) and only L lines for tungsten at 60 kV (K edge 69.5 keV), the "
-            "soft end cut by the 250 µm Be window. (b) The window transmission, obtained from the engine as the "
-            "filtered over the unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 "
-            "(✅ line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and "
+    caption="<strong>What a laboratory tube offers LIGA.</strong> (a) <code>spectral_flux_density(100 mm)</code> of "
+            "the four anodes: Kramers bremsstrahlung to each Duane–Hunt limit, K lines above the K edge (Mo, Cu, Rh), "
+            "only L lines for tungsten at 60 kV (K edge 69.5 keV). (b) The 250 µm Be window's transmission, the "
+            "engine's filtered over unfiltered spectrum. <em>Model: Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ "
+            "line energies, edges, Duane–Hunt limit and Be filtration; the Kramers continuum, line yields and "
             "absolute flux are simplified: no anode self-absorption, heel effect or backscatter).</em>",
     pages=("sources/xray-tube.md", "processes/liga-deep-xray.md"),
 ))
@@ -1297,7 +1303,7 @@ def tube_liga_compute(fast: bool):
 
 
 def tube_liga_draw(d, th: S.Theme):
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(S.WIDE_WIDTH, 4.2), gridspec_kw={"wspace": 0.36})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(STRIP_W, 4.6), gridspec_kw={"wspace": 0.36})
     S.style_axes(ax, th, grid="both")
     ax.set_yscale("log")
     ax.plot(d["z"], d["dose"], color=th.s(1), linewidth=S.LINE_PT, zorder=3)
@@ -1314,7 +1320,7 @@ def tube_liga_draw(d, th: S.Theme):
     ax.set_ylim(1.0, 40.0)
     ax.set_xlabel("depth in PMMA (µm)")
     ax.set_ylabel("dose (kJ/cm³)")
-    ax.set_title(f"(a) W 60 kV, 30 mA at 100 mm: depth dose in {TUBE_LIGA_THICKNESS_UM:.0f} µm PMMA")
+    ax.set_title(f"(a) W 60 kV, 30 mA at 100 mm:\ndepth dose in {TUBE_LIGA_THICKNESS_UM:.0f} µm PMMA")
     S.style_axes(bx, th, grid="both")
     bx.set_xscale("log")
     bx.set_yscale("log")
@@ -1346,12 +1352,10 @@ _register(FigureSpec(
     alt="Left, log dose against depth through 200 µm PMMA from the W 60 kV tube at 100 mm, falling from 6.65 to 3 kJ/cm³ while the mean photon energy rises from 5.8 to 8.1 keV; right, exposure time against source distance on log axes: 52 h at 100 mm, rising as the distance squared.",
     caption="<strong>Days, not hours: the tube's flux sets the LIGA exposure time.</strong> "
             "<code>simulate_liga(flux_density=tube.spectral_flux_density(d))</code> for the W 60 kV / 30 mA preset "
-            "through 20 µm Au on 2 µm Ti into 200 µm PMMA, scaled to 3 kJ/cm³ at the bottom: (a) the depth dose "
-            "hardens with depth (top/bottom ratio 2.22) and stays under the 20 kJ/cm³ ceiling; (b) the time to "
-            "reach it is 52 h at 100 mm and grows with the square of the distance. The continuum and absolute flux "
-            "are simplified, so the time is model output and likely optimistic. <em>Model: LIGA / deep X-ray depth "
-            "dose and exposure time ✅ · Hard X-ray tube (W / Mo / Cu / Rh, 5–300 kV) 🔶 (✅ lines, edges, "
-            "Duane–Hunt limit, Be window).</em>",
+            "through 20 µm Au on 2 µm Ti into 200 µm PMMA, 3 kJ/cm³ at the bottom: the dose hardens with depth (ratio "
+            "2.22) under the 20 kJ/cm³ ceiling, and 52 h at 100 mm grows as d². The flux is simplified, so the time "
+            "is likely optimistic. <em>Model: LIGA / deep X-ray depth dose and exposure time ✅ · Hard X-ray tube (W / "
+            "Mo / Cu / Rh, 5–300 kV) 🔶 (✅ lines, edges, Duane–Hunt limit, Be window).</em>",
     pages=("sources/xray-tube.md",),
 ))
 
@@ -1414,9 +1418,9 @@ def line_shapes_compute(fast: bool):
 
 
 def line_shapes_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH, 4.3))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.6, 1, 1], wspace=0.4)
-    ax = fig.add_subplot(gs[0, 0])
+    fig = plt.figure(figsize=(PAGE_W, 7.4))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1], hspace=0.42, wspace=0.28)
+    ax = fig.add_subplot(gs[0, :])
     S.style_axes(ax, th, grid="y")
     items = []
     for k, (kind, y) in enumerate(d["shapes"].items()):
@@ -1425,8 +1429,8 @@ def line_shapes_draw(d, th: S.Theme):
         ax.fill_between(d["x"], 0, y, where=abs(d["x"]) <= half, color=colour, alpha=0.14, lw=0, zorder=1)
         ax.plot(d["x"], y, color=colour, linewidth=S.LINE_PT, zorder=3)
         ax.plot([-half, half], [0.02 + 0.045 * k] * 2, color=colour, linewidth=S.LINE_PT, zorder=4, solid_capstyle="butt")
-        items.append((min(half, 7.8), 0.02 + 0.045 * k, f"{kind}: E95 = {d['e95'][kind]:.2f} × FWHM"))
-    S.end_labels(ax, items, th, dx_px=6, min_gap_px=12, fontsize=S.SMALL_PT - 0.5)
+        items.append((Line2D([], [], color=colour, linewidth=S.LINE_PT * 1.5), f"{kind}: E95 = {d['e95'][kind]:.2f} × FWHM"))
+    ax.legend(*zip(*items), loc="upper left", fontsize=S.SMALL_PT - 0.5, handlelength=1.6)
     ax.plot([-0.5, 0.5], [0.5, 0.5], color=th.ink2, linewidth=S.HAIR_PT * 1.4, zorder=4)
     ax.text(0.6, 0.5, "FWHM", color=th.ink2, fontsize=S.SMALL_PT, va="center")
     ax.set_xlim(-8, 8)
@@ -1435,7 +1439,7 @@ def line_shapes_draw(d, th: S.Theme):
     ax.set_ylabel("spectral density (peak 1)")
     ax.set_title("(a) Equal FWHM; bars = the 95 %-energy interval")
     for k, s in enumerate(d["samples"]):
-        bx = fig.add_subplot(gs[0, 1 + k])
+        bx = fig.add_subplot(gs[1, k])
         S.style_axes(bx, th, grid="y")
         colour = th.s(1 if s["kind"] == "Gaussian" else 2)
         xx = np.linspace(-2.8, 2.8, 561) * s["fwhm_pm"]
@@ -1452,12 +1456,12 @@ def line_shapes_draw(d, th: S.Theme):
         bx.vlines(s["off"], 0, s["w"], color=colour, linewidth=S.LINE_PT, zorder=3)
         S.dot(bx, s["off"], s["w"], colour, th, size_px=7.0, zorder=4)
         bx.set_xlim(xx[0], xx[-1])
-        bx.set_ylim(0, 1.0)
+        bx.set_ylim(0, 1.05)
         bx.set_xlabel("λ − λ$_0$ (pm)")
         if k == 0:
             bx.set_ylabel("sampled weight (sum 1)")
         bx.set_title(f"({'bc'[k]}) {s['label'].replace('F₂', 'F$_2$')}, {s['lam']:.2f} nm, {len(s['w'])} samples", fontsize=S.SMALL_PT + 0.5)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.9, bottom=0.14)
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.95, bottom=0.08)
     return fig
 
 
@@ -1469,12 +1473,11 @@ _register(FigureSpec(
     alt="Left, Gaussian, Lorentzian and sinc-squared lines at equal full width at half maximum with their 95 "
         "percent-energy intervals of 1.66, 12.7 and 4.68 widths; right, the five sampled spectral weights of the ArF "
         "preset over a Gaussian and of the F2 preset over a Lorentzian, in picometre offsets.",
-    caption="<strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval "
-            "is 1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian — the ratios the "
-            "derived quantity <code>e95_bandwidth</code> reports. (b, c) The spectral weights <code>spectrum()</code> "
-            "hands the imaging engine: five samples over ±2.5 FWHM, each line sampled at its stated FWHM — the ArF "
-            "preset's 0.2 pm Gaussian (σ = FWHM/2√(2 ln 2)) and the F₂ preset's 1.1 pm Lorentzian. Line shapes as "
-            "parameterized in the model, not measured laser spectra. <em>Model: excimer sources ✅.</em>",
+    caption="<strong>Why a vendor E95 is not the model's FWHM.</strong> (a) At equal FWHM the 95 %-energy interval is "
+            "1.66 FWHM for a Gaussian, 4.68 for the undulator sinc² and 12.7 for a Lorentzian, as "
+            "<code>e95_bandwidth</code> reports. (b, c) <code>spectrum()</code> samples five points over ±2.5 FWHM of "
+            "the ArF preset's 0.2 pm Gaussian and the F₂ preset's 1.1 pm Lorentzian, as parameterized, not measured. "
+            "<em>Model: excimer sources ✅.</em>",
     pages=("sources/duv-heritage.md", "sources/vuv-excimer.md"),
     extra={"model_rows": {"excimer sources": ["DUV/UV heritage (ArF 193.368, KrF 248.3, Hg g/h/i)",
                                               "VUV excimer (F₂ 157.63 nm; Ar₂ 126 nm)"]}},

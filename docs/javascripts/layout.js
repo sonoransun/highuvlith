@@ -1,18 +1,13 @@
-/* layout.js (owner G0b; DESIGN §4.9, §4.12, §4.5; contract + markup: docs-refactor/impl/G0b.md).
- * window.HUVLayout + window.huvMarkOverflow (diagrams.js, mathjax.js); node: api.install(win).
- *  huvMarkOverflow(root?) -> n  OVERFLOW_SELECTOR blocks get data-huv-overflow="true", tabindex="0",
- *    aria-label="<Equation|Diagram|Table|Code> (scrolls sideways)" while scrollWidth > clientWidth + 1
- *    (one ResizeObserver); first sideways scroll: data-huv-scrolled="true".
- *  huvMotion()  button.huv-motion (delegated click) toggles html[data-huv-motion="paused"] (localStorage
- *    "huv-motion"); img.huv-anim[data-huv-still] shows its still while paused, under reduced motion and
- *    while printing; the animated src waits in data-huv-anim.
+/* layout.js (DESIGN §4.9, §4.12, §4.5): window.HUVLayout, window.huvMarkOverflow; node: api.install(win).
+ *  huvMarkOverflow(root?) -> n  marks OVERFLOW_SELECTOR blocks wider than their box: data-huv-overflow="true",
+ *    tabindex 0, aria-label "<kind> (scrolls sideways)"; data-huv-scrolled after the first scroll.
+ *  huvMotion()  button.huv-motion toggles html[data-huv-motion="paused"] (localStorage "huv-motion"); paused,
+ *    reduced motion or print show each img.huv-anim's data-huv-still (src kept in data-huv-anim).
  *  huvStillUrl(src, still)  pure: still + the "#gh-*-mode-only" fragment of src.
- *  huvRosetta(root?) -> n  div.huv-rosetta (<p><strong>Python|CLI|TOML|GUI</strong></p> + blocks) gets
- *    div.huv-rosetta__tabs[role=tablist] > button.huv-rosetta__tab[data-huv-tab] and one
- *    div.huv-rosetta__panel[role=tabpanel][data-huv-tab][hidden] per label (<p> = .huv-rosetta__label, hidden);
- *    data-huv-rosetta="tabs"; localStorage "huv-rosetta" syncs the page; arrows/Home/End; print shows all.
- *  huvRosettaGroups(div)  pure -> [{label, slug, nodes}].
- */
+ *  Print is light: data-md-color-scheme is "default" from beforeprint to afterprint, then restored.
+ *  huvRosetta(root?) -> n  div.huv-rosetta (<p><strong>Python|CLI|TOML|GUI</strong></p> + blocks) becomes
+ *    tabs (.huv-rosetta__tab, .huv-rosetta__panel); localStorage "huv-rosetta"; arrows/Home/End; print shows all.
+ *  huvRosettaGroups(div)  pure -> [{label, slug, nodes}]. */
 (function (root, factory) {
   "use strict";
   var api = factory();
@@ -25,7 +20,7 @@
   var LABELS = ["Python", "CLI", "TOML", "GUI"];
   var REDUCE = "(prefers-reduced-motion: reduce)";
   var TAB = ".huv-rosetta__tab", PANEL = ".huv-rosetta__panel", KEY = "data-huv-tab", BUILT = "div.huv-rosetta[data-huv-rosetta]";
-  var W, D, observer, printing = false, uid = 0;
+  var W, D, observer, printing = false, uid = 0, saved = null;
 
   function all(sel, root) { return Array.prototype.slice.call((root || D).querySelectorAll(sel)); }
   function attr(node, map) { Object.keys(map).forEach(function (k) { node.setAttribute(k, map[k]); }); return node; }
@@ -174,9 +169,12 @@
   }
 
   function onPrint(flag) {
+    var b = D.body, K = "data-md-color-scheme";
+    if (flag && saved === null) { saved = b.getAttribute(K) || ""; b.setAttribute(K, "default"); }
     printing = flag;
     applyMotion();
     choose(store("huv-rosetta") || "python");
+    if (!flag && saved !== null) { if (saved) b.setAttribute(K, saved); else b.removeAttribute(K); saved = null; }
   }
 
   function install(win) {

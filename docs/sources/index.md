@@ -2,7 +2,7 @@
 description: "The fourteen light-source families highuvlith can image with, in six clusters: what every source hands the engine, where power is measured, and what one preset's watts buy in wafers per hour."
 ---
 
-# Illumination sources
+# Sources
 
 **Status:** ✅ Implemented — the `LithographySource` trait, the type-erased `SourceKind` dispatch and all fourteen families are in code; each family page carries its own grade, copied here from the matrix · [matrix](../capability-matrix.md#light-sources)
 
@@ -202,9 +202,93 @@ Entangled *electron–photon* pairs are not a fifteenth family, because they are
 | Betatron | `betatron` | derived: 0.499 = hc/⟨E⟩ | laser-wakefield betatron X-rays | 🧪 Theoretical | [betatron](betatron.md) |
 | Entangled photons | `entangled` | 157.63 physical | SPDC NOON interferometry | 🧪 Theoretical | [entangled-photon](entangled-photon.md) |
 
+## Where power is measured
+
+"Source power" is quoted at five different planes. A plasma emits into 2π sr at the source; a collector brings a fraction to the intermediate focus (IF), the hand-off to the scanner and the plane every HVM figure is quoted at; the illuminator, mask and projection optics pass a few percent of that to the wafer. Numbers on this site always say which plane they are in.
+
+<figure markdown="span">
+
+<picture><source media="(max-width: 600px)" srcset="../assets/images/diagrams/power-planes-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/diagrams/power-planes-light.svg#gh-light-mode-only" alt="Six boxes in a row from plasma or undulator through into-2π, collector, intermediate focus and the illuminator-mask-projection train to the wafer, with the multiplicative factor between each pair labelled typical, assumed, calibrated or illustrative."></picture>
+<picture><source media="(max-width: 600px)" srcset="../assets/images/diagrams/power-planes-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/diagrams/power-planes-dark.svg#gh-dark-mode-only" alt="Six boxes in a row from plasma or undulator through into-2π, collector, intermediate focus and the illuminator-mask-projection train to the wafer, with the multiplicative factor between each pair labelled typical, assumed, calibrated or illustrative."></picture>
+
+<figcaption><strong>The same watt, five planes.</strong> Numbers on this site always say which plane they are in; factors are illustrative orders of magnitude, η is calibrated to a reported pair. <em>Schematic; no model badge.</em></figcaption>
+</figure>
+
+Every family's chain, drawn from its own `derived_quantities()` with the provenance of each factor marked, is on its page; the fifteen panels together show where each family's watts end up:
+
+<figure markdown="span">
+
+![Fifteen small log-power waterfalls, one per source family, from machine input to the power the code reports, with the 250 W to 1 kW band behind the 13.5 nm families: only tin LPP reaches it, accelerator design points are hollow projections, and table-top sources sit at microwatts to picowatts.](../assets/images/sim/sources-power-chain-light.png#gh-light-mode-only)
+![Fifteen small log-power waterfalls, one per source family, from machine input to the power the code reports, with the 250 W to 1 kW band behind the 13.5 nm families: only tin LPP reaches it, accelerator design points are hollow projections, and table-top sources sit at microwatts to picowatts.](../assets/images/sim/sources-power-chain-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Every source family's watts, from the machine to the plane the code reports.</strong> One waterfall per family, one bar per multiplicative factor of its <code>derived_quantities()</code>, filled where a value is anchored to a demonstrated machine, ringed where calibrated, hatched where assumed and hollow where projected; the family pages carry the same chain with every factor and plane labelled. Powers are stated at different planes (laser output, into 2π sr, at intermediate focus, on the wafer), so compare orders of magnitude, not percent. <em>Chips copied from the matrix.</em></figcaption>
+</figure>
+
+Against the published record, the presets sit where the literature puts their families:
+
+<figure markdown="span">
+
+![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](../assets/images/sim/sources-landscape-light.png#gh-light-mode-only)
+![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](../assets/images/sim/sources-landscape-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Only tin LPP reaches the production band: 51 published values beside every preset.</strong> Blue, cited in <code>docs/figures/sim/data/source_power_vs_wavelength.csv</code>: filled measured or shipping, open projection or design, squares discharge plasmas into 2π, bars ranges; orange diamonds: each preset's <code>average_power_w</code> (open = projection; X-ray tubes 4π with their spectral span), 4 % right of published points in (b). Powers sit at different planes, so compare orders of magnitude. <em>Data chart from source_power_vs_wavelength.csv and the presets; grades per family on each family page; no model badge.</em></figcaption>
+</figure>
+
+## Dose-limited throughput
+
+The throughput model is stated once, here; every family page links this section. [`source_models/throughput.rs`](../../crates/highuvlith-core/src/source_models/throughput.rs) turns any source's `average_power_w()` into wafers per hour for a step-and-scan tool — 🔶 Simplified: one optics-transmission factor, a dose-limited scan, two lumped overheads:
+
+```math
+\begin{aligned}
+P_w &= P_\text{source} T_\text{optics} T_\text{mask} \\
+v &= \frac{P_w}{D W} \\
+\text{WPH} &= \frac{3600}{N_\text{fields}\left(\frac{H + h}{v} + t_\text{field}\right) + t_\text{wafer}} \\
+N_p &= \frac{f_\text{rep} h}{v}
+\end{aligned}
+```
+
+with dose D, slit length W across the scan, field length H, slit height h, and N_p the pulses per exposure point (which averages single-pulse jitter down by 1/√N_p; feed it to `StochasticParams::from_source_multi_pulse`). From Python:
+
+<!-- verify-example -->
+```python
+import highuvlith as huv
+
+r = huv.SourceConfig.lpp_sn_13nm5(sigma=0.9).wafer_throughput(dose_mj_cm2=30.0, cd_nm=16.0)
+print(f"{r['wafers_per_hour']:.3g} wph, {r['power_at_wafer_w']:.3g} W at the wafer, "
+      f"{r['pulses_per_point']:.3g} pulses per point")
+```
+
+???+ success "Output"
+
+    ```text
+    154 wph, 4.59 W at the wafer, 170 pulses per point
+    ```
+
+`wafer_throughput` returns `None` for sources without an average power (the bending magnet, the lamps, the entangled source). The method's EUV-like defaults at 30 mJ/cm² are **illustrative** assumptions, not vendor data: 10 mirrors of R = 0.70 between IF and wafer, mask efficiency 0.65, 300 mm wafers with 84 fields of 26 × 33 mm, 2 mm slit, 0.1 s per field and 10 s per wafer — overheads that cap the model near 196 wph however much power is supplied. Refractive-tool rows use `optics_transmission=0.3, mask_efficiency=0.9, slit_height_mm=8`.
+
+<!-- huv-table: stack -->
+
+| Preset | Source power (plane) | WPH | Note |
+|---|---|---|---|
+| `lpp_sn_13nm5` | 250 W at IF | 153.9 | 4.59 W at the wafer, ≈ 170 pulses per point |
+| `lpp_sn_13nm5_500w` | 500 W at IF | 172.3 | increasingly overhead-limited |
+| `xfel_erl_13nm5` · `ssmb_euv_13nm5` · `xfel_cw_sc_13nm5` | ≈ 10.5 kW · 1 kW · ≈ 135 W, FEL / ring output | 194 · 183 · 130 | design projections; the ERL sits at the overhead ceiling |
+| `synchrotron_compact_euv` · `xfel_flash_13nm5` · `ics_compact_euv_13nm5` | 0.232 W · 0.1 W · 71 µW at the source | 0.67 · 0.29 · 2.1 × 10⁻⁴ | central-cone line power; measured-class FEL; derived ICS yield |
+| `arf_laser` · `krf_laser` · `f2_laser` (refractive-like settings) | 90 W · 40 W · 40 W laser output | 185 · 172 · 172 | 15 · 23 · 23 pulses per point — the KrF and F₂ rows coincide because both presets are 40 W lasers through the same column |
+
+At 13.5 nm and 30 mJ/cm² a (16 nm)² pixel receives about 5,200 photons — 1.4 % relative shot noise (`throughput::photons_per_square`, `relative_shot_noise`). For 6.x nm work `ThroughputParams::beuv_la_b_like` swaps in La/B multilayers at the record 64.1 % reflectance (0.641¹¹ ≈ 0.75 % of the IF power reaches the wafer); from Python pass `n_mirrors=10, mirror_reflectivity=0.641, mask_efficiency=0.641`.
+
+<figure markdown="span">
+
+![Dot plot on a logarithmic axis of wafers per hour for every source preset at 30 mJ/cm2: excimer lasers and tin LPP reach about 150 to 185 wafers per hour, accelerator design points are similar, and laboratory sources fall between millions and trillions of times short.](../assets/images/sim/sources-throughput-light.png#gh-light-mode-only)
+![Dot plot on a logarithmic axis of wafers per hour for every source preset at 30 mJ/cm2: excimer lasers and tin LPP reach about 150 to 185 wafers per hour, accelerator design points are similar, and laboratory sources fall between millions and trillions of times short.](../assets/images/sim/sources-throughput-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Dose-limited throughput of every preset.</strong> Each preset's <code>average_power_w</code> through <code>SourceConfig.wafer_throughput</code> at 30 mJ/cm² on 300 mm wafers (84 fields of 26 × 33 mm, 0.1 s per field and 10 s per wafer overhead, which caps the model near 196 wph). Columns: EUV 10 mirrors × 0.70 and mask 0.65 (1.8 % IF→wafer); BEUV 11 × 0.641 (record La/B); refractive transmission 0.3, mask 0.9. X-ray tubes, betatron and the NOON source are not projection-scanner sources and are omitted. <em>Model: Dose-limited wafer throughput 🔶 (illustrative overheads; no stage-acceleration or vendor calibration).</em></figcaption>
+</figure>
+
 ## The `LithographySource` trait contract
 
-Defined in [`source.rs`](../../crates/highuvlith-core/src/source.rs). The trait is `Send + Sync` and the core pipeline takes `impl LithographySource`, so there is no dynamic dispatch inside the imaging code.
+From here on the page is about the code: what every source must hand the engine, and what the engine does with it. The trait is defined in [`source.rs`](../../crates/highuvlith-core/src/source.rs). The trait is `Send + Sync` and the core pipeline takes `impl LithographySource`, so there is no dynamic dispatch inside the imaging code.
 
 <!-- huv-table: stack -->
 
@@ -269,7 +353,7 @@ A beam with coherence fraction ζ carries roughly M ≈ 1/ζ transverse modes, a
 ![The coherence-to-sigma bridge curve with six coherent presets on it, five pupil-fill maps from a wide excimer disk to the near-coherent FEL core, and contrast versus pitch at 13.5 nm and NA 0.33, where the sigma 0.05 core stops at lambda over NA and the sigma 0.9 disk images down to 21.5 nm.](../assets/images/sim/sources-coherence-to-pupil-light.png#gh-light-mode-only)
 ![The coherence-to-sigma bridge curve with six coherent presets on it, five pupil-fill maps from a wide excimer disk to the near-coherent FEL core, and contrast versus pitch at 13.5 nm and NA 0.33, where the sigma 0.05 core stops at lambda over NA and the sigma 0.9 disk images down to 21.5 nm.](../assets/images/sim/sources-coherence-to-pupil-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>From coherence to pupil fill.</strong> (a) The Gaussian–Schell mode-count heuristic σ = σ_core/√ζ — a bookkeeping bridge, not a coherent-mode decomposition — with every preset that uses it at its derived or stored ζ; (b) the fills the engine receives, from the F₂ and tin top-hats to the near-coherent cores; (c) what they do to imaging at 13.5 nm, NA 0.33: the coherent core cuts off at λ/NA, the disks at λ/(NA(1+σ)). <em>Model: Illumination pupil fills ✅ · Synchrotron (bending magnet / undulator) ✅ (🔶 coherence bound) · High-harmonic generation ✅ (🔶 intensities) · XFEL (SASE / seeded) ✅ (🧪 CW-SC and ERL presets) · Inverse Compton scattering 🧪 · SSMB storage ring 🧪 · Hopkins imaging (factorized TCC/SOCS) ✅.</em></figcaption>
+<figcaption><strong>Coherent sources get small pupil fills, and their contrast cuts off at λ/NA.</strong> (a) The Gaussian–Schell heuristic σ = σ_core/√ζ, a bookkeeping bridge rather than a mode decomposition, at every preset's ζ; (b) the fills the engine receives; (c) their imaging at 13.5 nm, NA 0.33, where the disks cut off at λ/(NA(1+σ)). <em>Model: Illumination pupil fills ✅ · Synchrotron (bending magnet / undulator) ✅ (🔶 coherence bound) · High-harmonic generation ✅ (🔶 intensities) · XFEL (SASE / seeded) ✅ (🧪 CW-SC and ERL presets) · Inverse Compton scattering 🧪 · SSMB storage ring 🧪 · Hopkins imaging (factorized TCC/SOCS) ✅.</em></figcaption>
 </figure>
 
 What six presets actually hand the engine — the sampled spectrum above the pupil fill — is drawn from their own `spectrum()` and `pupil_fill()`:
@@ -279,7 +363,7 @@ What six presets actually hand the engine — the sampled spectrum above the pup
 ![Six source presets, each with its sampled spectrum (spectral weights used by the imaging engine) above its pupil fill (illumination intensity over the pupil, unit circle = NA).](../assets/images/sim/sources-spectra-pupils-light.png#gh-light-mode-only)
 ![Six source presets, each with its sampled spectrum (spectral weights used by the imaging engine) above its pupil fill (illumination intensity over the pupil, unit circle = NA).](../assets/images/sim/sources-spectra-pupils-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>What each source preset hands to the imaging engine.</strong> The spectral samples and weights (top; offset from the weighted mean wavelength) and the pupil fill (bottom; the circle is the NA). The excimer laser and the plasma source fill a disk (conventional σ); the undulator, FEL, HHG and ICS presets get a near-coherent Gaussian fill with σ derived from their transverse coherence; the filtered HHG comb is three harmonics (q 57, 59, 61), each sampled across its own linewidth. <em>From each preset's <code>spectrum()</code> and <code>pupil_fill()</code>; grades per family on each family page; no model badge.</em></figcaption>
+<figcaption><strong>What each preset hands the imaging engine: spectral samples (top) and pupil fill (bottom, circle = NA).</strong> The excimer laser and the plasma source fill a disk; the undulator, FEL, HHG and ICS presets get a near-coherent Gaussian with σ from their transverse coherence. The HHG comb is three harmonics (q 57, 59, 61), each sampled across its own linewidth. <em>From each preset's <code>spectrum()</code> and <code>pupil_fill()</code>; grades per family on each family page; no model badge.</em></figcaption>
 </figure>
 
 ## Derived quantities and the physics layer
@@ -331,90 +415,6 @@ print(f"{src.derived_quantity('pierce_parameter_1d'):.3g}")
     ```
 
 </details>
-
-## Dose-limited throughput
-
-The throughput model is stated once, here; every family page links this section. [`source_models/throughput.rs`](../../crates/highuvlith-core/src/source_models/throughput.rs) turns any source's `average_power_w()` into wafers per hour for a step-and-scan tool — 🔶 Simplified: one optics-transmission factor, a dose-limited scan, two lumped overheads:
-
-```math
-\begin{aligned}
-P_w &= P_\text{source} T_\text{optics} T_\text{mask} \\
-v &= \frac{P_w}{D W} \\
-\text{WPH} &= \frac{3600}{N_\text{fields}\left(\frac{H + h}{v} + t_\text{field}\right) + t_\text{wafer}} \\
-N_p &= \frac{f_\text{rep} h}{v}
-\end{aligned}
-```
-
-with dose D, slit length W across the scan, field length H, slit height h, and N_p the pulses per exposure point (which averages single-pulse jitter down by 1/√N_p; feed it to `StochasticParams::from_source_multi_pulse`). From Python:
-
-<!-- verify-example -->
-```python
-import highuvlith as huv
-
-r = huv.SourceConfig.lpp_sn_13nm5(sigma=0.9).wafer_throughput(dose_mj_cm2=30.0, cd_nm=16.0)
-print(f"{r['wafers_per_hour']:.3g} wph, {r['power_at_wafer_w']:.3g} W at the wafer, "
-      f"{r['pulses_per_point']:.3g} pulses per point")
-```
-
-???+ success "Output"
-
-    ```text
-    154 wph, 4.59 W at the wafer, 170 pulses per point
-    ```
-
-`wafer_throughput` returns `None` for sources without an average power (the bending magnet, the lamps, the entangled source). The method's EUV-like defaults at 30 mJ/cm² are **illustrative** assumptions, not vendor data: 10 mirrors of R = 0.70 between IF and wafer, mask efficiency 0.65, 300 mm wafers with 84 fields of 26 × 33 mm, 2 mm slit, 0.1 s per field and 10 s per wafer — overheads that cap the model near 196 wph however much power is supplied. Refractive-tool rows use `optics_transmission=0.3, mask_efficiency=0.9, slit_height_mm=8`.
-
-<!-- huv-table: stack -->
-
-| Preset | Source power (plane) | WPH | Note |
-|---|---|---|---|
-| `lpp_sn_13nm5` | 250 W at IF | 153.9 | 4.59 W at the wafer, ≈ 170 pulses per point |
-| `lpp_sn_13nm5_500w` | 500 W at IF | 172.3 | increasingly overhead-limited |
-| `xfel_erl_13nm5` · `ssmb_euv_13nm5` · `xfel_cw_sc_13nm5` | ≈ 10.5 kW · 1 kW · ≈ 135 W, FEL / ring output | 194 · 183 · 130 | design projections; the ERL sits at the overhead ceiling |
-| `synchrotron_compact_euv` · `xfel_flash_13nm5` · `ics_compact_euv_13nm5` | 0.232 W · 0.1 W · 71 µW at the source | 0.67 · 0.29 · 2.1 × 10⁻⁴ | central-cone line power; measured-class FEL; derived ICS yield |
-| `arf_laser` · `krf_laser` · `f2_laser` (refractive-like settings) | 90 W · 40 W · 40 W laser output | 185 · 172 · 172 | 15 · 23 · 23 pulses per point — the KrF and F₂ rows coincide because both presets are 40 W lasers through the same column |
-
-At 13.5 nm and 30 mJ/cm² a (16 nm)² pixel receives about 5,200 photons — 1.4 % relative shot noise (`throughput::photons_per_square`, `relative_shot_noise`). For 6.x nm work `ThroughputParams::beuv_la_b_like` swaps in La/B multilayers at the record 64.1 % reflectance (0.641¹¹ ≈ 0.75 % of the IF power reaches the wafer); from Python pass `n_mirrors=10, mirror_reflectivity=0.641, mask_efficiency=0.641`.
-
-<figure markdown="span">
-
-![Dot plot on a logarithmic axis of wafers per hour for every source preset at 30 mJ/cm2: excimer lasers and tin LPP reach about 150 to 185 wafers per hour, accelerator design points are similar, and laboratory sources fall between millions and trillions of times short.](../assets/images/sim/sources-throughput-light.png#gh-light-mode-only)
-![Dot plot on a logarithmic axis of wafers per hour for every source preset at 30 mJ/cm2: excimer lasers and tin LPP reach about 150 to 185 wafers per hour, accelerator design points are similar, and laboratory sources fall between millions and trillions of times short.](../assets/images/sim/sources-throughput-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Dose-limited throughput of every preset.</strong> Each preset's <code>average_power_w</code> through <code>SourceConfig.wafer_throughput</code> at 30 mJ/cm² on 300 mm wafers (84 fields of 26 × 33 mm, 0.1 s per field and 10 s per wafer overhead, which caps the model near 196 wph). Columns: EUV 10 mirrors × 0.70 and mask 0.65 (1.8 % IF→wafer); BEUV 11 × 0.641 (record La/B); refractive transmission 0.3, mask 0.9. X-ray tubes, betatron and the NOON source are not projection-scanner sources and are omitted. <em>Model: Dose-limited wafer throughput 🔶 (illustrative overheads; no stage-acceleration or vendor calibration).</em></figcaption>
-</figure>
-
-### Where power is measured
-
-The hardest honesty idea in this section is that "source power" is quoted at five different planes. A plasma emits into 2π sr at the source; a collector brings a fraction to the intermediate focus (IF), the hand-off to the scanner and the plane every HVM figure is quoted at; the illuminator, mask and projection optics pass a few percent of that to the wafer. Numbers on this site always say which plane they are in.
-
-<figure markdown="span">
-
-<picture><source media="(max-width: 600px)" srcset="../assets/images/diagrams/power-planes-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/diagrams/power-planes-light.svg#gh-light-mode-only" alt="Six boxes in a row from plasma or undulator through into-2π, collector, intermediate focus and the illuminator-mask-projection train to the wafer, with the multiplicative factor between each pair labelled typical, assumed, calibrated or illustrative."></picture>
-<picture><source media="(max-width: 600px)" srcset="../assets/images/diagrams/power-planes-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/diagrams/power-planes-dark.svg#gh-dark-mode-only" alt="Six boxes in a row from plasma or undulator through into-2π, collector, intermediate focus and the illuminator-mask-projection train to the wafer, with the multiplicative factor between each pair labelled typical, assumed, calibrated or illustrative."></picture>
-
-<figcaption><strong>The same watt, five planes.</strong> Numbers on this site always say which plane they are in; factors are illustrative orders of magnitude, η is calibrated to a reported pair. <em>Schematic; no model badge.</em></figcaption>
-</figure>
-
-Every family's chain, drawn from its own `derived_quantities()` with the provenance of each factor marked, is on its page; the fifteen panels together show where each family's watts end up:
-
-<figure markdown="span">
-
-![Fifteen small log-power waterfalls, one per source family, from machine input to the power the code reports, with the 250 W to 1 kW band behind the 13.5 nm families: only tin LPP reaches it, accelerator design points are hollow projections, and table-top sources sit at microwatts to picowatts.](../assets/images/sim/sources-power-chain-light.png#gh-light-mode-only)
-![Fifteen small log-power waterfalls, one per source family, from machine input to the power the code reports, with the 250 W to 1 kW band behind the 13.5 nm families: only tin LPP reaches it, accelerator design points are hollow projections, and table-top sources sit at microwatts to picowatts.](../assets/images/sim/sources-power-chain-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>Every source family's watts, from the machine to the plane the code reports.</strong> One waterfall per family, one bar per multiplicative factor of its <code>derived_quantities()</code>, filled where a value is anchored to a demonstrated machine, ringed where calibrated, hatched where assumed and hollow where projected; the family pages carry the same chain with every factor and plane labelled. Powers are stated at different planes (laser output, into 2π sr, at intermediate focus, on the wafer), so compare orders of magnitude, not percent. <em>Chips copied from the matrix.</em></figcaption>
-</figure>
-
-Against the published record, the presets sit where the literature puts their families:
-
-<figure markdown="span">
-
-![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](../assets/images/sim/sources-landscape-light.png#gh-light-mode-only)
-![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](../assets/images/sim/sources-landscape-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>The source landscape: 51 published values beside every preset.</strong> Blue: measured or shipping = filled, projection or design = open, discharge plasmas into 2π at the source = squares, ranges as bars — each cited in <code>docs/figures/sim/data/source_power_vs_wavelength.csv</code>; orange diamonds: what the presets report as <code>average_power_w</code> (open = projection or what-if; X-ray tubes: 4π emission with their spectral span). In (b) published points sit 4 % left and presets 4 % right of their wavelength so both stay visible. Powers are defined at different planes (IF, laser output, source), so compare orders of magnitude, not percent. <em>Data chart from source_power_vs_wavelength.csv and the presets; grades per family on each family page; no model badge.</em></figcaption>
-</figure>
 
 ## Sources for LIGA and proximity printing
 

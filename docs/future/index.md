@@ -2,11 +2,13 @@
 description: "Where lithography could go after today's EUV scanners: a readiness ladder for every candidate technology, the physical limits that frame them, and what the highuvlith simulator can and cannot say about each."
 ---
 
-# The future of lithography
+# The Future
 
 <p class="huv-lead">Chipmaking prints its finest layers with 13.5 nm light through 0.33 NA reflective optics, and the first 0.55 NA scanners are exposing production wafers. Six families compete for what comes next: more NA, a shorter wavelength, a brighter source, better resists, a different way of patterning, and physics still in the laboratory. Every chapter asks how ready each is, what limits it and what the simulator can say about it; this page is the map — six chapters, one readiness ladder, five limits.</p>
 
-**Verdict (as of September 2026):** 0.55 NA EUV is in production on selected layers and tin sources run at 500–600 W with 1 kW demonstrated; everything beyond that — Hyper-NA, 6.x nm, accelerator sources, new patterning and quantum schemes — is a study, a design or a laboratory result.
+**Verdict (September 2026; electron–photon rows December 2026):** 0.55 NA EUV is in production on selected layers and tin sources run at 500–600 W with 1 kW demonstrated; everything beyond that — Hyper-NA, 6.x nm, accelerator sources, new patterning and quantum schemes — is a study, a design or a laboratory result.
+
+The matrix puts every technology of the section on one grid: across, how ready the technology is; on each chip, what the simulator models of it.
 
 <figure markdown="span">
 
@@ -15,6 +17,8 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
 <figcaption><strong>Readiness of the technology (columns) against what the simulator models (chips).</strong> Rung words are defined on this page as of September 2026; chips are copied from the capability matrix, a second glyph is the grade of the part the technology uses, and ∅ means no code at all. A ✅ model of a source that does not exist is still a model of a source that does not exist. <em>Chips copied from the matrix.</em></figcaption>
 </figure>
+
+Six chapters take the families one at a time, each with its own readiness table, the physics that limits it and what you can run.
 
 <div class="grid cards huv-cards" markdown>
 
@@ -56,6 +60,8 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
 </div>
 
+All six work at the short end of the spectrum, from EUV down to X-rays.
+
 <figure markdown="span">
 
 <picture><source media="(max-width: 600px)" srcset="../assets/images/diagrams/spectrum-strip-ribbon-future-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/diagrams/spectrum-strip-ribbon-future-light.svg#gh-light-mode-only" alt="The spectrum strip from 500 to 0.05 nm with the EUV → X-ray span highlighted and labelled 'You are here'; the other lines, optics and era pills are faded."></picture>
@@ -66,7 +72,7 @@ description: "Where lithography could go after today's EUV scanners: a readiness
 
 ## Readiness ladder
 
-Every technology in this section sits on one rung of a seven-rung ladder, with the simulator's grade beside it: that is the matrix under the verdict at the top of this page, and the table below is the same ladder as text. The rung is the most advanced *lithography-relevant* result we could verify as of September 2026 (the three rows on electron–photon pairs and heralded electrons were added in December 2026); the chapters give the evidence and the sources. Rung words follow the [readiness ladder](#readiness-ladder) defined below; chips are the simulator's grades from the [capability matrix](../capability-matrix.md).
+Every technology in this section sits on one rung of a seven-rung ladder, with the simulator's grade beside it: that is the matrix under the verdict at the top of this page, and the table below is the same ladder as text. Each rung is the most advanced *lithography-relevant* result we could verify by September 2026 (the three rows on electron–photon pairs and heralded electrons by December 2026); the chapters give the evidence and the sources. Rung words follow the [readiness ladder](#readiness-ladder) defined below; chips are the simulator's grades from the [capability matrix](../capability-matrix.md).
 
 <details markdown="1">
 <summary>The ladder as a table</summary>
@@ -131,7 +137,7 @@ The two scales measure different things. **Readiness** describes the *technology
 | **Proposed** | worked out on paper as a design or feasibility study, not built | Proposed (design study) |
 | **Speculative** | physically possible in principle; under consideration or in research; no design, no product plan | Theoretical / speculative |
 
-A row keeps its old evidence as the qualifier after the rung word, so no claim changed meaning when the labels were unified; "Theoretical" is no longer a readiness word — it is the 🧪 model grade. The [Ångström era](../nodes/angstrom-era.md) page uses the same seven words.
+**Roadmap** is an industry projection, not this project's roadmap. A row keeps its old evidence as the qualifier after the rung word, so no claim changed meaning when the labels were unified; "Theoretical" is no longer a readiness word — it is the 🧪 model grade. The [Ångström era](../nodes/angstrom-era.md) page uses the same seven words.
 
 </details>
 
@@ -144,7 +150,7 @@ Almost every argument in this section comes back to five constraints. They are w
 <picture><source media="(max-width: 600px)" srcset="../assets/images/future/five-limits-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/future/five-limits-light.svg#gh-light-mode-only" alt="Five tiles, one per constraint: diffraction HP = k1 lambda over NA with k1 at least 0.25; photons per feature proportional to lambda cubed over NA squared; the resist trade-off Z = HP cubed times LER squared times dose; electron blur of about 2 nm; throughput t = t0 plus dose times area over power."></picture>
 <picture><source media="(max-width: 600px)" srcset="../assets/images/future/five-limits-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/future/five-limits-dark.svg#gh-dark-mode-only" alt="Five tiles, one per constraint: diffraction HP = k1 lambda over NA with k1 at least 0.25; photons per feature proportional to lambda cubed over NA squared; the resist trade-off Z = HP cubed times LER squared times dose; electron blur of about 2 nm; throughput t = t0 plus dose times area over power."></picture>
 
-<figcaption><strong>Five constraints frame every page of this section.</strong> Diffraction (k₁ ≥ 0.25), photons per feature ∝ λ³/NA², the resolution–roughness–dose trade-off Z = HP³·LER²·D, an electron blur of about 2 nm that does not shrink with λ, and a throughput t = t₀ + D·A/P that dose buys. <em>Equations only; no model badge.</em></figcaption>
+<figcaption><strong>Five constraints frame every page of this section.</strong> Diffraction (k₁ ≥ 0.25), photons per feature ∝ λ³/NA², the resolution–roughness–dose trade-off Z = HP³·LER²·D, an electron blur of about 2 nm that does not shrink with λ, and a throughput t = t₀ + D·A/P that dose buys. <em>Closed form; not the engine.</em></figcaption>
 </figure>
 
 **Five limits:** [k₁ ≥ 0.25](#diffraction-and-the-resolution-floor) · [photons ∝ λ³/NA²](#photons-and-shot-noise) · [Z-factor](#resolution-roughness-and-dose) · [electron blur](#electron-blur) · [throughput](#throughput-and-cost)
@@ -253,7 +259,7 @@ highuvlith is a physics simulator, not a technology forecast. Used on the future
 
 ## Key takeaways
 
-- **The verdict, as of September 2026:** 0.55 NA EUV is in production on selected
+- **The verdict:** 0.55 NA EUV is in production on selected
   layers, tin sources run at 500–600 W in production (500 W in ASML's NXE:3800E
   specification; 600 W per ASML's February 2026 statement to Reuters), and 1 kW has been
   shown. Everything beyond that is a study, a design or a lab result.

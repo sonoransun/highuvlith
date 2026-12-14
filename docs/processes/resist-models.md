@@ -6,19 +6,7 @@ description: "The depth-averaged 2-D resist path: Dill ABC exposure, the Gaussia
 
 **Status:** 🔶 Simplified (✅ Gaussian bake) — depth-averaged 2-D Dill exposure and centre-row Mack development; the chemically amplified bake is standard but uncalibrated · [matrix](../capability-matrix.md#resist-and-development)
 
-<p class="huv-lead">The resist model turns an aerial image into a developed profile and every dose-dependent quantity with it. This page documents Dill ABC exposure, the Gaussian and chemically amplified bakes and the Mack rate as <code>resist.rs</code> computes them on the 2-D path, where exposure collapses to one depth-averaged coupling scalar and development is a vertical etch of the centre row; the volumetric path reuses these bake solvers on full volumes.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | Dill latent image; Gaussian or acid–quencher bake; Mack rate; centre-row height |
-| Does not | z-resolved dose, bleaching, lateral fronts, sidewalls, T-topping, stochastics |
-| Defaults | `vuv_fluoropolymer` (150 nm, Mack n = 3); illustrative `CarParams` |
-| Grade | 🔶 Simplified (✅ Gaussian bake) |
-| Compare with | [Volumetric exposure](volumetric-exposure.md) · [Thin film](thin-film.md) · [Stochastic frontier](../future/stochastic-frontier.md) |
-
-</div>
+<p class="huv-lead">The resist model turns an aerial image into a developed profile. On the 2-D path, <code>resist.rs</code> exposes with one depth-averaged coupling scalar, bakes (Gaussian or chemically amplified) and etches the centre row straight down; the volumetric path reuses its bakes. Use it for dose trends and bake effects, not critical-dimension (CD) prediction: the chemistry is uncalibrated.</p>
 
 <div class="huv-physics" markdown>
 
@@ -28,16 +16,7 @@ description: "The depth-averaged 2-D resist path: Dill ABC exposure, the Gaussia
 ![Six-step resist chain from photon to dissolution rate (photon, PAC or PAG decomposition, acid, bake diffusion, deprotection, Mack or threshold rate) with the depth-averaged 2-D path above it and the z-resolved volumetric path below it, branching at exposure and rejoining at development.](../assets/images/diagrams/resist-chain-schematic-light.svg#gh-light-mode-only)
 ![Six-step resist chain from photon to dissolution rate (photon, PAC or PAG decomposition, acid, bake diffusion, deprotection, Mack or threshold rate) with the depth-averaged 2-D path above it and the z-resolved volumetric path below it, branching at exposure and rejoining at development.](../assets/images/diagrams/resist-chain-schematic-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> One chemistry, two dimensionalities: photons decompose the photo-active compound or photo-acid generator (m = exp(−C·D·I)), the bake diffuses the latent image (a Gaussian blur, or the acid–quencher reaction–diffusion of a chemically amplified resist), and the Mack or threshold rate R(m) turns the protected fraction into dissolution. The 2-D path feeds it one depth-averaged coupling scalar and etches the centre row vertically; the volumetric path feeds it I_aer(x, y; d₀ + z/n_r)·S(z) and develops in three dimensions. <em>Schematic, not to scale.</em></figcaption>
-</figure>
-
-<!-- resist-2d-chain -> processes/resist-models.md -->
-<figure markdown="span">
-
-![The depth-averaged resist chain for 150 nm lines on a 300 nm pitch: the aerial image and the Dill latent image at three doses, the same after a 30 nm Gaussian bake, the Mack rate law for three exponents with the threshold step, and the developed profile at 20, 40 and 60 s.](../assets/images/sim/resist-2d-chain-light.png#gh-light-mode-only)
-![The depth-averaged resist chain for 150 nm lines on a 300 nm pitch: the aerial image and the Dill latent image at three doses, the same after a 30 nm Gaussian bake, the Mack rate law for three exponents with the threshold step, and the developed profile at 20, 40 and 60 s.](../assets/images/sim/resist-2d-chain-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>The depth-averaged 2-D chain: exposure → bake → rate law → development.</strong> 150 nm lines on a 300 nm pitch at 157.63 nm, NA 0.75, σ 0.7, in the default 150 nm VUV resist: (a) the aerial image and the Dill latent image m(x) at 10, 30 and 50 mJ/cm²; (b) the same after the 30 nm Gaussian bake; (c) the Mack rate law with the default parameters for n = 1, 3 and 10, the threshold switch, and the engine's own rate on top of the n = 3 curve; (d) the developed centre-row profile at 20, 40 and 60 s. Panel (c) is a plotted rate law and the constants are illustrative, not a calibration of this code. <em>Model: 2-D exposure 🔶 (depth-averaged) · 2-D development 🔶 (centre row) · Gaussian PEB ✅.</em></figcaption>
+<figcaption><strong>One chemistry, fed in 2-D from above or in 3-D from below.</strong> Photons decompose the photo-active compound or photo-acid generator (m = exp(−C·D·I)), the bake diffuses the latent image (a Gaussian blur, or the acid–quencher reaction–diffusion of a chemically amplified resist), and the Mack or threshold rate R(m) turns the protected fraction into dissolution. The 2-D path feeds it one depth-averaged coupling scalar and etches the centre row vertically; the volumetric path feeds it I_aer(x, y; d₀ + z/n_r)·S(z) and develops in three dimensions. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -47,6 +26,7 @@ description: "The depth-averaged 2-D resist path: Dill ABC exposure, the Gaussia
 | Post-exposure bake (anisotropic Gaussian) | ✅ Implemented | Fickian diffusion of m itself | [Post-exposure bake](#post-exposure-bake-2d-gaussian) |
 | Chemically amplified bake (acid/quencher reaction–diffusion) | 🔶 Simplified | no acid loss, constant diffusivities, illustrative constants | [CAR bake](#chemically-amplified-resist-car-bake) |
 | 2D development (Mack / threshold) | 🔶 Simplified | centre-row vertical etch, no lateral front | [Development](#development-on-the-centre-row) |
+| Not modelled | — | z-resolved dose, bleaching, lateral fronts, sidewalls, T-topping, stochastics | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `ResistConfig.vuv_fluoropolymer()` · CLI `deep --config examples/volumetric.toml` · TOML `[deep] peb = "car"` · GUI volume viewer · physics → [pipeline](../pipeline.md)
 
@@ -66,6 +46,15 @@ flowchart TD
     CAR --> RATE
     RATE --> DEV["develop(): vertical etch<br/>h = max(d − R·t, 0)"]
 ```
+
+<!-- resist-2d-chain -> processes/resist-models.md -->
+<figure markdown="span">
+
+![The depth-averaged resist chain for 150 nm lines on a 300 nm pitch: the aerial image and the Dill latent image at three doses, the same after a 30 nm Gaussian bake, the Mack rate law for three exponents with the threshold step, and the developed profile at 20, 40 and 60 s.](../assets/images/sim/resist-2d-chain-light.png#gh-light-mode-only)
+![The depth-averaged resist chain for 150 nm lines on a 300 nm pitch: the aerial image and the Dill latent image at three doses, the same after a 30 nm Gaussian bake, the Mack rate law for three exponents with the threshold step, and the developed profile at 20, 40 and 60 s.](../assets/images/sim/resist-2d-chain-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>Depth collapses to one number: the 2-D chain exposes and bakes a depth-averaged image and develops only the centre row.</strong> 150 nm lines on a 300 nm pitch at 157.63 nm, NA 0.75, σ 0.7, in the default 150 nm VUV resist: (a) the aerial image and the Dill latent image at 10, 30 and 50 mJ/cm²; (b) after a 30 nm Gaussian bake; (c) the Mack rate law for n = 1, 3 and 10 with the engine's own rate on the n = 3 curve, its constants illustrative, not a calibration; (d) the developed centre-row profile at 20, 40 and 60 s. <em>Model: 2-D exposure 🔶 (depth-averaged) · 2-D development 🔶 (centre row) · Gaussian PEB ✅.</em></figcaption>
+</figure>
 
 ### Dill exposure kinetics
 
@@ -95,8 +84,8 @@ Diffusion for a time $t$ is a Gaussian of standard deviation $\sigma = \sqrt{2Dt
 
 | Function | Transfer function | Properties |
 |---|---|---|
-| `gaussian_diffuse_axis(data, axis, sigma_nm, spacing_nm, boundary)` | $\hat c(f) \leftarrow \hat c(f) e^{-2\pi^2\sigma^2 f^2}$ | exact heat-equation solution for the band-limited (trigonometric) interpolant of the samples; mass-conserving |
-| `lattice_diffuse_axis(...)` (same arguments) | $\hat c_k \leftarrow \hat c_k e^{-(\sigma/h)^2 (1 - \cos 2\pi k/N)}$ | exact solution of the three-point semi-discrete diffusion equation (kernel $e^{-t} I_n(t)$, $t = (\sigma/h)^2$); strictly positive, variance exactly σ² for any σ, O(h²) dispersion error on barely resolved frequencies |
+| `gaussian_diffuse_axis(data, axis, sigma_nm, spacing_nm, boundary)` | ĉ(f) ← ĉ(f)·exp(−2π²σ²f²) | exact heat-equation solution for the band-limited (trigonometric) interpolant of the samples; mass-conserving |
+| `lattice_diffuse_axis(...)` (same arguments) | ĉ_k ← ĉ_k·exp(−(σ/h)²(1 − cos 2πk/N)) | exact solution of the three-point semi-discrete diffusion equation (kernel e^(−t)·I_n(t), t = (σ/h)²); strictly positive, variance exactly σ² for any σ, O(h²) dispersion error on barely resolved frequencies |
 
 `DiffusionBoundary::Periodic` uses the plain FFT (matching the periodic field of the FFT aerial engine); `DiffusionBoundary::Reflecting` is zero flux through the half-sample-symmetric even extension of length 2N (the DCT-II eigenbasis of the Neumann problem). **The band-limited continuous Gaussian has small negative side lobes on sharp data when σ is below ~1.5 samples; the CAR bake therefore uses the positivity-preserving lattice kernel.**
 
@@ -160,7 +149,7 @@ $h$ = acid, $q$ = base quencher, $m$ = protected (blocked) site fraction; $h(0) 
 ![Left: deprotection profiles across a 128 nm period for quencher loadings 0 to 0.3, sharper and narrower with more quencher. Right: cross-sections through a 150 nm resist showing standing-wave bands in the photo-acid after exposure and their smoothing into a deprotected trench after the bake.](../assets/images/sim/resist-car-deprotection-light.png#gh-light-mode-only)
 ![Left: deprotection profiles across a 128 nm period for quencher loadings 0 to 0.3, sharper and narrower with more quencher. Right: cross-sections through a 150 nm resist showing standing-wave bands in the photo-acid after exposure and their smoothing into a deprotected trench after the bake.](../assets/images/sim/resist-car-deprotection-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The chemically amplified bake: acid, quencher, deprotection.</strong> Acid/quencher reaction–diffusion with default rates (60 s, k<sub>amp</sub> 0.1 s⁻¹, D<sub>acid</sub> 2 nm²/s): (a) a fixed 1-D acid profile baked with more quencher deprotects less and with a steeper edge; (b, c) a real volumetric latent image — F<sub>2</sub> 157.63 nm, NA 0.75, 150 nm lines on a 300 nm pitch, 150 nm resist on silicon, so standing waves band the acid — before and after the bake. <em>Model: volumetric exposure 🔶 · chemically amplified bake 🔶 (standard Mack/PROLITH-class equations; illustrative constants, no acid loss).</em></figcaption>
+<figcaption><strong>More quencher, less deprotection and a steeper edge.</strong> Acid/quencher reaction–diffusion at the default rates (60 s, k<sub>amp</sub> 0.1 s⁻¹, D<sub>acid</sub> 2 nm²/s): (a) a fixed 1-D acid profile baked with more and more quencher; (b, c) a real volumetric latent image (F<sub>2</sub> 157.63 nm, NA 0.75, 150 nm lines on a 300 nm pitch in 150 nm of resist on silicon, so standing waves band the acid) before and after the bake. <em>Model: volumetric exposure 🔶 · chemically amplified bake 🔶 (standard Mack/PROLITH-class equations; illustrative constants, no acid loss).</em></figcaption>
 </figure>
 
 ### Mack development rate
@@ -183,7 +172,7 @@ with `m` clamped to $[0, 1]$ before evaluation — panel (c) of the engine figur
 h(x) = \max\big(d - R(m(x, y_c))\cdot t_\mathrm{dev},\; 0\big)
 ```
 
-There is no lateral development front, no rate variation with depth, and no y-resolved profile — `ResistProfile` is a 1D cross-section (`x_nm`, `height_nm`), panel (d) above. This is honest for symmetric line/space cuts at best focus; for anything requiring sidewall angle, undercut, surface inhibition, or developer depletion use the fast-marching or level-set tiers in [volumetric-exposure.md](./volumetric-exposure.md#dissolution-rate-law).
+There is no lateral development front, no rate variation with depth, and no y-resolved profile — `ResistProfile` is a 1D cross-section (`x_nm`, `height_nm`), panel (d) above. This is adequate for symmetric line/space cuts at best focus; for anything requiring sidewall angle, undercut, surface inhibition, or developer depletion use the fast-marching or level-set tiers in [volumetric-exposure.md](./volumetric-exposure.md#dissolution-rate-law).
 
 ## Process regime
 
@@ -196,7 +185,7 @@ Defaults model a VUV (157 nm) fluoropolymer resist; all parameters are user-sett
 | Dill B (non-bleachable) | 0.45 µm⁻¹ | 0.3–0.6 µm⁻¹ |
 | Dill C | 0.02 cm²/mJ | resist-dependent |
 | PEB diffusion length | 30 nm | 0–50 nm |
-| Mack $R_\mathrm{max}$ / $R_\mathrm{min}$ / $m_\mathrm{th}$ / $n$ | 100 / 0.1 nm/s / 0.5 / 3 | — |
+| Mack R_max / R_min / m_th / n | 100 / 0.1 nm/s / 0.5 / 3 | — |
 | Dose | 30 mJ/cm² (pipeline default) | 10–50 mJ/cm² |
 | Aspect ratio | ≲ 3 (thin film, vertical etch only) | — |
 
@@ -207,12 +196,12 @@ CAR bake (`CarParams::default()`, illustrative):
 | Quantity | Default | Typical range modeled |
 |---|---|---|
 | Bake time | 60 s | 30–120 s |
-| $k_\mathrm{amp}$ (deprotection) | 0.1 s⁻¹ | resist- and temperature-dependent |
-| $k_q$ (neutralization) | 10 s⁻¹ | fast relative to the bake |
-| Quencher loading $q_0$ | 0.15 of the PAG | 0.05–0.3 |
-| Acid diffusivity $D_h$ | 2 nm²/s ($\sqrt{2D_h t}$ ≈ 15.5 nm at 60 s) | diffusion lengths 5–30 nm |
-| Quencher diffusivity $D_q$ | 0.5 nm²/s | usually ≤ $D_h$ |
-| Vertical ratio $D_z/D_{xy}$ | 1 | < 1 for interface-hindered vertical diffusion |
+| k_amp (deprotection) | 0.1 s⁻¹ | resist- and temperature-dependent |
+| k_q (neutralization) | 10 s⁻¹ | fast relative to the bake |
+| Quencher loading q₀ | 0.15 of the PAG | 0.05–0.3 |
+| Acid diffusivity D_h | 2 nm²/s (√(2D_h·t) ≈ 15.5 nm at 60 s) | diffusion lengths 5–30 nm |
+| Quencher diffusivity D_q | 0.5 nm²/s | usually ≤ D_h |
+| Vertical ratio D_z/D_xy | 1 | < 1 for interface-hindered vertical diffusion |
 
 <details markdown="1">
 <summary>Reported values for a calibrated EUV CAR model (not used as defaults, not a calibration of this code)</summary>
@@ -222,9 +211,9 @@ Representative values from the literature for a calibrated EUV CAR model (Bhatta
 | Quantity | Reported value | Mapping onto `CarParams` |
 |---|---|---|
 | PAG / quencher loading | 0.4 nm⁻³ / 0.04 nm⁻³ | `quencher_initial` ≈ 0.1 (quencher / PAG) |
-| Acids per absorbed EUV photon | 2 (≈ 3 nm electron range) | sets $h_0$ scale; electron blur is outside this model |
-| Measured deprotection blur | ≈ 2–3.5 nm at 90 °C PEB, 4.5–5.5 nm at 110 °C | first guess: $D_h \approx \sigma^2 / (2 t_\mathrm{PEB})$, e.g. σ = 3 nm over 60 s → 0.075 nm²/s |
-| Organic CAR absorption at 13.5 nm | ≈ 4.8 µm⁻¹ (a 35 nm film absorbs ≈ 15 %) [5] | Dill absorption $A m + B$ in µm⁻¹ (exposure, not the bake) |
+| Acids per absorbed EUV photon | 2 (≈ 3 nm electron range) | sets h₀ scale; electron blur is outside this model |
+| Measured deprotection blur | ≈ 2–3.5 nm at 90 °C PEB, 4.5–5.5 nm at 110 °C | first guess: D_h ≈ σ²/(2t_PEB), e.g. σ = 3 nm over 60 s → 0.075 nm²/s |
+| Organic CAR absorption at 13.5 nm | ≈ 4.8 µm⁻¹ (a 35 nm film absorbs ≈ 15 %) [5] | Dill absorption Am + B in µm⁻¹ (exposure, not the bake) |
 
 The default `CarParams` diffusion length (≈ 15.5 nm) is therefore long for an EUV CAR; set the diffusivities from the measured blur when modeling EUV. The model is a deterministic continuum: photon shot noise and acid/quencher counting statistics — which the same calibrated model attributes 46 %, 22 %, and 32 % of the LER budget to [4] — and the resolution–LER–sensitivity trade-off summarized by the Z-factor $Z = \mathrm{HP}^3 \cdot \mathrm{LER}^2 \cdot \mathrm{dose}$ [6] are outside it; see [the stochastic frontier](../future/stochastic-frontier.md).
 
@@ -259,12 +248,12 @@ Everything lives in [`crates/highuvlith-core/src/resist.rs`](../../crates/highuv
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
 | `peb_time_s` | s | bake duration (step count) | live |
-| `k_amp_per_s` | 1/s | deprotection $m' = m e^{-k_\mathrm{amp}\int h dt}$ | live |
+| `k_amp_per_s` | 1/s | deprotection m′ = m·exp(−k_amp ∫h dt) | live |
 | `k_quench_per_s` | 1/s | exact local neutralization | live |
-| `quencher_initial` | fraction of PAG | uniform $q_0$ | live |
-| `acid_diffusivity_nm2_s` | nm²/s | lattice diffusion of $h$ | live |
-| `quencher_diffusivity_nm2_s` | nm²/s | lattice diffusion of $q$ | live |
-| `vertical_diffusivity_ratio` | — | $D_z =$ ratio · $D_{xy}$ for both species | live |
+| `quencher_initial` | fraction of PAG | uniform q₀ | live |
+| `acid_diffusivity_nm2_s` | nm²/s | lattice diffusion of h | live |
+| `quencher_diffusivity_nm2_s` | nm²/s | lattice diffusion of q | live |
+| `vertical_diffusivity_ratio` | — | D_z = ratio · D_xy for both species | live |
 | `lateral_boundary` | enum | periodic / reflecting x, y (z always zero-flux) | live |
 | `max_time_step_s` | s | optional cap on the splitting step | live |
 | Acid evaporation / trapping loss, deprotection-dependent diffusivity, higher reaction orders | — | — | planned |
@@ -275,11 +264,13 @@ Everything lives in [`crates/highuvlith-core/src/resist.rs`](../../crates/highuv
 |---|---|---|---|
 | `lateral_nm` | nm | σ of the x and y passes | live |
 | `vertical_nm` | nm | σ of the z pass (reference σ with a depth profile) | live |
-| `vertical_diffusivity_scale` | — (length nz) | depth-dependent $D_z$ propagator | live |
+| `vertical_diffusivity_scale` | — (length nz) | depth-dependent D_z propagator | live |
 | `lateral_boundary` | enum | periodic / reflecting x, y | live |
 | Depth-dependent lateral diffusivity | — | — | planned |
 
 ## Usage
+
+**Defaults:** `ResistParams::vuv_fluoropolymer` (150 nm, Mack n = 3) and the illustrative `CarParams::default()`; the [Process regime](#process-regime) tables list every value.
 
 ### Python
 
@@ -399,11 +390,11 @@ let profile = develop(&latent, &params, 60.0, pixel_nm);
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_unexposed_pac_is_one`, `test_expose_zero_dose_pac_one` | Dill boundary conditions ($I = 0$ or $D = 0$ ⇒ $m = 1$) | exact |
+| `test_unexposed_pac_is_one`, `test_expose_zero_dose_pac_one` | Dill boundary conditions (I = 0 or D = 0 ⇒ m = 1) | exact |
 | `test_high_dose_pac_near_zero`, `test_higher_dose_lower_pac` | exposure monotonicity | — |
 | `test_beer_lambert_coupling` | coupling → 1 at zero absorption | — |
-| `test_mack_development_rate` | $R(0) \to R_\mathrm{max}$, $R(1) \to R_\mathrm{min}$ | — |
-| `test_mack_n_near_one_no_panic` | the $n \to 1$ singularity guard | — |
+| `test_mack_development_rate` | R(0) → R_max, R(1) → R_min | — |
+| `test_mack_n_near_one_no_panic` | the n → 1 singularity guard | — |
 | `test_threshold_model_exposed` | threshold-model rate switching | — |
 | `test_peb_diffusion_broadens` | Gaussian PEB reduces the peak of a delta latent image | — |
 | `test_development_profile`, `test_develop_zero_time_full_thickness` | vertical develop behaviour | — |
@@ -413,24 +404,24 @@ let profile = develop(&latent, &params, 60.0, pixel_nm);
 | Test | What it pins | Tolerance |
 |---|---|---|
 | `test_gaussian_diffuse_axis_fixture_periodic_and_reflecting` | periodic and reflecting kernels on every axis (incl. the −5.2·10⁻⁴ side lobe at σ = 1 sample) | 1e-14 |
-| `test_lattice_kernel_matches_modified_bessel` | the lattice kernel equals $e^{-t}I_n(t)$ at $t$ = 1 and 2.25 and is non-negative | 1e-14 |
+| `test_lattice_kernel_matches_modified_bessel` | the lattice kernel equals e^(−t)·I_n(t) at t = 1 and 2.25 and is non-negative | 1e-14 |
 | `test_gaussian_variance_exact_per_axis` | anisotropic variances (16, 16, 36 nm²), periodic and reflecting | 1e-9 |
 | `test_lattice_variance_exact_even_for_small_sigma` | variance exactly σ² at σ = 0.3 sample | 1e-12 |
 | `test_peb_axes_independent_and_commuting` | lateral-only and vertical-only bakes leave the other axis' projections unchanged; the passes commute | — |
 | `test_depth_profile_uniform_scale_matches_lattice_and_gaussian` | a uniform depth profile reproduces the reflecting lattice kernel and converges to the continuous Gaussian at second order (2.46·10⁻³ → 6.3·10⁻⁴ from dz = 4 to 2 nm) | 1e-12 |
-| `test_depth_profile_conserves_mass_and_slows_low_d_region` | variance 36 nm² where $D = D_\mathrm{ref}$ and 3.6 nm² where $D$ is 10× lower; mass conserved; non-negative | — |
+| `test_depth_profile_conserves_mass_and_slows_low_d_region` | variance 36 nm² where D = D_ref and 3.6 nm² where D is 10× lower; mass conserved; non-negative | — |
 | `test_peb_zero_sigma_identity_and_invalid_params` | identity at σ = 0; invalid parameters rejected | — |
 
 **CAR bake**
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_car_no_quencher_no_diffusion_exact_exponential` | $m = e^{-k_\mathrm{amp}h_0t}$ = $e^{-1.2}, e^{-3}, e^{-5.4}$, in one exact step or many | 1e-12 |
-| `test_car_reaction_only_matches_rk4_fixtures` | four reaction-only cases (incl. a stiff $k_q$ = 50 s⁻¹ one) against an independent RK4 integration | 1e-10 |
-| `test_car_pure_diffusion_variance_is_2dt` | variance $2Dt$ per axis (6, 6, 3 nm² with $D_z/D_{xy}$ = 0.5), periodic and reflecting | 1e-8 |
-| `test_car_mass_balance` | $\sum(h - q)$ conserved and $\sum h$ + neutralized $= \sum h_0$ | 1e-12 |
-| `test_car_quencher_reduces_deprotection_and_sharpens_edge` | raising $q_0$ from 0 to 0.3 lowers the mean deprotection (0.654 → 0.366) and raises the edge slope (0.042 → 0.077 nm⁻¹) monotonically; the unexposed line stays protected ($m$ > 0.999) | — |
-| `test_car_strang_splitting_is_second_order` | halving Δt reduces the error ≈ 4× for $m$ and $h$ | — |
+| `test_car_no_quencher_no_diffusion_exact_exponential` | m = exp(−k_amp·h₀·t) = e^(−1.2), e^(−3), e^(−5.4), in one exact step or many | 1e-12 |
+| `test_car_reaction_only_matches_rk4_fixtures` | four reaction-only cases (incl. a stiff k_q = 50 s⁻¹ one) against an independent RK4 integration | 1e-10 |
+| `test_car_pure_diffusion_variance_is_2dt` | variance 2Dt per axis (6, 6, 3 nm² with D_z/D_xy = 0.5), periodic and reflecting | 1e-8 |
+| `test_car_mass_balance` | Σ(h − q) conserved and Σh + neutralized = Σh₀ | 1e-12 |
+| `test_car_quencher_reduces_deprotection_and_sharpens_edge` | raising q₀ from 0 to 0.3 lowers the mean deprotection (0.654 → 0.366) and raises the edge slope (0.042 → 0.077 nm⁻¹) monotonically; the unexposed line stays protected (m > 0.999) | — |
+| `test_car_strang_splitting_is_second_order` | halving Δt reduces the error ≈ 4× for m and h | — |
 | `test_car_default_step_is_accuracy_limited`, `test_car_2d_writes_protected_fraction`, `test_car_zero_time_identity_and_invalid_params` | the automatic step; the 2-D call equals the single-slice 3-D call (the Mack rate then develops the exposed centre > 100× faster than the edges); guards | — |
 
 Cross-model pins in [`volumetric.rs`](../../crates/highuvlith-core/src/volumetric.rs): `test_z_mean_matches_effective_coupling` shows the exact transfer-matrix `S(z)` averages to this page's coupling factor for a non-bleaching stack; `test_apply_peb_models` checks the CAR exact limit through the volumetric pipeline. Python: `test_peb_car_exact_limit_and_mass_balance`, `test_peb_gaussian_anisotropic_moments` in `tests/python/test_volumetric.py`.

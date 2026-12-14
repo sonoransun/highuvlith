@@ -4,9 +4,9 @@ description: "Linac-driven free-electron lasers as EUV sources: the SASE bandwid
 
 # XFEL
 
-**Status:** ✅ Implemented (🧪 CW-SC and ERL presets) — SASE bandwidth from a machine-derived Pierce parameter, Gamma mode statistics and the resulting dose jitter are live; gain length and saturation are 1D + Ming-Xie estimates; 0.1 W FEL output for the FLASH-class preset · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🧪 CW-SC and ERL presets) — SASE bandwidth, pulse-energy statistics and the resulting dose jitter are derived from the machine; gain length and saturation are 1D and Ming Xie estimates; the FLASH-class preset gives 0.1 W of FEL output · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Linac-driven free-electron lasers (FLASH, FERMI, LCLS, the European XFEL, SwissFEL) deliver femtosecond pulses of extreme peak power from the EUV to hard X-rays. For lithography their interest is threefold: single-shot full-field exposure studies, statistics — a SASE FEL starts from electron shot noise, so its spectrum and pulse energy fluctuate shot to shot and that jitter propagates into dose jitter and LER — and average power, because superconducting CW linacs and energy-recovery linacs push the repetition rate to the MHz–100 MHz range, the route by which FEL-based EUV sources are proposed to reach the kilowatt class.</p>
+<p class="huv-lead">Linac-driven free-electron lasers deliver femtosecond pulses from the EUV to hard X-rays; a SASE machine starts from electron shot noise, so every pulse differs. <code>XfelSource</code> derives that fluctuation from the machine and feeds it to the stochastic module as dose jitter. The FLASH-class preset gives 0.1 W of FEL output; the kilowatt presets are design projections, not machines. Use it for dose-jitter studies and FEL power scaling, not as an existing EUV source.</p>
 
 <div class="huv-physics" markdown>
 
@@ -18,14 +18,6 @@ description: "Linac-driven free-electron lasers as EUV sources: the SASE bandwid
 <figcaption><strong>Energy-recovery-linac FEL: accelerate, lase, then decelerate the same beam in the same cavities.</strong> The spent beam returns half an RF period late and hands its energy back before a low-energy dump, so the beam current — and the average FEL power — can far exceed what single-pass RF power would allow. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
-<figure markdown="span">
-
-![Gamma-distribution pulse-energy densities for the FLASH-class, CW-SC and ERL SASE presets with 3, 6 and 16 longitudinal modes and the seeded FERMI preset as a line, then the effective dose jitter falling as one over root N with each preset's pulses per exposure point marked between 6,000 and 42,000.](../assets/images/sim/sources-xfel-sase-statistics-light.png#gh-light-mode-only)
-![Gamma-distribution pulse-energy densities for the FLASH-class, CW-SC and ERL SASE presets with 3, 6 and 16 longitudinal modes and the seeded FERMI preset as a line, then the effective dose jitter falling as one over root N with each preset's pulses per exposure point marked between 6,000 and 42,000.](../assets/images/sim/sources-xfel-sase-statistics-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>SASE jitter, and how the scanner averages it away.</strong> (a) A pulse of M longitudinal modes has a Gamma(M) energy distribution with σ_E/⟨E⟩ = 1/√M — 57 % for the FLASH-class preset, 42 % and 25 % for the CW-SC and ERL projections; the seeded FERMI-class preset keeps a residual 2 %. (b) The throughput model's pulses per exposure point divide that jitter by √N to the 0.01–0.6 % level. These are the model's statistics, not measured FLASH shot statistics. <em>Model: XFEL (SASE / seeded) ✅ (🧪 CW-SC and ERL presets) · Dose-limited wafer throughput 🔶.</em></figcaption>
-</figure>
-
 <!-- huv-table: stack -->
 
 | What is modeled | Grade | Dominant approximation | Details |
@@ -35,11 +27,7 @@ description: "Linac-driven free-electron lasers as EUV sources: the SASE bandwid
 | Gain length and saturation | 🔶 Simplified | 1D + the Ming Xie fit (≈ 10–20 % inside its range) | [Full formulas](#key-equations) |
 | Wafers per hour from the FEL output | 🔶 Simplified | ten 0.70 mirrors and a 0.65 mask, lumped overheads (the ERL sits at the ceiling) | [throughput](index.md#dose-limited-throughput) |
 
-**Same thing elsewhere:** Python `SourceConfig.xfel_flash_13nm5()` · TOML `[source] type = "xfel"` · CLI `highuvlith sources --family xfel` · GUI Source panel · physics → [Stochastics in the pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead"><code>XfelSource</code> computes the fluctuation magnitude from first principles and feeds it to the stochastic module: with machine parameters attached (all presets) the undulator K is derived from the wavelength set-point and the Pierce parameter ρ from the electron beam, so bandwidth, mode count and jitter follow from the machine. The deliberate contrast with the synchrotron page: XFEL undulators are gap-tunable and operators dial a photon energy, so the wavelength here is an honest set-point, whereas a storage-ring undulator's wavelength follows from its fixed K. The kilowatt presets are projections of what the FEL physics allows, not machines.</p>
 
 <div class="huv-glance" markdown>
 
@@ -50,8 +38,9 @@ description: "Linac-driven free-electron lasers as EUV sources: the SASE bandwid
 | Coherence → pupil | 0.85 (SASE), 0.95 (seeded) → coherent-core σ through the Gaussian–Schell bridge |
 | Power | FLASH-class 0.1 W, FERMI-class 1 mW **FEL output** (measured-class pulse energies); CW-SC ≈ 135 W and ERL ≈ 10.5 kW — design projections |
 | Presets | `xfel_flash_13nm5()`, `xfel_fermi_seeded()`, `xfel_cw_sc_13nm5()`, `xfel_erl_13nm5()` |
-| Grade | ✅ Implemented (🧪 CW-SC and ERL presets) |
 | Compare with | [Synchrotron](synchrotron.md) · [LPA-FEL](lpa-fel.md) · [SSMB](ssmb.md) · future: [Accelerator light sources](../future/accelerator-light-sources.md#the-bar-to-clear-power-at-intermediate-focus) |
+
+**Same thing elsewhere:** Python `SourceConfig.xfel_flash_13nm5()` · TOML `[source] type = "xfel"` · CLI `highuvlith sources --family xfel` · GUI Source panel · physics → [Stochastics in the pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -103,6 +92,8 @@ with the nineteen coefficients a₁ … a₁₉ = 0.45, 0.57, 0.55, 1.6, 3, 2, 0
 
 ## Real machines
 
+Linac-driven FELs — FLASH, FERMI, LCLS, the European XFEL, SwissFEL — deliver femtosecond pulses of extreme peak power. For lithography their interest is threefold: single-shot full-field exposure studies; statistics, because the shot-to-shot fluctuation of spectrum and pulse energy propagates into dose jitter and LER; and average power, because superconducting CW linacs and energy-recovery linacs push the repetition rate to the MHz–100 MHz range, the route by which FEL-based EUV sources are proposed to reach the kilowatt class.
+
 <!-- huv-table: stack -->
 
 | Machine / concept | λ | Mode | Pulse energy, duration, rate | Plane / provenance | Reference |
@@ -127,6 +118,16 @@ The HVM requirement band at intermediate focus is ~250 W rising to ~1 kW ([LPP](
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Gamma-distribution pulse-energy densities for the FLASH-class, CW-SC and ERL SASE presets with 3, 6 and 16 longitudinal modes and the seeded FERMI preset as a line, then the effective dose jitter falling as one over root N with each preset's pulses per exposure point marked between 6,000 and 42,000.](../assets/images/sim/sources-xfel-sase-statistics-light.png#gh-light-mode-only)
+![Gamma-distribution pulse-energy densities for the FLASH-class, CW-SC and ERL SASE presets with 3, 6 and 16 longitudinal modes and the seeded FERMI preset as a line, then the effective dose jitter falling as one over root N with each preset's pulses per exposure point marked between 6,000 and 42,000.](../assets/images/sim/sources-xfel-sase-statistics-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>SASE jitter, and how the scanner averages it away.</strong> (a) M longitudinal modes give a Gamma(M) pulse energy with σ_E/⟨E⟩ = 1/√M: 57 % for the FLASH-class preset, 42 % and 25 % for the CW-SC and ERL projections, a residual 2 % for seeded FERMI-class; (b) the throughput model's pulses per point divide it by √N, to 0.01–0.6 %. Model statistics, not measured FLASH shots. <em>Model: XFEL (SASE / seeded) ✅ (🧪 CW-SC and ERL presets) · Dose-limited wafer throughput 🔶.</em></figcaption>
+</figure>
+
+With machine parameters attached (all presets) the undulator K is derived from the wavelength set-point and the Pierce parameter ρ from the electron beam, so bandwidth, mode count and jitter follow from the machine. The deliberate contrast with the [synchrotron](synchrotron.md) page: XFEL undulators are gap-tunable and operators dial a photon energy, so the wavelength here is a set-point, whereas a storage-ring undulator's wavelength follows from its fixed K.
 
 [`XfelSource`](../../crates/highuvlith-core/src/source_models/xfel.rs) stores an `XfelMode` (`Sase { pierce_parameter }` or `SelfSeeded { rel_bandwidth }`), the wavelength set-point, pulse metadata, `transverse_coherence_fraction`, `spectral_samples`, `illumination`, `sase_spike_seed` and an optional `machine: FelMachine` (energy, undulator period and length, and the beam's peak current, normalised emittance, energy spread and β).
 
@@ -248,10 +249,17 @@ The keys the CLI reads for `type = "xfel"` (`XFEL_KEYS` with the `XFEL_MACHINE_K
 
 ## References
 
-1. E. L. Saldin, E. A. Schneidmiller, M. V. Yurkov, *The Physics of Free Electron Lasers* (Springer, 2000); P. Schmüser, M. Dohlus, J. Rossbach, C. Behrens, *Free-Electron Lasers in the Ultraviolet and X-Ray Regime*, 2nd ed. (Springer, 2014).
-2. Z. Huang, K.-J. Kim, "Review of x-ray free-electron laser theory," *Phys. Rev. ST Accel. Beams* **10**, 034801 (2007); M. Xie, "Design optimization for an X-ray free electron laser driven by SLAC linac," *Proc. PAC'95*.
-3. W. Ackermann et al., *Nat. Photon.* **1**, 336 (2007) — FLASH; S. Schreiber, B. Faatz, *High Power Laser Sci. Eng.* **3**, e20 (2015) — FLASH average SASE power. [5], [10]
-4. E. Allaria et al., *Nat. Photon.* **6**, 699 (2012) — FERMI; P. Emma et al., *Nat. Photon.* **4**, 641 (2010) — LCLS; W. Decking et al., *Nat. Photon.* **14**, 391 (2020) — European XFEL; E. Prat et al., *Nat. Photon.* **14**, 748 (2020) — SwissFEL. [6]–[9]
-5. N. Nakamura et al., ERL2015 (JACoW), doi:10.18429/JACoW-ERL2015-MOPCTH010 — the KEK ERL EUV-FEL design [11]; E. Hosler et al., *Proc. SPIE* **9422**, 94220D (2015) — FEL-based EUV lithography sources [12].
+1. E. L. Saldin, E. A. Schneidmiller, M. V. Yurkov, *The Physics of Free Electron Lasers* (Springer, 2000).
+2. P. Schmüser, M. Dohlus, J. Rossbach, C. Behrens, *Free-Electron Lasers in the Ultraviolet and X-Ray Regime*, 2nd ed. (Springer, 2014).
+3. Z. Huang, K.-J. Kim, "Review of x-ray free-electron laser theory," *Phys. Rev. ST Accel. Beams* **10**, 034801 (2007).
+4. M. Xie, "Design optimization for an X-ray free electron laser driven by SLAC linac," *Proc. PAC'95*.
+5. W. Ackermann et al., *Nat. Photon.* **1**, 336 (2007) — FLASH.
+6. E. Allaria et al., *Nat. Photon.* **6**, 699 (2012) — FERMI.
+7. P. Emma et al., *Nat. Photon.* **4**, 641 (2010) — LCLS.
+8. W. Decking et al., *Nat. Photon.* **14**, 391 (2020) — European XFEL.
+9. E. Prat et al., *Nat. Photon.* **14**, 748 (2020) — SwissFEL.
+10. S. Schreiber, B. Faatz, *High Power Laser Sci. Eng.* **3**, e20 (2015) — FLASH average SASE power.
+11. N. Nakamura et al., ERL2015 (JACoW), doi:10.18429/JACoW-ERL2015-MOPCTH010 — the KEK ERL EUV-FEL design.
+12. E. Hosler et al., *Proc. SPIE* **9422**, 94220D (2015) — FEL-based EUV lithography sources.
 
 **Where next:** ← [Synchrotron](synchrotron.md) · [LPA-FEL](lpa-fel.md) → · Related: [Accelerator light sources](../future/accelerator-light-sources.md) · [Capability matrix](../capability-matrix.md#light-sources)

@@ -60,12 +60,16 @@ OUT = registry.IMAGES / "diagrams"
 GENERATOR = "docs/figures/diagrams/make_process_schematics.py"
 MODULE = "make_process_schematics.py"
 
-# Text sizes: the Physics Strip shows these at half the column width, so primary labels
-# sit well above the 12.5-unit floor and strokes are 1.5–2.5 units.
-T_TITLE = 16
-T_LABEL = 14
-T_SMALL = 13
-T_MIN = 12.5
+# Text sizes: the schematics sit at the full 688 px page column (scale 0.72), so every label takes at
+# least the small token (14 units -> 10 px); titles 16.5 (11.8 px). Strokes are 1.5–2.5 units.
+T_TITLE = K.BASE + 1
+T_LABEL = K.LABEL
+T_SMALL = K.SMALL
+T_MIN = K.SMALL
+#: Sub- and superscripts in ``rich`` text: 0.8 of the line's size, but never below the small token
+#: (14 units, 10 px at the column) — on a 14-unit line they keep the line's size and read as sub- or
+#: superscripts by their baseline shift alone.
+SUBSUP_SCALE = 0.8
 
 TRAILER = "<em>Schematic, not to scale.</em>"
 
@@ -97,7 +101,7 @@ def rich(s: K.Svg, x: float, y: float, text: str, size: float = T_LABEL, anchor:
         pos = m.end()
     if pos < len(text):
         parts.append((text[pos:], 0))
-    small = size * 0.76
+    small = max(size * SUBSUP_SCALE, T_SMALL)
     shift = size * 0.27
     spans = []
     pending = 0.0
@@ -262,7 +266,7 @@ def draw_thinfilm(theme: str) -> str:
     s.text(xi - L * math.sin(a0) - 6, yi - L * math.cos(a0) - 6, "incident (TE / TM)", size=T_SMALL, anchor="end", color="blue")
     s.text(xi + L * math.sin(a0) + 8, yi - L * math.cos(a0) - 6, "reflected r", size=T_SMALL, anchor="start", color="orange")
     rich(s, x0 + 10, bounds[0][0] + 56, "s = n_0 sin θ_0 is invariant", size=T_SMALL, anchor="start", color="ink2", italic=True)
-    rich(s, x1 - 8, yi - 12, "U_0 = 1 + r   V_0 = η_0(1 − r)", size=T_LABEL, anchor="end", color="ink", weight=600)
+    rich(s, x1 - 8, yi - 12, "U_0 = 1 + r\u2003V_0 = η_0(1 − r)", size=T_LABEL, anchor="end", color="ink", weight=600)
     s.circle(xi, yi, 4.2, fill="ink", stroke="surface", sw=1.2)
 
     # forward (+) and backward (−) waves in the three film layers, then the transmitted wave
@@ -318,7 +322,7 @@ def draw_thinfilm(theme: str) -> str:
     s.text(px0 - 30, bounds[3][1] + 20, "standing wave;", size=T_SMALL, anchor="start", color="ink2")
     rich(s, px0 - 30, bounds[3][1] + 37, "its mean swings with d_2", size=T_SMALL, anchor="start", color="ink2")
 
-    rich(s, x0, H - 14, "R = |r|²   T = Re η_s |t|² / Re η_0   ·   fields e^{i(kz − ωt)}, n_j = n + ik with k ≥ 0",
+    rich(s, x0, H - 14, "R = |r|²\u2003T = Re η_s |t|² / Re η_0\u2003·\u2003fields e^{i(kz − ωt)}, n_j = n + ik with k ≥ 0",
          size=T_SMALL, anchor="start", color="ink2")
     return s.render()
 
@@ -328,7 +332,7 @@ THINFILM_ALT = ("Cross-section of a superstrate, top coat, resist, BARC and subs
                 "q and η, the stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r), and the standing wave of period "
                 "λ/2n in the resist.")
 THINFILM_CAPTION = (
-    "<strong>Mechanism.</strong> Each layer j carries a forward and a backward wave; its normal wavevector "
+    "<strong>One matrix per layer gives r, t and the standing wave.</strong> Each layer j carries a forward and a backward wave; its normal wavevector "
     "q_j = √(n_j² − s²) and tilted admittance η_j fill one 2×2 matrix M_j, and the ordered product M = Π M_j gives r "
     "and t from the superstrate and substrate admittances. The stack-top fields U₀ = 1 + r and V₀ = η₀(1 − r) "
     "propagated downward give the in-film intensity S(z), whose standing wave has period λ/2n in the resist. "
@@ -384,7 +388,7 @@ def draw_resist_chain(theme: str) -> str:
     s = K.Svg(W, H, theme, "The resist chain: one chemistry, a 2-D and a volumetric path",
               RESIST_ALT, generator=GENERATOR)
     n = len(CHAIN_STEPS)
-    bw, bh, gap = 130, 100, 20
+    bw, bh, gap = 140, 100, 14
     x0 = (W - (n * bw + (n - 1) * gap)) / 2
     yc = H / 2
     boxes = []
@@ -406,16 +410,16 @@ def draw_resist_chain(theme: str) -> str:
         s.rect(x, y, w, h, fill=s.tint(hue, 0.05), stroke=hue, sw=1.2, rx=7, dash="5 4")
         s.text(x + 12, y + 20, title, size=T_LABEL, anchor="start", color="ink", weight=600)
         for k, ln in enumerate(lines):
-            rich(s, x + 12, y + 40 + k * 17, ln, size=T_SMALL, anchor="start", color="ink2")
+            rich(s, x + 12, y + 42 + k * 18, ln, size=T_SMALL, anchor="start", color="ink2")
 
-    lw, lh = 330, 96
+    lw, lh = 384, 100
     top_y, bot_y = 24, H - lh - 36
     lx_in, lx_out = x0 - 10, W - x0 - lw + 10
     # the 2-D path (above the chain)
     lane_box(lx_in, top_y, lw, lh, "2-D path — depth-averaged exposure",
              ["I_{eff} = I_{aer} · (1 − e^{−αd}) / αd", "one Beer–Lambert coupling scalar,", "bleaching frozen at m = 1"], "hue:nodes")
     _slab(s, lx_in + lw - 78, top_y + 36, 60, 30)
-    s.text(lx_in + lw - 48, top_y + 86, "one scalar", size=T_MIN, color="ink2")
+    s.text(lx_in + lw - 48, top_y + 88, "one scalar", size=T_MIN, color="ink2")
     lane_box(lx_out, top_y, lw, lh, "2-D develop() — centre row, vertical etch",
              ["h(x) = max(d − R(m(x, y_c))·t, 0)", "a 1-D cross-section: no lateral front,", "no sidewall, no depth variation"], "hue:nodes")
     px, py = lx_out + lw - 80, top_y + 44
@@ -425,9 +429,9 @@ def draw_resist_chain(theme: str) -> str:
     lane_box(lx_in, bot_y, lw, lh, "Volumetric path — z-resolved exposure",
              ["I(x, y, z) = I_{aer}(x, y; d_0 + z/n_r) · S(z)", "exact thin-film standing wave S(z),", "split-step bleaching"], "hue:future")
     _slab(s, lx_in + lw - 78, bot_y + 36, 60, 30, stripes=3)
-    s.text(lx_in + lw - 48, bot_y + 86, "S(z) bands", size=T_MIN, color="ink2")
+    s.text(lx_in + lw - 48, bot_y + 88, "S(z) bands", size=T_MIN, color="ink2")
     lane_box(lx_out, bot_y, lw, lh, "3-D development — depth map · FMM · level set",
-             ["|∇T| = 1/R  or  φ_t + R|∇φ| = 0", "sidewalls, undercut, surface inhibition,", "developer ageing and loading"], "hue:future")
+             ["|∇T| = 1/R\u2002or\u2002φ_t + R|∇φ| = 0", "sidewalls, undercut, surface inhibition,", "developer ageing and loading"], "hue:future")
     px, py = lx_out + lw - 80, bot_y + 40
     s.rect(px, py, 60, 26, "resist", sw=0.9)
     s.polyline([(px + 14, py), (px + 20, py + 26), (px + 40, py + 26), (px + 46, py)], "surface", 0.0, fill="surface", close=True)
@@ -458,7 +462,7 @@ RESIST_ALT = ("Six-step resist chain from photon to dissolution rate (photon, PA
               "diffusion, deprotection, Mack or threshold rate) with the depth-averaged 2-D path above it and the "
               "z-resolved volumetric path below it, branching at exposure and rejoining at development.")
 RESIST_CAPTION = (
-    "<strong>Mechanism.</strong> One chemistry, two dimensionalities: photons decompose the photo-active compound or "
+    "<strong>One chemistry, fed in 2-D from above or in 3-D from below.</strong> Photons decompose the photo-active compound or "
     "photo-acid generator (m = exp(−C·D·I)), the bake diffuses the latent image (a Gaussian blur, or the acid–quencher "
     "reaction–diffusion of a chemically amplified resist), and the Mack or threshold rate R(m) turns the protected "
     "fraction into dissolution. The 2-D path feeds it one depth-averaged coupling scalar and etches the centre row "
@@ -554,15 +558,16 @@ def draw_grayscale(theme: str) -> str:
     # (4) the relief: a blazed grating sawtooth cut into the resist
     x = xs[3]
     top, base = 118, 262
+    rw = pw - 36  # the relief leaves room inside the canvas for its thickness dimension
     pts = [(x, top)]
     for p in range(GRAY_PERIODS):
-        xa = x + pw * p / GRAY_PERIODS
-        xb = x + pw * (p + 1) / GRAY_PERIODS
+        xa = x + rw * p / GRAY_PERIODS
+        xb = x + rw * (p + 1) / GRAY_PERIODS
         pts += [(xa, top), (xb - 0.01, base - 20)]
-    pts += [(x + pw, top), (x + pw, base), (x, base)]
+    pts += [(x + rw, top), (x + rw, base), (x, base)]
     s.polyline(pts, s.stroke("resist"), 1.2, fill=s.fill("resist"), close=True)
-    s.rect(x, base, pw, 14, "substrate", sw=0.8)
-    _dim_v(s, x + pw + 10, top, base, "T_r", side="right")
+    s.rect(x, base, rw, 14, "substrate", sw=0.8)
+    _dim_v(s, x + rw + 8, top, base, "T_r", side="right")
     s.text(x + pw / 2, base + 32, "blazed grating in positive resist", size=T_MIN, color="ink2")
     rich(s, x + pw / 2, 322, "h = T_r − depth(D·I)", size=T_MIN, color="ink2")
 
@@ -575,7 +580,7 @@ GRAYSCALE_ALT = ("Four panels in a row: a continuous-tone mask transmittance T(x
                  "images to, the log-linear contrast curve rising from D_th to D_clear with slope γ, and the resulting "
                  "blazed resist relief h = T_r·(1 − f(D)) on its substrate.")
 GRAYSCALE_CAPTION = (
-    "<strong>Mechanism.</strong> A continuous-tone mask sets the local dose through the same diffraction engine that "
+    "<strong>Transmittance sets the dose; the contrast curve turns dose into height.</strong> A continuous-tone mask sets the local dose through the same diffraction engine that "
     "images binary masks; the log-linear contrast curve f(D) = clamp(γ·log₁₀(D/D_th), 0, 1) converts dose to removed "
     "depth, and the height map is h = T_r·(1 − f(D)). The 2.5-D path is per pixel: standing waves, bake and lateral "
     "development belong to the volumetric path. "
@@ -763,7 +768,7 @@ INTERFERENCE_ALT = ("Three x–z projections of interference-lithography beams: 
                     "beams at azimuths 0°, 120° and 240° (hexagonal lattice), and a central beam plus a 60° umbrella "
                     "(3-D lattice).")
 INTERFERENCE_CAPTION = (
-    "<strong>Mechanism.</strong> Each beam is an infinite plane wave polarized perpendicular to its k-vector; two beams "
+    "<strong>Two, three or four beams write a 1-D, 2-D or 3-D lattice.</strong> Each beam is an infinite plane wave polarized perpendicular to its k-vector; two beams "
     "at ±θ write a 1-D grating whose period λ/(2·sin θ_air) survives refraction because the transverse wavevector is "
     "conserved across the interface, three beams at azimuths 0°, 120° and 240° write a hexagonal lattice, and a central "
     "beam plus a three-beam umbrella writes a 3-D lattice. Air-side half-angles 30°, 30° and 60° into n = 1.6, the engine "
@@ -905,7 +910,7 @@ TALBOT_ALT = ("Four schemes behind a transmission grating: a fixed gap inside th
               "with the gap scanned over one Talbot length, achromatic Talbot beyond z_A = 2p²/Δλ with a broadband "
               "source, and two gratings whose +m and −m orders cross at ±θ to print fringes of period p/2m.")
 TALBOT_CAPTION = (
-    "<strong>Mechanism.</strong> A grating re-images itself every Talbot length z_T = 2p²/λ with a half-period-shifted "
+    "<strong>Four ways to copy a grating without a lens; three escape the fragile fixed gap.</strong> A grating re-images itself every Talbot length z_T = 2p²/λ with a half-period-shifted "
     "copy in between, so a fixed gap is fragile; displacement Talbot scans the gap over z_T and achromatic Talbot uses a "
     "band Δλ beyond z_A = 2p²/Δλ, both leaving a stationary image of period p/2. Two gratings whose +m and −m orders "
     "cross at ±θ print fringes of period p/2m whatever the wavelength. "
@@ -926,16 +931,16 @@ def draw_liga(theme: str) -> str:
     bh = 44   # the beam band height
     # the storage ring arc and the bending magnet
     s.path(f"M{K.fmt(40)},{K.fmt(yb + 150)} A 230,230 0 0,1 {K.fmt(150)},{K.fmt(yb)}", stroke="axis", sw=2.0, dash="6 5")
-    s.rect(96, yb - 34, 58, 68, "metal", sw=1.0, rx=4)
-    s.text(125, yb - 6, "bending", size=T_MIN, color="ink", weight=600)
-    s.text(125, yb + 10, "magnet", size=T_MIN, color="ink", weight=600)
+    s.rect(80, yb - 34, 74, 68, "metal", sw=1.0, rx=4)
+    s.text(117, yb - 6, "bending", size=T_MIN, color="ink", weight=600)
+    s.text(117, yb + 11, "magnet", size=T_MIN, color="ink", weight=600)
     s.circle(150, yb, 4.5, fill="blue", stroke="surface", sw=1.2)
     s.text(60, yb + 150 + 20, "storage ring: E, B, I", size=T_MIN, anchor="start", color="ink2")
-    s.text(125, yb - 46, "e⁻", size=T_MIN, color="blue")
+    s.text(117, yb - 46, "e⁻", size=T_MIN, color="blue")
     # the white beam (tangent)
     grad = s.gradient_h("liga-beam", [(0.0, s.tint("violet", 0.55)), (1.0, s.tint("violet", 0.18))])
-    s.rect(154, yb - bh / 2, 428, bh, fill=grad, stroke="none")
-    s.line(154, yb, 582, yb, "violet", 1.4, arrow="end", opacity=0.9)
+    s.rect(154, yb - bh / 2, 408, bh, fill=grad, stroke="none")
+    s.line(154, yb, 562, yb, "violet", 1.4, arrow="end", opacity=0.9)
     s.text(160, yb + 54, "white beam: multi-keV, broadband, almost no diffraction", size=T_MIN, anchor="start", color="ink2")
     # stations along the beam: Be window, filter(s)
     for xx, mat, lab1, lab2 in ((300, "glass", "Be window", ""), (392, "metal", "filter(s)", "Al · Kapton")):
@@ -951,7 +956,7 @@ def draw_liga(theme: str) -> str:
     s.text(186, 58, "photons / ln E", size=T_MIN, anchor="start", color="ink2", italic=True)
     s.text(500, 110, "E →", size=T_MIN, anchor="start", color="ink2")
     # the mask: a Ti membrane with Au absorbers on its downstream face
-    mx = 586
+    mx = 566
     s.rect(mx, yb - 110, 6, 220, fill=s.tint("aqua", 0.45), stroke="aqua", sw=0.8)
     openings = [(yb - 110, yb - 72), (yb - 30, yb + 12), (yb + 58, yb + 110)]
     y_prev = yb - 110
@@ -959,15 +964,15 @@ def draw_liga(theme: str) -> str:
         if ya > y_prev:
             s.rect(mx + 6, y_prev, 16, ya - y_prev, "absorber", sw=0.6)
         y_prev = yb2
-    s.text(mx + 12, yb - 150, "mask", size=T_SMALL, color="ink", weight=600)
-    s.text(mx + 12, yb - 134, "Ti membrane 2 µm", size=T_MIN, color="ink2")
-    s.text(mx + 12, yb - 120, "Au absorber 20 µm", size=T_MIN, color="ink2")
+    s.text(mx + 30, yb - 168, "mask", size=T_SMALL, color="ink", weight=600)
+    s.text(mx + 30, yb - 152, "Ti membrane 2 µm", size=T_MIN, color="ink2")
+    s.text(mx + 30, yb - 136, "Au absorber 20 µm", size=T_MIN, color="ink2")
     # the gap and the resist on its substrate; depth z runs along the beam
     rx = mx + 22 + 44
-    rw, rh = 150, 220
+    rw, rh = 168, 220
     s.rect(rx, yb - 110, rw, rh, "resist", sw=0.9)
     s.rect(rx + rw, yb - 110, 26, rh, "substrate", sw=0.8)
-    s.text(rx + rw / 2, yb - 122, "PMMA 10–1000 µm", size=T_SMALL, color="ink", weight=600)
+    s.text(rx + rw / 2, yb - 117, "PMMA 10–1000 µm", size=T_SMALL, color="ink", weight=600)
     s.text(rx + rw + 13, yb + 128, "substrate", size=T_MIN, color="ink2")
     gdose = s.gradient_h("liga-dose", [(0.0, s.tint("violet", 0.70)), (1.0, s.tint("violet", 0.12))])
     for (ya, yb2) in openings:
@@ -982,7 +987,7 @@ def draw_liga(theme: str) -> str:
     s.text(rx + 6, yb - 46, "depth, more slowly", size=T_MIN, anchor="start", color="ink2")
     s.text(rx + 6, yb - 32, "once hardened", size=T_MIN, anchor="start", color="ink2")
     # the scan
-    sx = rx + rw + 26 + 22
+    sx = rx + rw + 26 + 18
     s.line(sx, yb - 100, sx, yb + 100, "ink2", 1.4, arrow="both")
     s.text(sx + 8, yb - 6, "scan mask +", size=T_MIN, anchor="start", color="ink2")
     s.text(sx + 8, yb + 10, "substrate", size=T_MIN, anchor="start", color="ink2")
@@ -996,7 +1001,7 @@ LIGA_ALT = ("Beam path of LIGA shadow printing from a storage-ring bending magne
             "a Ti-membrane mask with 20 µm Au absorbers, a gap g and a 10–1000 µm PMMA resist on its substrate, with "
             "the spectrum hardening at each station and the scan direction marked.")
 LIGA_CAPTION = (
-    "<strong>Mechanism.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, "
+    "<strong>No optic: a 1:1 shadow cast deep into PMMA.</strong> A bending-magnet white beam passes a Be window and filters that harden its spectrum, "
     "then a Ti-membrane mask with Au absorbers casts a 1:1 shadow across a gap g into 10–1000 µm of PMMA while mask and "
     "substrate scan through the fan; there is no optic, and the dose at depth z is set by the hardened spectrum at "
     "d = g + z. Simulation ends at the developed resist: electroforming and molding are not modelled. "
@@ -1178,14 +1183,13 @@ GHOST_ALT = ("Three electron columns: a beam crosses an emitter; the photon born
              "mask and bucket detector; camera and quota; chip and fibre. Gate, filter, lens: assumed.")
 GHOST_TRAILER = "<em>Schematic, not to scale; dashed parts are assumed and no such writer exists.</em>"
 GHOST_CAPTION = (
-    "<strong>Mechanism.</strong> A fast electron that crosses a thin membrane sometimes leaves one photon behind; the "
-    "experiments only detected such pairs in coincidence and imaged with them, but here the detected photon (the herald) "
-    "opens a gate for its partner electron, which an energy filter and a demagnifying lens pass on to the resist. (a) "
-    "With an optical mask and a detector without spatial resolution in the photon arm, the gated electrons would print a "
-    "demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the experiment's "
-    "camera recorded the electrons) instead locates each electron through its photon, and a quota per address pixel "
-    "counts the dose, without a mask; (c) a single-mode source on a photonic chip heralds "
-    "through a fibre, and the pattern comes from scanning a counted probe. "
+    "<strong>Three photon arms, three ways a heralded electron could write.</strong> A fast electron that crosses a "
+    "thin membrane sometimes leaves one photon behind; the experiments only detected such pairs in coincidence and "
+    "imaged with them, but here the detected photon (the herald) opens a gate for its partner electron on its way to "
+    "the resist. (a) Behind an optical mask and a detector without spatial resolution, the gated electrons would print "
+    "a demagnified image of a mask they never touch, at a Poisson dose; (b) a camera in the photon arm (the "
+    "experiment's camera recorded the electrons) locates each electron, and a quota per address pixel counts the dose, "
+    "without a mask; (c) a photonic-chip source heralds through a fibre and a scanned, counted probe writes the pattern. "
     + GHOST_TRAILER
 )
 

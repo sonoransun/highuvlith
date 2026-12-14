@@ -37,6 +37,13 @@ OUT = registry.IMAGES / "diagrams"
 GENERATOR = "docs/figures/diagrams/make_pipeline_diagrams.py"
 CORE_SRC = REPO / "crates" / "highuvlith-core" / "src"
 
+# Type: these strips sit at the full 688 px page column (scale 0.72), so names take the base size
+# (15.5 units -> 11 px), notes and labels the small size (14 -> 10 px), never less.
+T_NAME = K.BASE + 1
+T_BODY = K.BASE
+T_NOTE = K.SMALL
+T_CHIP = K.SMALL / 0.9  # chip text is 0.9 × the chip size (tokens.CHIP font_scale): 14 units, the 10 px floor
+
 # ---------------------------------------------------------------------------
 # D2 data: stage -> (two-word subtitle, matrix row whose headline grade is the chip)
 # ---------------------------------------------------------------------------
@@ -48,7 +55,7 @@ STAGE_ROWS: dict[str, tuple[str, str]] = {
     "Image": ("Hopkins / SOCS", "Hopkins imaging (factorized TCC/SOCS)"),
     "Film": ("standing waves", "Thin-film transfer matrix"),
     "Resist": ("bake · develop", "Volumetric (z-resolved) exposure"),
-    "Metrics": ("CD · NILS · window", "CD / ILS / NILS / MEEF metrics"),
+    "Metrics": ("CD · NILS · process window", "CD / ILS / NILS / MEEF metrics"),
 }
 #: Bypass paths that skip projection optics: label -> (matrix row, enters at stage)
 BYPASS: dict[str, tuple[str, str]] = {
@@ -109,49 +116,61 @@ def _stage_chip_slug(stage: str) -> str:
     return row.slug
 
 
+def _wrap(text: str, size: float, width: float, weight: int = 400) -> list[str]:
+    """Greedy word wrap on spaces (a ``·`` separator stays with the word before it)."""
+    words, lines, cur = text.split(" "), [], ""
+    for w in words:
+        trial = f"{cur} {w}".strip()
+        if cur and K.text_width(trial, size, weight) > width:
+            lines.append(cur.removesuffix(" ·"))
+            cur = "" if w == "·" else w  # a break at a separator drops it
+        else:
+            cur = trial
+    lines.append(cur)
+    return lines
+
+
 def draw_pipeline(theme: str, narrow: bool = False) -> str:
     stages = list(STAGE_ROWS)
+    bh = 96
     if not narrow:
-        W, H = 960, 200
+        W, H = 960, 240
         s = K.Svg(W, H, theme, "The seven simulation stages", PIPELINE_ALT, generator=GENERATOR)
-        bw, gap, m = 120, 12, 24
-        y0, bh = 34, 76
+        gap, m = 8, 8  # 128-unit boxes: room for the widest chip ("Implemented", ~122 units)
+        bw = (W - 2 * m - (len(stages) - 1) * gap) / len(stages)
+        y0 = 36
         pos = {st: (m + i * (bw + gap), y0) for i, st in enumerate(stages)}
-        rows_boxes = [stages]
     else:
-        W, H = 600, 340
+        W, H = 600, 368
         s = K.Svg(W, H, theme, "The seven simulation stages", PIPELINE_ALT, generator=GENERATOR)
         bw, gap, m = 132, 12, 12
-        bh = 76
         pos = {}
         for i, st in enumerate(stages[:4]):
             pos[st] = (m + i * (bw + gap), 40)
         for i, st in enumerate(stages[4:]):
-            pos[st] = (m + (bw + gap) / 2 + i * (bw + gap), 170)
-        rows_boxes = [stages[:4], stages[4:]]
+            pos[st] = (m + (bw + gap) / 2 + i * (bw + gap), 196)
     # wing brackets
     def bracket(x1, x2, y, label):
         s.line(x1, y, x2, y, "hue:simulator", 1.6)
         s.line(x1, y, x1, y + 6, "hue:simulator", 1.6)
         s.line(x2, y, x2, y + 6, "hue:simulator", 1.6)
-        s.eyebrow((x1 + x2) / 2, y - 5, label, size=12.5, color="hue:simulator", anchor="middle")
+        s.text((x1 + x2) / 2, y - 6, label.upper(), size=T_NOTE, color="hue:simulator", weight=600, letter_spacing=0.6,
+               halo=True)  # the narrow twin's bypass curves pass under the Processes label
 
     sx, sy = pos["Source"]
     bracket(sx, sx + bw, sy - 12, "Sources wing")
     fx, fy = pos["Film"]
     mx, my = pos["Metrics"]
-    if narrow:
-        bracket(fx, mx + bw, fy - 12, "Processes wing")
-    else:
-        bracket(fx, mx + bw, fy - 12, "Processes wing")
-    # boxes
+    bracket(fx, mx + bw, fy - 12, "Processes wing")
+    # boxes: name, one or two subtitle lines, the stage chip on the bottom edge
     for st in stages:
         x, y = pos[st]
         sub, _row = STAGE_ROWS[st]
         s.rect(x, y, bw, bh, fill=s.tint("hue:simulator", 0.06), stroke="axis", sw=1.0, rx=6)
-        s.text(x + bw / 2, y + 22, st, size=14, color="ink", weight=600)
-        s.text(x + bw / 2, y + 39, sub, size=12.5, color="ink2")
-        K.chip(s, x + bw / 2, y + 60, _stage_chip_slug(st), size=13.5, anchor="middle")
+        s.text(x + bw / 2, y + 24, st, size=T_NAME, color="ink", weight=600)
+        for li, line in enumerate(_wrap(sub, T_NOTE, bw - 12)):
+            s.text(x + bw / 2, y + 44 + li * 16, line, size=T_NOTE, color="ink2")
+        K.chip(s, x + bw / 2, y + bh - 16, _stage_chip_slug(st), size=T_CHIP, anchor="middle")
     # arrows between consecutive boxes
     for a, b in zip(stages, stages[1:]):
         (xa, ya), (xb, yb) = pos[a], pos[b]
@@ -160,9 +179,18 @@ def draw_pipeline(theme: str, narrow: bool = False) -> str:
         else:  # narrow: row wrap
             s.path(f"M{K.fmt(xa + bw / 2)},{K.fmt(ya + bh)} C{K.fmt(xa + bw / 2)},{K.fmt(ya + bh + 40)} "
                    f"{K.fmt(xb + bw / 2)},{K.fmt(yb - 40)} {K.fmt(xb + bw / 2)},{K.fmt(yb - 2)}", stroke="ink2", sw=1.4, arrow="end")
-    # bypass paths: from under Source, curving below the row into Film / Resist
+    # bypass paths: from under Source, curving below the row into Film / Resist; one legend line names them
     yb = (pos["Source"][1] + bh) + (18 if not narrow else 14)
-    labels_y = H - 10
+    lead = "Dashed paths bypass projection optics:"
+    if not narrow:
+        ly = H - 14
+        s.text(m, ly, lead, size=T_NOTE, anchor="start", color="ink2")
+        lx = m + K.text_width(lead, T_NOTE) + 10
+    else:
+        ly = H - 38
+        s.text(m, ly, lead, size=T_NOTE, anchor="start", color="ink2")
+        ly += 26
+        lx = m
     for i, (label, (row_name, enters)) in enumerate(BYPASS.items()):
         row = matrix_parse.find(row_name)
         if row is None:
@@ -176,17 +204,13 @@ def draw_pipeline(theme: str, narrow: bool = False) -> str:
         if not narrow:
             d = (f"M{K.fmt(x1)},{K.fmt(y1)} C{K.fmt(x1)},{K.fmt(depth + 22)} {K.fmt(x2)},{K.fmt(depth + 22)} "
                  f"{K.fmt(x2)},{K.fmt(y2 + 2)}")
-            s.path(d, stroke="hue:simulator", sw=1.3, dash="5 4", arrow="end", opacity=0.9)
-            tx = 60 + i * 320
-            cw = K.chip(s, tx, labels_y - 5, row.slug, size=12.5, word=False)
-            s.text(tx + cw + 6, labels_y, f"{label} — bypasses projection optics", size=12.5, anchor="start", color="ink2")
         else:
             d = (f"M{K.fmt(x1)},{K.fmt(y1)} C{K.fmt(x1)},{K.fmt(y1 + 40)} {K.fmt(x2 - 60)},{K.fmt(y2 - 30)} "
                  f"{K.fmt(x2)},{K.fmt(y2 - 2)}")
-            s.path(d, stroke="hue:simulator", sw=1.3, dash="5 4", arrow="end", opacity=0.9)
-            ly = H - 58 + 18 * i
-            cw = K.chip(s, 14, ly - 5, row.slug, size=12.5, word=False)
-            s.text(14 + cw + 6, ly, f"{label} — bypasses projection optics", size=12.5, anchor="start", color="ink2")
+        s.path(d, stroke="hue:simulator", sw=1.3, dash="5 4", arrow="end", opacity=0.9)
+        cw = K.chip(s, lx, ly - 5, row.slug, size=T_NOTE, word=False)
+        s.text(lx + cw + 6, ly, label, size=T_NOTE, anchor="start", color="ink2")
+        lx += cw + 6 + K.text_width(label, T_NOTE) + 22
     return s.render()
 
 
@@ -201,60 +225,71 @@ PIPELINE_CAPTION = ("<strong>Every simulation runs the same seven stages.</stron
 # ---------------------------------------------------------------------------
 
 
+def _module(f: str) -> str:
+    """A crate entry as its Rust module name: ``aerial.rs`` -> ``aerial``, a directory -> ``math/``."""
+    return f[:-3] if f.endswith(".rs") else f + "/"
+
+
 def draw_architecture(theme: str, narrow: bool = False) -> str:
     longest = max(len(files) for _t, files in CORE_BLOCKS)
-    W, H = (960, 196 + 70 + longest * 15) if not narrow else (600, 360)
+    step = 18  # module-list line step
+    W, H = (960, 268 + 46 + longest * step) if not narrow else (600, 420)
     s = K.Svg(W, H, theme, "One physics crate, thin adapters", ARCH_ALT, generator=GENERATOR)
     m = 24 if not narrow else 12
     inner = W - 2 * m
     # tier 1: front ends
-    y1, h1 = 22, 50
+    y1, h1 = 26, 50
     n = len(FRONT_ENDS)
     gap = 12
     fw = (inner - (n - 1) * gap) / n
-    s.eyebrow(m, y1 - 6, "Front ends", size=12.5)
+    s.eyebrow(m, y1 - 8, "Front ends", size=T_NOTE)
     for i, fe in enumerate(FRONT_ENDS):
         x = m + i * (fw + gap)
         s.rect(x, y1, fw, h1, fill=s.tint("hue:reference", 0.07), stroke="axis", sw=1.0, rx=6)
-        s.text(x + fw / 2, y1 + h1 / 2 + 5, fe, size=14, color="ink", weight=600)
+        s.text(x + fw / 2, y1 + h1 / 2 + 5.5, fe, size=T_NAME, color="ink", weight=600)
         s.line(x + fw / 2, y1 + h1 + 1, x + fw / 2, y1 + h1 + 26, "ink2", 1.3, arrow="end")
     # tier 2: bindings
-    y2, h2 = y1 + h1 + 28, 40
+    y2, h2 = y1 + h1 + 28, 42
     s.rect(m, y2, inner, h2, fill=s.tint("brand:violet600", 0.10), stroke="brand:violet600", sw=1.0, rx=6)
-    s.text(m + 12, y2 + h2 / 2 + 5, "highuvlith-py — PyO3 bindings (highuvlith._native) · the CLI and GUI link the core directly" if not narrow
-           else "highuvlith-py — PyO3 bindings · CLI and GUI link the core", size=13, anchor="start", color="ink", weight=500)
-    s.line(W / 2, y2 + h2 + 1, W / 2, y2 + h2 + 30, "ink2", 1.3, arrow="end")
-    if not narrow:
-        s.text(W / 2 + 8, y2 + h2 + 19, " · ".join(TRAITS), size=12.5, anchor="start", color="ink2", italic=True)
-    else:
-        s.text(W / 2 + 8, y2 + h2 + 19, " · ".join(TRAITS[:2]) + " · …", size=12.5, anchor="start", color="ink2", italic=True)
+    s.text(m + 12, y2 + h2 / 2 + 5.5, "highuvlith-py — PyO3 bindings (highuvlith._native) · the CLI and GUI link the core directly" if not narrow
+           else "highuvlith-py — PyO3 bindings · CLI and GUI link the core", size=T_BODY if not narrow else K.LABEL,
+           anchor="start", color="ink", weight=500)
+    s.line(W / 2, y2 + h2 + 1, W / 2, y2 + h2 + 32, "ink2", 1.3, arrow="end")
+    traits = " · ".join(TRAITS) if not narrow else " · ".join(TRAITS[:2]) + " · …"
+    s.text(W / 2 + 8, y2 + h2 + 21, traits, size=T_NOTE, anchor="start", color="ink2", italic=True)
     # tier 3: core
-    y3 = y2 + h2 + 34
-    h3 = H - y3 - 16
+    y3 = y2 + h2 + 36
+    h3 = H - y3 - 12
     s.rect(m, y3, inner, h3, fill=s.tint("hue:simulator", 0.05), stroke="hue:simulator", sw=1.2, rx=8)
-    s.eyebrow(m + 12, y3 + 18, "highuvlith-core — every physics computation", size=12.5, color="hue:simulator")
+    s.eyebrow(m + 12, y3 + 21, "highuvlith-core — every physics computation", size=T_NOTE, color="hue:simulator")
     nb = len(CORE_BLOCKS)
     if not narrow:
         bw = (inner - 24 - (nb - 1) * gap) / nb
         for i, (title, files) in enumerate(CORE_BLOCKS):
             x = m + 12 + i * (bw + gap)
-            y = y3 + 30
-            bh = h3 - 42
+            y = y3 + 34
+            bh = h3 - 46
             s.rect(x, y, bw, bh, fill="surface", stroke="axis", sw=1.0, rx=5)
-            s.text(x + 8, y + 20, title, size=13.5, anchor="start", color="ink", weight=600)
+            tl = _wrap(title.replace(" & ", " &\u00a0"), T_BODY, bw - 16, 600)
+            tl = [t.replace("\u00a0", " ") for t in tl]
+            if len(tl) == 1 and " & " in title:  # keep every block's title two lines tall: name, then "& …"
+                head, tail = title.split(" & ", 1)
+                tl = [head + " &", tail]
+            for li, line in enumerate(tl):
+                s.text(x + 9, y + 22 + li * 18, line, size=T_BODY, anchor="start", color="ink", weight=600)
             for j, f in enumerate(files):
-                s.text(x + 8, y + 40 + j * 15, f, size=12.5, anchor="start", color="ink2", mono=True)
+                s.text(x + 9, y + 70 + j * step, _module(f), size=T_NOTE, anchor="start", color="ink2", mono=True)
     else:
         cols = 2
         bw = (inner - 24 - gap) / cols
-        bh = (h3 - 42 - gap * 2) / 3
+        bh = (h3 - 46 - gap * 2) / 3
         for i, (title, files) in enumerate(CORE_BLOCKS):
             x = m + 12 + (i % cols) * (bw + gap)
-            y = y3 + 30 + (i // cols) * (bh + gap)
+            y = y3 + 34 + (i // cols) * (bh + gap)
             s.rect(x, y, bw, bh, fill="surface", stroke="axis", sw=1.0, rx=5)
-            s.text(x + 8, y + 18, title, size=13, anchor="start", color="ink", weight=600)
-            s.text(x + 8, y + 34, ", ".join(f.replace(".rs", "") for f in files[:3]) + (" …" if len(files) > 3 else ""),
-                   size=12.5, anchor="start", color="ink2", mono=True)
+            s.text(x + 9, y + 22, title, size=T_BODY, anchor="start", color="ink", weight=600)
+            s.text(x + 9, y + 44, ", ".join(_module(f).rstrip("/") for f in files[:3]) + (" …" if len(files) > 3 else ""),
+                   size=T_NOTE, anchor="start", color="ink2", mono=True)
     return s.render()
 
 
@@ -271,48 +306,62 @@ ARCH_CAPTION = ("<strong>One physics crate, thin adapters.</strong> Front ends c
 
 
 def draw_power_planes(theme: str, narrow: bool = False) -> str:
-    W, H = (960, 240) if not narrow else (600, 384)
+    W, H = (960, 318) if not narrow else (600, 588)
     s = K.Svg(W, H, theme, "The same watt, five planes", PLANES_ALT, generator=GENERATOR)
     m = 12
     n = len(PLANES)
     names = [("Plasma or", "undulator"), ("Into 2π sr",), ("Collector",), ("Intermediate", "focus"),
-             ("Illuminator ·", "mask · projection"), ("Wafer",)]
+             ("Illuminator ·", "mask ·", "projection"), ("Wafer",)]
+    bh = 92
     if not narrow:
-        gap = 46
+        gap = 30
         bw = (W - 2 * m - (n - 1) * gap) / n
-        yb, bh = 92, 60
-        pos = [(m + i * (bw + gap), yb) for i in range(n)]
+        pos = [(m + i * (bw + gap), 112) for i in range(n)]
     else:
-        gap = 60
+        gap = 40
         bw = (W - 2 * m - 2 * gap) / 3
-        bh = 60
-        pos = [(m + (i % 3) * (bw + gap), 100 + (i // 3) * 170) for i in range(n)]
-    s.eyebrow(m, 20, "Where the watts are counted — the convention name under each plane", size=12.5)
+        pos = [(m + (i % 3) * (bw + gap), 112 + (i // 3) * 250) for i in range(n)]
+    s.eyebrow(m, 22, "Where the watts are counted — the convention name under each plane" if not narrow
+              else "Where the watts are counted", size=T_NOTE)
     for i, ((name, note), lines, (x, y)) in enumerate(zip(PLANES, names, pos)):
         hot = i == 3  # intermediate focus: the plane every scanner number is quoted at
         s.rect(x, y, bw, bh, fill=s.tint("hue:simulator", 0.12 if hot else 0.05), stroke="hue:simulator" if hot else "axis",
                sw=1.4 if hot else 1.0, rx=6)
+        y_name = y + bh / 2 - 8 - (len(lines) - 1) * 8.5 + 5.5
         for li, line in enumerate(lines):
-            s.text(x + bw / 2, y + 18 + li * 15, line, size=13, color="ink", weight=600)
-        s.text(x + bw / 2, y + bh - 8, note if len(note) < 22 else note.split(" — ")[0], size=12.5, color="ink2", italic=True)
+            s.text(x + bw / 2, y_name + li * 17, line, size=T_BODY, color="ink", weight=600)
+        s.text(x + bw / 2, y + bh - 10, note if len(note) < 22 else note.split(" — ")[0], size=T_NOTE, color="ink2", italic=True)
+    # factors: the value on one line, its provenance word under it; even gaps label above the row, odd gaps below
     for i, (label, prov, _src) in enumerate(PLANE_FACTORS):
         (xa, ya), (xb, yb2) = pos[i], pos[i + 1]
-        txt = f"{label} — {prov}"
+        col = "hue:simulator" if prov.startswith("calibrated") else "ink2"
         if abs(ya - yb2) < 1:
             s.line(xa + bw + 1, ya + bh / 2, xb - 2, yb2 + bh / 2, "ink2", 1.3, arrow="end")
             cx = (xa + bw + xb) / 2
-            ly = ya - 16 - (i % 2) * 16  # alternate heights so neighbouring labels never collide
-            s.line(cx, ly + 4, cx, ya + bh / 2 - 6, "axis", 0.8, opacity=0.8)
-            s.text(cx, ly, txt, size=12.5, color="hue:simulator" if prov.startswith("calibrated") else "ink2")
+            if i % 2 == 0:
+                ty = ya - 40
+                s.line(cx, ty + 22, cx, ya + bh / 2 - 6, "axis", 0.8, opacity=0.8)
+            else:
+                ty = ya + bh + 28
+                s.line(cx, ya + bh / 2 + 6, cx, ty - 14, "axis", 0.8, opacity=0.8)
+            anchor = "middle"
+            tx = cx
+            if K.text_width(label, T_NOTE) / 2 + cx > W - m:  # the last factor: end-anchored at the margin
+                anchor, tx = "end", W - m
+            s.text(tx, ty, label, size=T_NOTE, color=col, anchor=anchor, halo=True)
+            s.text(tx, ty + 17, prov, size=T_NOTE, color=col, anchor=anchor, italic=True, halo=True)
         else:
-            s.path(f"M{K.fmt(xa + bw / 2)},{K.fmt(ya + bh)} C{K.fmt(xa + bw / 2)},{K.fmt(ya + bh + 60)} "
-                   f"{K.fmt(xb + bw / 2)},{K.fmt(yb2 - 60)} {K.fmt(xb + bw / 2)},{K.fmt(yb2 - 2)}", stroke="ink2", sw=1.3, arrow="end")
-            s.text(W / 2, ya + bh + 56, txt, size=12.5, color="hue:simulator" if prov.startswith("calibrated") else "ink2")
+            x_out, x_in = xa + bw * 0.75, xb + bw * 0.25
+            s.path(f"M{K.fmt(x_out)},{K.fmt(ya + bh)} C{K.fmt(x_out)},{K.fmt(ya + bh + 90)} "
+                   f"{K.fmt(x_in)},{K.fmt(yb2 - 90)} {K.fmt(x_in)},{K.fmt(yb2 - 2)}", stroke="ink2", sw=1.3, arrow="end")
+            # the row wrap: the curve leaves on the right, so the label sits clear of it on the left
+            s.text(m, ya + bh + 30, label, size=T_NOTE, color=col, anchor="start")
+            s.text(m, ya + bh + 47, prov, size=T_NOTE, color=col, italic=True, anchor="start")
     foot = ("Factors are illustrative orders of magnitude; η = 250/1290 is calibrated to a reported pair "
             "(NXE:3400B: 21.5 kW × 6 % → 250 W at IF). Wafer-side losses belong to the throughput model.")
-    cut = foot.index("(NXE")
-    s.text(m, H - 24, foot[:cut].strip(), size=12.5, anchor="start", color="ink2")
-    s.text(m, H - 8, foot[cut:].strip(), size=12.5, anchor="start", color="ink2")
+    lines = _wrap(foot, T_NOTE, W - 2 * m)
+    for li, line in enumerate(lines):
+        s.text(m, H - 10 - (len(lines) - 1 - li) * 18, line, size=T_NOTE, anchor="start", color="ink2")
     return s.render()
 
 

@@ -153,7 +153,7 @@ def check_toy() -> list[str]:
 # I2 — pupil-orders-anim: the timeline
 # ---------------------------------------------------------------------------
 
-W2, H2 = 900, 470
+W2, H2 = 900, 490
 PCX, PCY, PR = 215, 240, 100  # the animated pupil: centre and radius (1 pupil unit = PR px)
 SIGMA = 0.7
 INV_LO, INV_HI = 1.0, 4.2  # the k₁ ruler is linear in 1/k₁ (the order spacing), 1.0 → 0.238
@@ -257,17 +257,27 @@ def draw_pupil_orders(theme: str) -> str:
     dip_c = Toy(0.3, sigma_in=1 / 1.2, sigma_out=1 / 1.2, count=2).contrast()
 
     # ---- shared chrome (both layers): the legend -------------------------------------------
-    ly = H2 - 14
-    s.circle(40, ly - 5, 5, fill=c0, stroke="surface", sw=1.2)
-    s.text(50, ly, "order 0", size=K.LABEL, anchor="start", color="ink2")
-    s.circle(122, ly - 5, 5, fill=c1, stroke="surface", sw=1.2)
-    s.text(132, ly, "±1", size=K.LABEL, anchor="start", color="ink2")
-    s.circle(174, ly - 5, 5, fill=c3, stroke="surface", sw=1.2)
-    s.text(184, ly, "±3 (even orders of a 1:1 grating vanish)", size=K.LABEL, anchor="start", color="ink2")
-    s.circle(458, ly - 5, 5, fill="none", stroke=pf["outside"], sw=1.4)
-    s.text(468, ly, "outside the (1+σ)·NA/λ support: no contribution", size=K.LABEL, anchor="start", color="ink2")
-    s.rect(776, ly - 11, 14, 12, fill=pf["fill"], stroke=s.t["pupil_stroke"]["fill"], sw=1.0, rx=2)
-    s.text(796, ly, "source fill", size=K.LABEL, anchor="start", color="ink2")
+    # two rows laid out from the label widths (the 14.5-unit labels no longer fit one row): the orders, then
+    # what a hollow mark and the shaded disc mean
+    legend = ((("dot", c0, "order 0"), ("dot", c1, "±1"), ("dot", c3, "±3 (even orders of a 1:1 grating vanish)")),
+              (("hollow", pf["outside"], "outside the (1+σ)·NA/λ support: no contribution"), ("fill", None, "source fill")))
+    rows: list[list[tuple]] = []
+    for group in legend:
+        rows.append([])
+        x = 40
+        for item in group:
+            rows[-1].append((x, item))
+            x += 16 + K.text_width(item[2], K.LABEL) + 22
+    for r, row in enumerate(rows):
+        ly = H2 - 14 - 20 * (len(rows) - 1 - r)
+        for x, (kind, col, label) in row:
+            if kind == "dot":
+                s.circle(x, ly - 5, 5, fill=col, stroke="surface", sw=1.2)
+            elif kind == "hollow":
+                s.circle(x, ly - 5, 5, fill="none", stroke=col, sw=1.4)
+            else:
+                s.rect(x - 7, ly - 11, 14, 12, fill=pf["fill"], stroke=s.t["pupil_stroke"]["fill"], sw=1.0, rx=2)
+            s.text(x + 12, ly, label, size=K.LABEL, anchor="start", color="ink2")
 
     # ======================= the animated layer ==========================================
     with anim.layer("anim"):
@@ -389,7 +399,7 @@ def draw_pupil_orders(theme: str) -> str:
                 if sc >= 1.0:
                     s.dim_h(cx - R, cx + R, cy + R + 30, "λ/p = 2·NA  ⇒  p = λ/(2·NA)", size=K.SMALL)
                 toy = Toy(k1, sigma_in=sc, sigma_out=sc, count=2)
-            x0, x1, yb, hh = cx - 100, cx + 100, 410, 54
+            x0, x1, yb, hh = cx - 122, cx + 122, 410, 54
             s.rect(x0, yb - hh, x1 - x0, hh, fill="none", stroke="axis", sw=1.0)
             cut_element(s, f"qs{cx}", cut_points(toy, x0, (x0 + x1) / 2, yb, hh), (x1 - x0) / 2)
             s.text(x1, yb + 16, f"contrast {toy.contrast():.2f}", size=K.LABEL, anchor="end", color="ink", weight=600)
@@ -489,7 +499,7 @@ PUPIL_STILL_CAPTION = ("<strong>Three pupils, one rule.</strong> A conventional 
 # I6a — optics-pupil-cone
 # ---------------------------------------------------------------------------
 
-W6, H6 = 900, 440
+W6, H6 = 900, 452
 N_WATER = 1.437
 
 
@@ -521,9 +531,12 @@ def _cone_panel(s: K.Svg, x0: float, w: float, *, na: float, n: float, title: st
     s.text(cx - half, yp - 9, "ρ = −1", size=K.SMALL, color="ink2")
     s.text(cx, yp - 9, "ρ = 0", size=K.SMALL, color="ink2")
     s.text(cx + half, yp - 9, "ρ = 1", size=K.SMALL, color="ink2")
-    # the ray cone
+    # the ray cone: the marginal rays strong, the interior rays a quieter step of the same hue. In dark the
+    # deep cyan lifts to cyan-300 (svgkit DARK_BRAND_LIFT), so the interior rays take a 60 % mix of it
+    # into the surface there (4.1:1) instead of cyan-300 itself, which would match the marginal rays.
+    inner = "brand:cyan300" if s.theme == "light" else s.tint("brand:cyan300", 0.6)
     for rho in (-1.0, -0.6, -0.3, 0.0, 0.3, 0.6, 1.0):
-        s.line(cx + rho * half, yp, cx, y_focus, "brand:cyan700" if abs(rho) == 1 else "brand:cyan300",
+        s.line(cx + rho * half, yp, cx, y_focus, "brand:cyan700" if abs(rho) == 1 else inner,
                1.8 if abs(rho) == 1 else 1.0, opacity=1.0 if abs(rho) == 1 else 0.8)
     # the axis and the half-angle
     s.line(cx, y_pupil - 60, cx, y_focus + 14, "muted", 0.8, dash="3 3")
@@ -553,18 +566,26 @@ def draw_pupil_cone(theme: str) -> str:
     s.eyebrow(20, y, "Defocus phase across the pupil, the engine's rule", size=K.SMALL)
     s.text(20, y + 22, "Φ_z(ρ) = (2πn/λ) · z · (1 − √(1 − (NA·ρ/n)²))", size=K.BASE, anchor="start", color="ink", weight=600)
     s.text(20, y + 42, "ρ = n·sin θ / NA: ρ = 1 is the marginal ray, where Φ is steepest", size=K.SMALL, anchor="start", color="ink2")
-    ix0, iy0, iw, ih = 650, 380, 210, 46
+    ix0, iy0, iw, ih = 640, 398, 210, 46
     s.rect(ix0, iy0, iw, ih, fill="none", stroke="axis", sw=1.0)
-    for na, n, col in ((0.93, 1.0, "brand:cyan300"), (1.35, N_WATER, "brand:cyan700")):
+    # dry and water as two hues (cyan / violet), not two steps of one hue: in dark both cyan steps resolve
+    # to cyan-300 and the curves would coincide. Both are >= 5:1 on either surface.
+    dry_col, water_col = "brand:cyan700", "brand:violet600"
+    for na, n, col in ((0.93, 1.0, dry_col), (1.35, N_WATER, water_col)):
         pts = []
         for i in range(31):
             rho = i / 30
             phi = n * (1 - math.sqrt(1 - (na * rho / n) ** 2))  # Φ in units of 2πz/λ
             pts.append((ix0 + rho * iw, iy0 + ih - phi / 1.0 * ih))
         s.polyline(pts, col, 1.8)
-    s.text(ix0 + iw + 6, iy0 + ih - 0.632 * ih + 4, "0.63", size=K.SMALL, anchor="start", color="ink2")
-    s.text(ix0 + iw + 6, iy0 + ih - 0.945 * ih + 4, "0.95", size=K.SMALL, anchor="start", color="ink2")
-    s.text(ix0, iy0 - 8, "Φ_z(ρ) / (2πz/λ) against ρ: dry 0.93 · water 1.35", size=K.SMALL, anchor="start", color="ink2")
+    s.text(ix0 + iw + 6, iy0 + ih - 0.632 * ih + 4, "0.63", size=K.SMALL, anchor="start", color=dry_col, weight=600)
+    s.text(ix0 + iw + 6, iy0 + ih - 0.945 * ih + 4, "0.95", size=K.SMALL, anchor="start", color=water_col, weight=600)
+    s.text(ix0, iy0 - 24, "Φ_z(ρ) / (2πz/λ) against ρ:", size=K.SMALL, anchor="start", color="ink2")
+    # the key: each NA in its curve's colour
+    s.text(ix0, iy0 - 8, "dry 0.93", size=K.SMALL, anchor="start", color=dry_col, weight=600)
+    s.text(ix0 + K.text_width("dry 0.93", K.SMALL, 600) + 4, iy0 - 8, "·", size=K.SMALL, anchor="start", color="ink2")
+    s.text(ix0 + K.text_width("dry 0.93 · ", K.SMALL, 600) + 4, iy0 - 8, "water 1.35", size=K.SMALL, anchor="start",
+           color=water_col, weight=600)
     s.text(ix0 + 4, iy0 + ih - 4, "0", size=K.SMALL, anchor="start", color="ink2")
     s.text(ix0 + iw - 4, iy0 + ih - 4, "ρ = 1", size=K.SMALL, anchor="end", color="ink2")
     return s.render()
@@ -573,7 +594,7 @@ def draw_pupil_cone(theme: str) -> str:
 CONE_ALT = ("Two ray cones converging on a wafer: in air the marginal ray of NA 0.93 leaves the pupil rim at 68.4 degrees, "
             "in water (n 1.437) a 70-degree cone carries NA 1.35; rho runs along the exit pupil, a dashed plane marks a "
             "defocus z, and an inset plots the defocus phase against rho.")
-CONE_CAPTION = ("<strong>Mechanism.</strong> The numerical aperture is n·sin θ of the marginal ray, so air caps it below 1 "
+CONE_CAPTION = ("<strong>Water lets the cone carry an NA that air cannot.</strong> The numerical aperture is n·sin θ of the marginal ray, so air caps it below 1 "
                 "while water (n = 1.437) carries NA 1.35 at a 70° half-angle; the pupil coordinate ρ = n·sin θ/NA puts "
                 "that ray on the rim, and a defocus z adds the exact phase Φ_z(ρ) = (2πn/λ)·z·(1 − √(1 − (NAρ/n)²)) "
                 "across the pupil, steepest at the rim. <em>Schematic, not to scale.</em>")
@@ -583,7 +604,7 @@ CONE_CAPTION = ("<strong>Mechanism.</strong> The numerical aperture is n·sin θ
 # I7a — vector-two-beam
 # ---------------------------------------------------------------------------
 
-W7, H7 = 900, 456
+W7, H7 = 900, 466
 THETA_DEG = 35.0
 N_RESIST = 1.7
 
@@ -594,8 +615,10 @@ def _wave_panel(s: K.Svg, x0: float, w: float, *, tm: bool) -> None:
     y_meet, L = 212, 150
     title = "TM — E in the plane of the rays" if tm else "TE — E along the lines"
     s.text(x0, 30, title, size=K.BASE, anchor="start", color="ink", weight=600)
-    sub = "E across the lines; E₁·E₂* = cos 2θ, the fields tilt" if tm else "E out of the page; E₁·E₂* = 1, the fields stay parallel"
-    s.text(x0, 48, sub, size=K.SMALL, anchor="start", color="ink2")
+    sub = (("E across the lines; E₁·E₂* = cos 2θ,", "the fields tilt") if tm
+           else ("E out of the page; E₁·E₂* = 1,", "the fields stay parallel"))
+    for k, line in enumerate(sub):
+        s.text(x0, 48 + 16 * k, line, size=K.SMALL, anchor="start", color="ink2")
     col = s.c("brand:cyan700")
     for sign in (-1, 1):
         # k vector from the upper corner down to the meeting point
@@ -619,13 +642,13 @@ def _wave_panel(s: K.Svg, x0: float, w: float, *, tm: bool) -> None:
            stroke="ink", sw=1.1)
     s.text(cx + r_arc + 6, y_meet - 4, f"θ = {THETA_DEG:g}°", size=K.SMALL, anchor="start", color="ink")
     # the E-field legend of this panel
-    if tm:
-        s.text(x0 + w / 2, y_meet + 24, "E₁ = (cos θ, 0, −sin θ) · E₂ = (cos θ, 0, +sin θ)", size=K.SMALL, color="ink2")
-    else:
-        s.text(x0 + w / 2, y_meet + 24, "E₁ = E₂ = (0, 1, 0): the dot marks E out of the page", size=K.SMALL, color="ink2")
+    legend = (("E₁ = (cos θ, 0, −sin θ)", "E₂ = (cos θ, 0, +sin θ)") if tm
+              else ("E₁ = E₂ = (0, 1, 0):", "the dot marks E out of the page"))
+    for k, line in enumerate(legend):
+        s.text(x0 + w / 2, y_meet + 26 + 16 * k, line, size=K.SMALL, color="ink2")
     # the fringe below: I = 1 + V cos(2k x sin θ)
     V = abs(math.cos(2 * th)) if tm else 1.0
-    fx0, fx1, fy, fh = x0 + 10, x0 + w - 10, 330, 66
+    fx0, fx1, fy, fh = x0 + 10, x0 + w - 10, 360, 66
     s.rect(fx0, fy - fh, fx1 - fx0, fh, fill="none", stroke="axis", sw=1.0)
     pts = []
     for i in range(121):
@@ -643,8 +666,8 @@ def draw_two_beam(theme: str) -> str:
     s = K.Svg(W7, H7, theme, "Two-beam interference: TE against TM", TWOBEAM_ALT, generator=GENERATOR)
     _wave_panel(s, 20, 280, tm=False)
     _wave_panel(s, 320, 280, tm=True)
-    s.line(310, 24, 310, 356, "grid", 1.0)
-    s.line(610, 24, 610, 356, "grid", 1.0)
+    s.line(310, 24, 310, 386, "grid", 1.0)
+    s.line(610, 24, 610, 386, "grid", 1.0)
     # the closed-form chart: |cos 2θ| against θ in air and inside a resist
     x0, w = 640, 240
     s.text(x0, 30, "TM contrast against the angle", size=K.BASE, anchor="start", color="ink", weight=600)
@@ -673,7 +696,13 @@ def draw_two_beam(theme: str) -> str:
         resist.append((cx0 + i / 90 * cw, cy1 - abs(math.cos(2 * thr)) * ch))
     s.polyline(resist, "aqua", 2.0)
     s.polyline(air, "orange", 2.0)
-    s.label_box(cx0 + cw * 0.72, cy1 - 0.17 * ch, "zero at 45° (NA = 1/√2 in air)", size=K.SMALL, color="ink2", fill="surface", stroke="axis")
+    # "zero at 45°" on two lines so the box stays inside the canvas
+    zx, zy = cx0 + cw * 0.74, cy1 - 0.25 * ch
+    zl = ("zero at 45°", "(NA = 1/√2 in air)")
+    zw = max(K.text_width(t, K.SMALL) for t in zl) + 10
+    s.rect(zx - zw / 2, zy - 19, zw, 38, fill="surface", stroke="axis", sw=1.0, rx=3)
+    for k, t in enumerate(zl):
+        s.text(zx, zy - 4 + 16 * k, t, size=K.SMALL, color="ink2")
     s.label_box(cx0 + cw * 0.24, cy1 - 0.60 * ch, "TM in air: |cos 2θ|", size=K.SMALL, color="orange", fill="surface", stroke="axis")
     s.label_box(cx0 + cw * 0.70, cy1 - 0.44 * ch, "in resist, n = 1.7", size=K.SMALL, color="aqua", fill="surface", stroke="axis")
     # the TE reference and the panel angle marker
@@ -692,7 +721,7 @@ def draw_two_beam(theme: str) -> str:
 TWOBEAM_ALT = ("Three panels: two TE plane waves at plus and minus 35 degrees with dot-marked fields and a full-contrast "
                "fringe; the same TM waves with in-plane field arrows and a fringe of contrast 0.34; and TM contrast "
                "cos 2 theta against the angle, zero at 45 degrees in air and higher in a resist of index 1.7.")
-TWOBEAM_CAPTION = ("<strong>Mechanism.</strong> Two plane waves at ±θ interfere with the product of their field vectors: TE "
+TWOBEAM_CAPTION = ("<strong>TM fringes fade as the beams open up; TE fringes never do.</strong> Two plane waves at ±θ interfere with the product of their field vectors: TE "
                    "fields (along the lines) stay parallel and give full fringe contrast; TM fields tilt with the rays and "
                    "overlap only as cos 2θ — zero at θ = 45° (NA = 1/√2 in air), reversed beyond. Inside a resist "
                    "(n = 1.7) the rays refract to a smaller angle and TM recovers. <em>Closed form; not the engine.</em>")
@@ -726,12 +755,12 @@ registry.register(registry.AssetSpec(
 ), module="make_physics_schematics.py")
 
 #: The designed still on its own, for the pages that show the resting frame rather than the animation
-#: (DESIGN §5.2 I2: pipeline.md's mechanism slot, the playground's aerial-toy fallback); the files are the
+#: (the playground's aerial-toy fallback and masks.md; pipeline.md shows the animation's home instead); the files are the
 #: ``pupil-orders-still-*.svg`` that ``gen_pupil_orders`` derives from the animation.
 registry.register(registry.AssetSpec(
     name="pupil-orders-still", kind="schematic", group="diagrams", subdir="diagrams", fmt="svg",
     alt=PUPIL_STILL_ALT, caption=PUPIL_STILL_CAPTION,
-    pages=("pipeline.md", "playground/index.md", "masks.md"),
+    pages=("playground/index.md", "masks.md"),
     generator=gen_pupil_orders, platform_independent=True,
 ), module="make_physics_schematics.py")
 

@@ -2,7 +2,7 @@
 description: "Free-electron lasers, energy-recovery linacs, steady-state microbunching rings, inverse Compton scattering and laser-plasma accelerators as EUV sources: the physics, the power each has actually shown, and the gap to the kilowatt a scanner fleet needs."
 ---
 
-# Accelerator light sources for lithography
+# Accelerator light sources
 
 <p class="huv-lead">Every EUV scanner in a fab today gets its light from a tin plasma that turns kilowatts of laser light into a few hundred watts of 13.5 nm emission, limited by its own debris and heat. Particle accelerators make light differently — a relativistic electron beam in an undulator radiates at a wavelength set by its energy and the magnet period, coherently once the electrons are bunched on that scale. This page covers what each accelerator approach is, what it has actually demonstrated and at what power, what is still on paper, and what highuvlith's source models can and cannot say, with the production tin source as the yardstick.</p>
 
@@ -17,6 +17,19 @@ description: "Free-electron lasers, energy-recovery linacs, steady-state microbu
 </figure>
 
 **Five limits:** [k₁ ≥ 0.25](index.md#diffraction-and-the-resolution-floor) · [photons ∝ λ³/NA²](index.md#photons-and-shot-noise) · [Z-factor](index.md#resolution-roughness-and-dose) · [electron blur](index.md#electron-blur) · [throughput](index.md#throughput-and-cost)
+
+## How the candidates compare
+
+The tin source against the four accelerator families, demonstrated beside projected; the rest of the page is the evidence for each row.
+
+<!-- huv-table: stack -->
+| Source | Best **demonstrated** at or near EUV | Best **projected** for lithography | Main obstacle |
+|---|---|---|---|
+| Tin LPP | 1 kW (proof of concept) [4] | 1.5–2 kW [5] | Engineering scale-up: droplet rate, drive-laser power, optics heat load |
+| Linac / ERL FEL | 0.35 W at 18.2 nm (FLASH) [8] | 5–22 kW single source [10, 11, 13]; 38 kW at IF for 16 scanners (xLight) [17] | Facility scale and cost, availability, never built at EUV |
+| SSMB ring | microbunching and coherent radiation one turn after a 1064 nm modulation [19, 20] | > 1 kW per tool [21, 23] | Steady-state microbunching at a high laser harmonic (78 in the simulator preset); kW-class phase-locked lasers [21] |
+| ICS | none at EUV | simulator design point: 71 µW | Thomson cross-section; low γ spreads photons out of band |
+| LPA-FEL | ≈150 nJ/shot at 27 nm [25] | simulator upgrade-target preset: 5 mW | Energy spread, repetition rate, stability |
 
 ## Readiness at a glance
 
@@ -114,7 +127,7 @@ productivity, not just more wafers.
 ![Log-power waterfall from 250 W at intermediate focus through ten mirrors at 0.70 and a 0.65 mask to 4.6 W on the wafer, the 1 kW target drawn hollow beside it, and the time budget per wafer at 30 mJ/cm²: 5.0 s of exposure plus 18.4 s of overheads give 154 wafers per hour, 183 at 1 kW.](../assets/images/sim/site-watts-waterfall-light.png#gh-light-mode-only)
 ![Log-power waterfall from 250 W at intermediate focus through ten mirrors at 0.70 and a 0.65 mask to 4.6 W on the wafer, the 1 kW target drawn hollow beside it, and the time budget per wafer at 30 mJ/cm²: 5.0 s of exposure plus 18.4 s of overheads give 154 wafers per hour, 183 at 1 kW.](../assets/images/sim/site-watts-waterfall-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>From the source to wafers per hour.</strong> 250 W at intermediate focus × 0.70¹⁰ × 0.65 leaves 4.6 W on the wafer; a 300 mm wafer at 30 mJ/cm² needs 21.6 J, so the dose-limited scan of 84 fields takes 5.0 s, and the model's 0.1 s per field and 10 s per wafer overheads make it 154 wafers per hour. Model assumptions, not a vendor optical budget; 1 kW is the stated target, drawn hollow: it buys 183 wph, because the overheads cap the model near 196. <em>Model: Dose-limited wafer throughput 🔶.</em></figcaption>
+<figcaption><strong>Overheads, not watts, cap the model near 196 wafers per hour.</strong> 250 W at intermediate focus × 0.70¹⁰ × 0.65 leaves 4.6 W on the wafer, so a 300 mm wafer at 30 mJ/cm² (21.6 J, 84 fields) scans in 5.0 s, and 0.1 s per field plus 10 s per wafer of overheads make it 154 wafers per hour. The stated 1 kW target, drawn hollow, scans in 1.25 s yet buys only 183; every factor is a model assumption. <em>Model: Dose-limited wafer throughput 🔶.</em></figcaption>
 </figure>
 
 ## The landscape by source class
@@ -262,7 +275,7 @@ a 25 % bandwidth gain, 38 kW reaches intermediate focus, shared by up to 16 scan
 from one source. The slides quote a 9.8 MW wall-plug power for the dual-accelerator
 system and a tunable range of 2–70 nm. The CHIPS award supports "prototype construction" at
 the NY CREATES Albany NanoTech complex, and xLight aims to use that prototype there in 2028
-[17]; as of September 2026 it is being built, not operating. The company also argues that splitting power "in the electron
+[17]; as of September 2026 it was being built, not operating. The company also argues that splitting power "in the electron
 domain" beats optical splitting, and that an FEL delivers about 35 % more in-band power
 at IF than an LPP for the same projection-optics heat load. All of these are the
 company's own design claims, not measurements. The page records them as
@@ -358,10 +371,10 @@ which is the whole appeal.
 
 <figure markdown="span">
 
-![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.72 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-light.svg#gh-light-mode-only)
-![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.72 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-dark.svg#gh-dark-mode-only)
+![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.73 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-light.svg#gh-light-mode-only)
+![Inverse Compton scattering, before and after: an electron bunch meets a counter-propagating laser pulse; scattered photons leave in a forward cone of half-angle 1 over gamma, 4 gamma squared shorter in wavelength — 1030 nm on 1.73 MeV electrons gives 13.5 nm in a 13 degree cone.](../assets/images/future/ics-collision-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.72 MeV electrons (γ ≈ 4.4) gives 13.5 nm on axis inside a cone of half-angle 1/γ ≈ 13°, and the wavelength changes across the cone. <em>Schematic, not to scale.</em></figcaption>
+<figcaption><strong>Inverse Compton scattering, head-on.</strong> A 1030 nm laser on 1.73 MeV electrons (γ ≈ 4.4) gives 13.5 nm on axis inside a cone of half-angle 1/γ ≈ 13°, and the wavelength changes across the cone. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 The catch is the cross-section. Each electron–photon collision scatters with roughly
@@ -443,16 +456,6 @@ lab-scale alternative to a synchrotron, and reports microwatts of average power.
 
 </details>
 
-## How the candidates compare
-
-| | Best **demonstrated** at or near EUV | Best **projected** for lithography | Main obstacle |
-|---|---|---|---|
-| Tin LPP | 1 kW (proof of concept) [4] | 1.5–2 kW [5] | Engineering scale-up: droplet rate, drive-laser power, optics heat load |
-| Linac / ERL FEL | 0.35 W at 18.2 nm (FLASH) [8] | 5–22 kW single source [10, 11, 13]; 38 kW at IF for 16 scanners (xLight) [17] | Facility scale and cost, availability, never built at EUV |
-| SSMB ring | microbunching and coherent radiation one turn after a 1064 nm modulation [19, 20] | > 1 kW per tool [21, 23] | Steady-state microbunching at a high laser harmonic (78 in the simulator preset); kW-class phase-locked lasers [21] |
-| ICS | none at EUV | simulator design point: 71 µW | Thomson cross-section; low γ spreads photons out of band |
-| LPA-FEL | ≈150 nJ/shot at 27 nm [25] | simulator upgrade-target preset: 5 mW | Energy spread, repetition rate, stability |
-
 ## Try it in highuvlith
 
 ### Every accelerator preset against the 250 W benchmark
@@ -500,7 +503,7 @@ for the LPA-FEL target.
 ![Horizontal log-scale bars of the average power reported by each EUV-range source preset, from below a nanowatt to above ten kilowatts, with the 250 W and 1 kW high-volume-manufacturing lines; only the tin plasma presets and the accelerator projections reach the band.](../assets/images/sim/site/site-preset-power-bars-light.png#gh-light-mode-only)
 ![Horizontal log-scale bars of the average power reported by each EUV-range source preset, from below a nanowatt to above ten kilowatts, with the 250 W and 1 kW high-volume-manufacturing lines; only the tin plasma presets and the accelerator projections reach the band.](../assets/images/sim/site/site-preset-power-bars-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Every EUV-range source preset against the 250 W – 1 kW band.</strong> <code>average_power_w</code> of each preset on a log axis with the plane its family quotes it in (at IF for the plasma sources; radiated, collected or emitted power for the rest), so compare orders of magnitude; the NXE:3400B chain is calibrated to the published 250 W at IF, filled bars are anchored to a shipping or demonstrated machine class, hollow dashed bars are projections or design points, as each preset's documentation labels them. <em>Data chart from the presets' <code>average_power_w</code>; each family carries its own grade on its page. No model badge.</em></figcaption>
+<figcaption><strong>Every EUV-range source preset against the 250 W – 1 kW band.</strong> Each preset's <code>average_power_w</code> on a log axis, at the plane its family quotes (IF for the plasma sources; radiated, collected or emitted power for the rest), so compare orders of magnitude. The NXE:3400B chain is calibrated to 250 W at IF; filled bars are anchored to a shipping or demonstrated machine class, hollow dashed bars are projections. <em>Data chart from the presets' <code>average_power_w</code>; each family carries its own grade on its page. No model badge.</em></figcaption>
 </figure>
 
 ### What SSMB's kilowatt assumes

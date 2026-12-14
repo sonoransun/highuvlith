@@ -11,7 +11,7 @@ description: "Nodes named in ångströms, High-NA EUV (0.55 NA, anamorphic, half
 ![The node ruler of the section index with the years 2025–2033 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-angstrom-era-light.svg#gh-light-mode-only)
 ![The node ruler of the section index with the years 2025–2033 highlighted and the rest dimmed: transistor type, tightest metal pitch, node name and critical-layer tool against the year.](../assets/images/nodes/node-ladder-angstrom-era-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>You are here: 2025–2033.</strong> This chapter's years on the node ruler of the section index. <em>Data chart; no model badge.</em></figcaption>
+<figcaption><strong>You are here: 2025–2033.</strong> This chapter's years on the node ruler of the section index. <em>Data chart from make_node_figures.py; no model badge.</em></figcaption>
 </figure>
 
 <figure markdown="span">
@@ -38,7 +38,9 @@ description: "Nodes named in ångströms, High-NA EUV (0.55 NA, anamorphic, half
 Pitches are rounded reported values or roadmap targets; a dash means no value we could
 verify. Plans slip: the "Where things stand" table below says which rung every row sits on.
 
-## Where things stand (September 2026)
+<a id="where-things-stand-september-2026"></a>
+
+## Where things stand
 
 Every row carries one of the seven readiness rungs. Rung words follow the
 [readiness ladder](../future/index.md#readiness-ladder); chips are the simulator's grades from the

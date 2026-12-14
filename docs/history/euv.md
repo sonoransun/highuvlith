@@ -60,7 +60,7 @@ and its reflectance falls with the angle of incidence, faster for p-polarized li
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-light.png#gh-light-mode-only)
 ![Three reflectance charts: a Mo/Si multilayer peaking near 73 percent at 13.5 nm with a 0.6 nm bandwidth; La/B4C and La/B multilayers near 6.7 nm with much narrower peaks; and Mo/Si reflectance falling with angle of incidence, faster for p polarization.](../assets/images/sim/materials-multilayer-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Multilayer mirrors from Parratt recursion with CXRO/Henke constants.</strong> (a) Mo/Si 40 × 6.9 nm (Mo fraction 0.4, ideal interfaces) against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B with periods tuned to 6.7 / 6.65 nm sit well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) because interdiffusion and roughness are off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
+<figcaption><strong>Computed peaks sit above the measured records, because every interface here is ideal.</strong> Parratt recursion with CXRO/Henke constants: (a) Mo/Si, 40 × 6.9 nm, against the best reported measured reflectance; (b) La/B<sub>4</sub>C and La/B tuned to 6.7 / 6.65 nm, well above the 64.1 % La/B record (Opt. Lett. 40, 3778, 2015) with interdiffusion and roughness off; (c) Mo/Si at 13.5 nm against the angle of incidence, s and p. <em>Model: EUV/BEUV multilayer mirrors ✅ (matches the CXRO calculator within 3·10⁻³; no interdiffusion layers by default).</em></figcaption>
 </figure>
 
 **What highuvlith models here: multilayer mirrors are computed by Parratt recursion from
@@ -209,6 +209,9 @@ discussed under [accelerator light sources](../future/accelerator-light-sources.
 
 ## Into production, 2006–2024
 
+From two demonstration tools to volume production took twelve years; once the resolution spec
+reached its floor, every new model bought throughput instead.
+
 <!-- huv-table: stack -->
 | Year | System | NA | Resolution | k₁ (derived) | Milestone |
 |---|---|---|---|---|---|
@@ -221,17 +224,15 @@ discussed under [accelerator light sources](../future/accelerator-light-sources.
 | 2021 | NXE:3600D | 0.33 | 13 nm | 0.32 | ≥ 160 wafers/h at 30 mJ/cm² [25] |
 | 2024 | NXE:3800E | 0.33 | 13 nm | 0.32 | ≥ 220 wafers/h at 30 mJ/cm² [26] |
 
-k₁ = R·NA/λ from the vendor's stated resolution, as on [the tool data](tool-data.md) page:
-vendors define resolution differently, so it is an indicator of the trend, not a definition.
+k₁ = R·NA/λ comes from the vendor's stated resolution, an indicator of the trend, not a
+definition ([the tool data](tool-data.md)). In 2012 Intel, Samsung and TSMC joined ASML's
+Customer Co-Investment Program, funding five years of R&D and taking stakes in the company [16].
 
-In 2012 Intel, Samsung and TSMC joined ASML's Customer Co-Investment Program. They committed to
-fund five years of R&D and took stakes in the company [16].
-
-On **18 October 2018** Samsung announced that it had started wafer production of its 7LPP process
-with EUV at its S3 fab in Hwaseong. It wrote that one EUV mask could replace up to four ArF
-masks for a layer, cutting the total mask count by about 20 % [27]. The first commercial product
-made with EUV, according to ASML, was Samsung's Galaxy Note10 smartphone in 2019. ASML's 2022
-account dates its 100th EUV system shipment to December 2020 [16].
+On **18 October 2018** Samsung started wafer production of its 7LPP process with EUV at its S3
+fab in Hwaseong: one EUV mask could replace up to four ArF masks for a layer, cutting the total
+mask count by about 20 % [27]. ASML names Samsung's Galaxy Note10 smartphone (2019) as the first
+commercial product made with EUV, and its 2022 account dates its 100th EUV system shipment to
+December 2020 [16].
 
 ## Masks, pellicles and photons, 2001–2025
 
@@ -249,7 +250,7 @@ account dates its 100th EUV system shipment to December 2020 [16].
 ![Cross-section of an EUV mask: a low-expansion substrate, 40 to 50 Mo/Si bilayers under a Ru cap, a tantalum-based absorber on top, the 6-degree chief ray with the absorber's shadow hatched beside it, and a pellicle membrane above that the light crosses twice.](../assets/images/nodes/euv-mask-stack-light.svg#gh-light-mode-only)
 ![Cross-section of an EUV mask: a low-expansion substrate, 40 to 50 Mo/Si bilayers under a Ru cap, a tantalum-based absorber on top, the 6-degree chief ray with the absorber's shadow hatched beside it, and a pellicle membrane above that the light crosses twice.](../assets/images/nodes/euv-mask-stack-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>An EUV mask is a mirror with a patterned absorber on top.</strong> 40–50 Mo/Si bilayers under a Ru cap reflect about 70 % at 13.5 nm; the 6° chief ray makes the tens-of-nanometre absorber cast a shadow, and a pellicle's transmission counts twice. <em>Schematic, not to scale. The engine's mask is a thin transmittance map: no mask 3-D, pellicles not modelled.</em></figcaption>
+<figcaption><strong>An EUV mask is a mirror with a patterned absorber on top.</strong> 40–50 Mo/Si bilayers under a Ru cap reflect about 70 % at 13.5 nm; the 6° chief ray makes the tens-of-nanometre absorber cast a shadow, and a pellicle's transmission counts twice. The engine's mask is a thin transmittance map: no mask 3-D, pellicles not modelled. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 - **Photon shot noise.** An EUV photon carries 91.8 eV against 6.4 eV at 193 nm, so the same dose

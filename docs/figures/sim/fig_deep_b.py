@@ -163,13 +163,12 @@ register(FigureSpec(
     alt="Four thin-film panels: the standing wave through 150 nm of resist on silicon, bare and under an "
         "antireflective layer; the swing curve of reflectance against resist thickness; TE and TM reflectance "
         "against angle with the TM zero at Brewster's angle; gold reflecting 8 keV X-rays below 10 mrad.",
-    caption="<strong>Standing waves, the swing curve and the Brewster zero from the transfer-matrix stack.</strong> "
-            "(a) |E(z)|² through 150 nm of resist on silicon at 157.63 nm, bare and under a 60 nm ARC (1.8 + 0.3i, the "
-            "test fixture's constants, not a product BARC), with the λ/2n spacing of the minima; (b) reflectance "
-            "against resist thickness, the default stack and the ARC stack annotated at their computed values; "
-            "(c) TE and TM reflectance of a lossless n = 1.5 substrate against incidence, the TM zero at Brewster's "
-            "angle; (d) gold at 8 keV, total external reflection below the critical grazing angle √(2δ). The "
-            "oblique-TM in-film intensity is the documented |U|² approximation. "
+    caption="<strong>One transfer-matrix stack gives the standing wave, the swing curve and the Brewster "
+            "zero.</strong> (a) |E(z)|² in 150 nm of resist on silicon at 157.63 nm, bare and over a 60 "
+            "nm ARC (1.8 + 0.3i, the test fixture's constants, not a product BARC); (b) reflectance "
+            "against resist thickness; (c) TE and TM reflectance of a lossless n = 1.5 substrate, TM "
+            "vanishing at Brewster's angle; (d) gold at 8 keV, totally reflecting below the critical "
+            "grazing angle √(2δ). The oblique-TM in-film intensity is the documented |U|² approximation. "
             "<em>Model: thin-film transfer matrix ✅.</em>",
     pages=("processes/thin-film.md",),
 ))
@@ -262,7 +261,7 @@ def resist_chain_draw(d, th: S.Theme):
     ax.set_title(f"(a) Dill m = exp(−C·D·I_eff), C = {C} cm²/mJ, coupling {d['coupling']:.3f}")
     ax.legend([Line2D([], [], color=th.ink2, linestyle=(0, (4, 3)))] + [Line2D([], [], color=c) for c in cols],
               ["aerial image I(x), clear-field units"] + [f"m(x) at {dose:.0f} mJ/cm²" for dose in CHAIN_DOSES],
-              loc="lower center", fontsize=S.SMALL_PT - 0.5)
+              loc="upper center", ncol=2, fontsize=S.SMALL_PT - 0.5, columnspacing=1.0)
     # (b) after the bake
     ax = ax_b
     for c, dose in zip(cols, CHAIN_DOSES):
@@ -275,6 +274,8 @@ def resist_chain_draw(d, th: S.Theme):
         ax.set_ylim(0, 1.05)
         ax.set_xlabel("x (nm)")
         ax.set_ylabel("Fraction")
+    ax_a.set_ylim(0, 1.42)   # air above the curves for (a)'s legend
+    ax_a.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
     # (c) the rate law
     ax = ax_c
     ncols = S.ordinal(th, len(MACK_N))
@@ -318,13 +319,14 @@ register(FigureSpec(
     alt="The depth-averaged resist chain for 150 nm lines on a 300 nm pitch: the aerial image and the Dill "
         "latent image at three doses, the same after a 30 nm Gaussian bake, the Mack rate law for three "
         "exponents with the threshold step, and the developed profile at 20, 40 and 60 s.",
-    caption="<strong>The depth-averaged 2-D chain: exposure → bake → rate law → development.</strong> 150 nm lines "
-            "on a 300 nm pitch at 157.63 nm, NA 0.75, σ 0.7, in the default 150 nm VUV resist: (a) the aerial image "
-            "and the Dill latent image m(x) at 10, 30 and 50 mJ/cm²; (b) the same after the 30 nm Gaussian bake; "
-            "(c) the Mack rate law with the default parameters for n = 1, 3 and 10, the threshold switch, and the "
-            "engine's own rate on top of the n = 3 curve; (d) the developed centre-row profile at 20, 40 and 60 s. "
-            "Panel (c) is a plotted rate law and the constants are illustrative, not a calibration of this code. "
-            "<em>Model: 2-D exposure 🔶 (depth-averaged) · 2-D development 🔶 (centre row) · Gaussian PEB ✅.</em>",
+    caption="<strong>Depth collapses to one number: the 2-D chain exposes and bakes a depth-averaged "
+            "image and develops only the centre row.</strong> 150 nm lines on a 300 nm pitch at 157.63 "
+            "nm, NA 0.75, σ 0.7, in the default 150 nm VUV resist: (a) the aerial image and the Dill "
+            "latent image at 10, 30 and 50 mJ/cm²; (b) after a 30 nm Gaussian bake; (c) the Mack rate "
+            "law for n = 1, 3 and 10 with the engine's own rate on the n = 3 curve, its constants "
+            "illustrative, not a calibration; (d) the developed centre-row profile at 20, 40 and 60 s. "
+            "<em>Model: 2-D exposure 🔶 (depth-averaged) · 2-D development 🔶 (centre row) · Gaussian PEB "
+            "✅.</em>",
     pages=("processes/resist-models.md",),
     extra={"model_rows": {
         "2-D exposure": "2D resist exposure (Dill ABC)",
@@ -447,13 +449,13 @@ register(FigureSpec(
     alt="Three grayscale panels: remaining height against log dose for contrast exponents 1, 2 and 3 with the "
         "threshold and clearing doses; a sawtooth target with the continuous mask transmittance that prints it; "
         "and the relief printed through i-line optics at NA 0.4 and 0.75, rounded at the sawtooth edges.",
-    caption="<strong>The contrast curve is the whole resist model.</strong> (a) Remaining height against log dose for "
-            "γ = 1, 2 and 3 at a 20 mJ/cm² threshold: the log-linear model curve with its clamps, no development "
-            "dynamics; (b) a blazed-grating target and the continuous transmittance mask that prints it in one "
-            "100 mJ/cm² exposure (threshold 20, clearing 80 mJ/cm²); (c) the relief printed through i-line optics at "
-            "NA 0.4 and 0.75, where the band-limited image rounds the sawtooth edges. The mask carries intensity "
-            "transmittance only (zero phase). <em>Model: grayscale lithography 🔶 (log-linear contrast curve, "
-            "2.5-D height map, no standing waves or bake).</em>",
+    caption="<strong>The contrast curve is the whole resist model.</strong> (a) Remaining height against "
+            "log dose for γ = 1, 2 and 3 at a 20 mJ/cm² threshold: the clamped log-linear curve, no "
+            "development dynamics; (b) a blazed-grating target and the intensity-only transmittance mask "
+            "that prints it in one 100 mJ/cm² exposure (threshold 20, clearing 80 mJ/cm²); (c) the "
+            "relief through i-line optics at NA 0.4 and 0.75, where the band-limited image rounds the "
+            "sawtooth edges. <em>Model: grayscale lithography 🔶 (log-linear contrast curve, 2.5-D height "
+            "map, no standing waves or bake).</em>",
     pages=("processes/grayscale.md",),
 ))
 
@@ -516,11 +518,13 @@ def interference_compute(fast: bool):
 
 
 def interference_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.6, 3.7))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 0.85, 1.05], wspace=0.5)
+    # two rows at the page column (D3): the engine sweep above, the closed-form focus below
+    fig = plt.figure(figsize=(7.2, 7.6))
+    top = fig.add_gridspec(1, 1, left=0.11, right=0.97, top=0.95, bottom=0.6)
+    gs = fig.add_gridspec(1, 2, width_ratios=[0.8, 1.0], wspace=0.55, left=0.11, right=0.97, top=0.46, bottom=0.08)
     pale = "#f4f3f8"  # ink over the mode-invariant field ramp (dark = 0 in both themes)
     # (a) fill fraction against dose
-    ax = fig.add_subplot(gs[0, 0])
+    ax = fig.add_subplot(top[0, 0])
     S.style_axes(ax, th, grid="both")
     for slot, two_photon in zip((1, 2), (False, True)):
         ax.plot(d["doses"], d["fill"][two_photon], color=th.s(slot), zorder=3)
@@ -531,7 +535,7 @@ def interference_draw(d, th: S.Theme):
     ax.set_xlim(d["doses"][0] / 1.3, d["doses"][-1] * 1.3)
     ax.set_ylim(0, 1.05)
     ax.set_xlabel("Dose scale (× the preset dose)")
-    ax.set_ylabel(f"Fill fraction: voxels with m < {FILL_THRESHOLD}")
+    ax.set_ylabel(f"Fill fraction (m < {FILL_THRESHOLD})")
     u = UMBRELLA
     ax.set_title("(a) Four-beam umbrella: fill against dose")
     ax.legend([Line2D([], [], color=th.s(1)), Line2D([], [], color=th.s(2))],
@@ -539,7 +543,7 @@ def interference_draw(d, th: S.Theme):
               title=f"{u['wavelength_nm']:.0f} nm in n = {u['n_medium']}, {u['half_angle_deg']:.0f}° air-side, C = {u['dill_c']}",
               title_fontsize=S.SMALL_PT).get_title().set_color(th.ink2)
     # (b) the I² map of the 200 nm focus
-    ax = fig.add_subplot(gs[0, 1])
+    ax = fig.add_subplot(gs[0, 0])
     w0 = FOCUS["waists"][0]
     im = ax.imshow(d["i2_map"], origin="lower", extent=[d["rr"][0] / 1000, d["rr"][-1] / 1000, d["zz"][0] / 1000, d["zz"][-1] / 1000],
                    aspect="auto", cmap=S.field_cmap(), vmin=0, vmax=1, interpolation="bilinear")
@@ -553,26 +557,28 @@ def interference_draw(d, th: S.Theme):
     ax.set_xlabel("r (µm)")
     ax.set_ylabel("z (µm)")
     ax.set_title(f"(b) I² of a w$_0$ = {w0:.0f} nm focus")
-    S.colorbar(fig, im, ax, th, "I² / I²(0, 0); dashed: w(z)", fraction=0.06, pad=0.02)
+    S.colorbar(fig, im, ax, th, "I² / I²(0, 0); dashed: w(z)", fraction=0.08, pad=0.04)
     # (c) axial profiles in units of z_R
-    ax = fig.add_subplot(gs[0, 2])
+    ax = fig.add_subplot(gs[0, 1])
     S.style_axes(ax, th, grid="both")
     ax.plot(d["z_norm"], d["axial"], color=th.s(1), zorder=3)
     ax.plot(d["z_norm"], d["axial"] ** 2, color=th.s(2), zorder=3)
     fi, fi2 = d["fwhm"]
     for y_, fw, slot in ((0.5, fi, 1), (0.5, fi2, 2)):
         ax.plot([-fw / 2, fw / 2], [y_, y_], color=th.s(slot), linewidth=S.HAIR_PT * 1.6, linestyle=(0, (3, 2)), zorder=2)
-    ax.text(1.45, 0.57, f"FWHM {fi:.2f} z_R (I)\n{fi2:.2f} z_R (I²)", color=th.ink2, fontsize=S.SMALL_PT, va="center")
+    ax.text(-2.9, 0.78, f"FWHM\n{fi:.2f} z_R (I)\n{fi2:.2f} z_R (I²)", color=th.ink2, fontsize=S.SMALL_PT, va="center",
+            linespacing=1.25)
     ax.set_xlim(-3, 3)
     ax.set_ylim(0, 1.05)
     ax.set_xlabel("z / z_R")
-    ax.set_ylabel("On-axis I(0, z) = 1 / (1 + (z/z_R)²)")
-    ax.set_title("(c) I and I² along the axis (closed form)")
+    ax.set_ylabel("on-axis I(0, z) = 1 / (1 + (z/z_R)²)")
+    ax.set_title("(c) I and I² on the axis")
     zr = {w: d["z_r"][w] for w in FOCUS["waists"]}
-    ax.text(2.95, 1.02, "z_R\n" + "\n".join(f"{zr[w] / 1000:.2f} µm (w$_0$ {w:.0f} nm)" for w in FOCUS["waists"]), ha="right",
-            va="top", color=th.ink2, fontsize=S.SMALL_PT - 1)
+    ax.text(2.95, 1.42, "z_R\n" + "\n".join(f"{zr[w] / 1000:.2f} µm (w$_0$ {w:.0f} nm)" for w in FOCUS["waists"]), ha="right",
+            va="top", color=th.ink2, fontsize=S.SMALL_PT, linespacing=1.25)
     ax.legend([Line2D([], [], color=th.s(1)), Line2D([], [], color=th.s(2))],
-              ["I(0, z)", "I² (two-photon)"], loc="upper left", fontsize=S.SMALL_PT - 1, handlelength=1.2)
+              ["I(0, z)", "I² (two-photon)"], loc="upper left", fontsize=S.SMALL_PT, handlelength=1.2)
+    ax.set_ylim(0, 1.45)
     return fig
 
 
@@ -584,14 +590,13 @@ register(FigureSpec(
     alt="Three panels: the fill fraction of a four-beam interference lattice rising with dose for one- and "
         "two-photon kinetics; the squared intensity of a 200 nm Gaussian focus in the r-z plane with its beam "
         "envelope; on-axis intensity and intensity squared against z, the latter narrower.",
-    caption="<strong>Dose sets the fill; I² kinetics shrink the voxel.</strong> (a) Iso-surface fill fraction "
-            "(m &lt; 0.5) of the four-beam umbrella lattice against the dose scale for one-photon and two-photon "
-            "kinetics, each point a <code>simulate_interference</code> run (355 nm in n = 1.67, 40° air-side); "
-            "(b) the scalar Gaussian focus I² for w₀ = 200 nm at 800 nm in n = 1.5 with its w(z) envelope; "
-            "(c) on-axis I and I² in units of the Rayleigh length, the I² voxel shorter by √(√2 − 1). Panels (b) "
-            "and (c) are closed-form Gaussian-beam formulas, no high-NA vector focusing, and the voxel writer "
-            "itself is Rust-only. <em>Model: multi-beam interference ✅ (🔶 two-photon kinetics, per-beam scalar "
-            "absorption).</em>",
+    caption="<strong>Dose sets the fill; I² kinetics shrink the voxel.</strong> (a) Fill fraction (m "
+            "&lt; 0.5) of the four-beam umbrella lattice against the dose scale for one- and two-photon "
+            "kinetics, each point a <code>simulate_interference</code> run (355 nm in n = 1.67, 40° "
+            "air-side); (b, c) the scalar Gaussian focus I² for w₀ = 200 nm at 800 nm in n = 1.5 and its "
+            "on-axis I and I², the I² voxel shorter by √(√2 − 1): closed-form formulas, not the engine, "
+            "whose voxel writer is Rust-only. <em>Model: multi-beam interference ✅ (🔶 two-photon "
+            "kinetics, per-beam scalar absorption).</em>",
     pages=("processes/interference-volumetric.md",),
     extra={"model_rows": {"multi-beam interference": "Multi-beam interference / two-photon"}},
 ))

@@ -4,9 +4,9 @@ description: "The Smith–Purcell free-electron grating source: exact dispersion
 
 # Smith–Purcell
 
-**Status:** 🧪 Theoretical — dispersion, tuning range and interaction height are exact kinematics; EUV emission is undemonstrated (measured only to ~230 nm); the power is an order-of-magnitude estimate with an assumed ε = 10⁻³: sub-nW at the source, ≥ 10¹¹ below HVM · [matrix](../capability-matrix.md#light-sources)
+**Status:** 🧪 Theoretical — the emission kinematics are exact, but EUV emission is undemonstrated (measured only to ~230 nm); the power is an order-of-magnitude estimate with an assumed coupling: sub-nW emitted at the structure, ≥ 10¹¹ below HVM · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">An electron moving past — or through — a periodic structure radiates at every period; the contributions add in phase only at the Smith–Purcell wavelength, set by the electron velocity, the period and the observation angle (Smith &amp; Purcell 1953). One device is therefore tunable by angle, beam energy or period, with no resonator and no population inversion. Pushing this "free-electron grating" into the EUV with the keV beams of electron microscopes requires nanometre and sub-nanometre periods.</p>
+<p class="huv-lead">An electron passing a periodic grating radiates at a wavelength set by its velocity, the period and the viewing angle (Smith &amp; Purcell 1953). Emission has been demonstrated only down to ~230 nm, and the preset's 0.67 nW emitted at the structure sits ≥ 10¹¹ below HVM. <code>SmithPurcellSource</code> makes the kinematics exact and the power gap explicit. Use it for tuning studies, not as an EUV power source.</p>
 
 <div class="huv-physics" markdown>
 
@@ -15,15 +15,7 @@ description: "The Smith–Purcell free-electron grating source: exact dispersion
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-light.svg#gh-light-mode-only)
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Synchrotron: the ring's electrons radiate a broad bending-magnet spectrum (the LIGA white beam) or, in an undulator of N periods, the sinc² line at λ_n with first zeros at ±λ/(nN); the emittances against λ/4π give the coherent fraction that becomes a coherent-core pupil. LPA-FEL: a 100 TW-class pulse drives a wakefield, the 100–500 MeV bunch enters an undulator and lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Left, Smith–Purcell wavelength against observation angle for a 4.43 nm period at 30 and 100 keV, 13.5 nm at the 90° design point; right, the evanescent coupling exp(−h/h_int) falling to about 10⁻⁶ at 5 nm for the preset's 0.37 nm reach and far faster for a 0.028 nm reach.](../assets/images/sim/sources-smith-purcell-tuning-light.png#gh-light-mode-only)
-![Left, Smith–Purcell wavelength against observation angle for a 4.43 nm period at 30 and 100 keV, 13.5 nm at the 90° design point; right, the evanescent coupling exp(−h/h_int) falling to about 10⁻⁶ at 5 nm for the preset's 0.37 nm reach and far faster for a 0.028 nm reach.](../assets/images/sim/sources-smith-purcell-tuning-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>The kinematics are exact; the reach is the problem.</strong> (a) <code>smith_purcell(…).wavelength_nm</code> over the observation angle for the preset's derived 4.433 nm period: 13.5 nm at 90° from 30 keV electrons, tunable from 9.1 to 17.9 nm, and 8.1 nm at 90° from 100 keV. (b) The emitted intensity falls as exp(−h/h<sub>int</sub>) with the electron's distance from the structure, h<sub>int</sub> = βγλ/4π = 0.37 nm here (0.028 nm for the 1.02 nm van-der-Waals case), so a beam 5 nm above the grating loses a factor 10⁶. <em>Model: Smith–Purcell free-electron grating 🧪 (✅ kinematics; the sub-nW power estimate with its assumed coupling is not drawn).</em></figcaption>
+<figcaption><strong>Ring, wakefield and grating: three electron-beam routes to EUV light.</strong> Synchrotron: a broad bending-magnet spectrum (the LIGA white beam) or an undulator's sinc² line at λ_n with first zeros at ±λ/(nN), whose emittances against λ/4π set the coherent-core pupil; LPA-FEL: a 100 TW-class pulse drives a wakefield and the 100–500 MeV bunch lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -37,8 +29,6 @@ description: "The Smith–Purcell free-electron grating source: exact dispersion
 
 </div>
 
-<p class="huv-lead">The measured anchors set the scale: Smith–Purcell emission has been demonstrated only down to ~230 nm (Ye et al. 2019), and free-electron X-rays from the atomic planes of van-der-Waals crystals at ~80 photons/s per nA (Huang et al. 2023). The obstacle is power — the electron's field at EUV frequencies reaches only a fraction of a nanometre from its path, beam currents are nA–µA, and even ideal coupling yields of order α photons per electron per period — so `SmithPurcellSource` makes the kinematics exact and the power gap explicit. The Smith–Purcell lane of the mechanism drawing is this page's.</p>
-
 <div class="huv-glance" markdown>
 
 | Property | Value |
@@ -48,7 +38,6 @@ description: "The Smith–Purcell free-electron grating source: exact dispersion
 | Coherence → pupil | top-hat σ 0.7 (user choice); coherence not modeled (ζ = 0) |
 | Power | 0.67 nW **emitted at the structure** for 10 nA with ε = 10⁻³ (assumed); 0.67 µW at ideal coupling; gap to 250 W ×3.7×10¹¹ |
 | Presets | `smith_purcell()` (13.5 nm, 30 keV, 90°), `smith_purcell(grating_period_nm=0.335)` (vdW-crystal period, 1.02 nm) |
-| Grade | 🧪 Theoretical |
 | Compare with | [Inverse Compton](inverse-compton.md) · [SSMB](ssmb.md) · [Synchrotron](synchrotron.md) |
 
 **Same thing elsewhere:** Python `SourceConfig.smith_purcell()` · TOML `[source] type = "smith_purcell"` · CLI `highuvlith sources --family smith_purcell` · GUI Source panel
@@ -69,6 +58,8 @@ flowchart LR
 </details>
 
 ## Key equations
+
+An electron moving past — or through — a periodic structure radiates at every period; the contributions add in phase only at the Smith–Purcell wavelength. One device is therefore tunable by angle, beam energy or period, with no resonator and no population inversion. Pushing this "free-electron grating" into the EUV with the keV beams of electron microscopes requires nanometre and sub-nanometre periods.
 
 Smith–Purcell condition for diffraction order m and observation angle θ from the electron direction (γ = 1 + T/m_ec², β = √(1 − γ⁻²)), with the angular tuning range from the forward limit (a/m)(1/β − 1) to the backward limit (a/m)(1/β + 1) and slope dλ/dθ = (a/m) sin θ:
 
@@ -105,6 +96,8 @@ As β → 1 at θ = 90°, λ → a/m. The vdW-crystal anchor (~80 photons/s per 
 
 ## Real machines
 
+The measured anchors set the scale: Smith–Purcell emission has been demonstrated only down to ~230 nm (Ye et al. 2019), and free-electron X-rays from the atomic planes of van-der-Waals crystals at ~80 photons/s per nA (Huang et al. 2023). The obstacle is power — the electron's field at EUV frequencies reaches only a fraction of a nanometre from its path, beam currents are nA–µA, and even ideal coupling yields of order α photons per electron per period.
+
 <!-- huv-table: stack -->
 
 | Quantity | Typical range | provenance |
@@ -126,6 +119,14 @@ For the preset `euv_13nm5` (30 keV, β = 0.328, derived period 4.433 nm, m = 1, 
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Left, Smith–Purcell wavelength against observation angle for a 4.43 nm period at 30 and 100 keV, 13.5 nm at the 90° design point; right, the evanescent coupling exp(−h/h_int) falling to about 10⁻⁶ at 5 nm for the preset's 0.37 nm reach and far faster for a 0.028 nm reach.](../assets/images/sim/sources-smith-purcell-tuning-light.png#gh-light-mode-only)
+![Left, Smith–Purcell wavelength against observation angle for a 4.43 nm period at 30 and 100 keV, 13.5 nm at the 90° design point; right, the evanescent coupling exp(−h/h_int) falling to about 10⁻⁶ at 5 nm for the preset's 0.37 nm reach and far faster for a 0.028 nm reach.](../assets/images/sim/sources-smith-purcell-tuning-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>The kinematics are exact; the reach is the problem.</strong> (a) <code>smith_purcell(…).wavelength_nm</code> for the derived 4.433 nm period: 13.5 nm at 90° from 30 keV electrons, tunable 9.1–17.9 nm, 8.1 nm from 100 keV. (b) Emission falls as exp(−h/h<sub>int</sub>) with h<sub>int</sub> = βγλ/4π = 0.37 nm (0.028 nm for the 1.02 nm van-der-Waals case), so a beam 5 nm above the grating loses a factor 10⁶. <em>Model: Smith–Purcell free-electron grating 🧪 (✅ kinematics; the sub-nW power estimate with its assumed coupling is not drawn).</em></figcaption>
+</figure>
 
 `SmithPurcellSource` ([`source_models/smith_purcell.rs`](../../crates/highuvlith-core/src/source_models/smith_purcell.rs)) implements `LithographySource`:
 
@@ -191,7 +192,7 @@ print(f"{dq['photon_rate_per_na']:.3g} {dq['ideal_coupling_power_w']:.3g} {dq['h
     4.55e+06 6.7e-07 3.73e+11
     ```
 
-### TOML keys
+## TOML keys
 
 Give either the target `wavelength_nm` (period derived) or `grating_period_nm` (wavelength derived and cross-checked against any given `wavelength_nm` within 5 %); the Python factory calls the target `target_wavelength_nm`, as the [ICS](./inverse-compton.md) factory does. Example: [`examples/sim_smith_purcell.toml`](../../examples/sim_smith_purcell.toml).
 

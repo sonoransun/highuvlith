@@ -360,14 +360,14 @@ register(FigureSpec(
     fmt="svg",
     subdir="anim",
     alt=BRAGG_ALT,
-    caption="<strong>Why a 13.5 nm mirror is a Bragg stack.</strong> Eight of the 40 Mo/Si bilayers (d = 6.9 nm, "
-            "Γ = 0.4) with one partial reflection per bilayer and their phasor sum (schematic: equal amplitudes, no "
-            "absorption, the phase step per bilayer scaled to align at the computed peak); right, the computed "
-            "reflectance against wavelength at normal incidence (ideal interfaces: 73.0 % at 13.48 nm, FWHM 0.63 nm; "
-            "the dashed curve is the eight-bilayer stack alone) and against angle at 13.5 nm for s and p. The sweep "
-            "runs λ 12.5 → 14.5 nm at θ = 0, then θ 0 → 20° at 13.5 nm, where the peak walks to shorter wavelengths "
-            "and s and p separate. <em>Model: EUV/BEUV multilayer mirrors ✅ (Parratt recursion, CXRO/Henke constants; "
-            "measured Mo/Si mirrors reach ~70 %).</em>",
+    caption="<strong>A 13.5 nm mirror is a Bragg stack: the partial reflections add up only near the "
+            "peak.</strong> Eight of the 40 Mo/Si bilayers (d = 6.9 nm) with one partial reflection each "
+            "and their phasor sum (schematic: equal amplitudes, no absorption); right, the computed "
+            "reflectance against wavelength (ideal interfaces: 73.0 % at 13.48 nm, FWHM 0.63 nm) and "
+            "against angle at 13.5 nm for s and p. The sweep runs λ 12.5 → 14.5 nm at normal incidence, "
+            "then θ 0 → 20°, where the peak walks to shorter wavelengths and s and p separate. "
+            "<em>Model: EUV/BEUV multilayer mirrors ✅ (Parratt recursion, CXRO/Henke constants; measured "
+            "Mo/Si mirrors reach ~70 %).</em>",
     pages=("materials.md",),
     extra={"loops": 3, "duration_s": T_TOTAL},
 ))
@@ -445,8 +445,8 @@ def _split_sign(x, y):
 
 
 def optical_constants_draw(d, th: S.Theme):
-    fig = plt.figure(figsize=(S.WIDE_WIDTH + 0.8, 5.0))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1.0], wspace=0.3, hspace=0.12)
+    fig = plt.figure(figsize=(8.0, 5.6))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1.0], wspace=0.42, hspace=0.12)
     ax_d = fig.add_subplot(gs[0, 0])
     ax_b = fig.add_subplot(gs[1, 0], sharex=ax_d)
     ax_n = fig.add_subplot(gs[:, 1])
@@ -515,7 +515,7 @@ def optical_constants_draw(d, th: S.Theme):
     ax_n.set_title("(b) VUV crystals: n(λ) inside each entry's range")
     ax_n.legend([Line2D([], [], color=th.ink2), Line2D([], [], color=th.ink2, linestyle=(0, (3, 2)), linewidth=S.LINE_PT * 0.85),
                  Line2D([], [], color=th.ink2, marker="o", markerfacecolor=th.surface, linestyle="none", markersize=5)],
-                ["fit checked (page: CaF$_2$ ≥ 230 nm, others ≥ 200 nm)", "fit extrapolated into the VUV", "accepted-range edge (error below it)"],
+                ["fit checked (CaF$_2$ ≥ 230 nm, others ≥ 200 nm)", "fit extrapolated into the VUV", "accepted-range edge (error below it)"],
                 loc="lower right", fontsize=S.SMALL_PT - 1, frameon=True, facecolor=th.surface, edgecolor="none", framealpha=0.92)
     return fig
 
@@ -527,7 +527,7 @@ VUV_ALT = ("Refractive index of calcium fluoride, magnesium fluoride, lithium fl
            "between 100 and 300 nm, each curve starting at its accepted-range edge and dashed where the Sellmeier fit is "
            "extrapolated, with the 126, 157.63, 193.4 and 248 nm lines marked.")
 #: pixel box of panel (b) in the rendered 2× PNG (measured on the figure machine; the crop test in the notes re-checks it)
-VUV_CROP_BOX = (987, 0, 931, 925)        # 1918 × 925 render; the transparent gap between the panels is x = 915–991
+VUV_CROP_BOX = (785, 0, 765, 1017)       # 1550 × 1017 render; the transparent gap between the panels is x = 775–794
 
 register(FigureSpec(
     name="materials-optical-constants",
@@ -535,13 +535,14 @@ register(FigureSpec(
     compute=optical_constants_compute,
     draw=optical_constants_draw,
     alt=OPTICAL_ALT,
-    caption="<strong>What the materials database knows, across the bands.</strong> (a) δ and β of Si, Mo, Ru, Ta, La, "
-            "B₄C and Au from the embedded CXRO/Henke tables, 30 eV to 30 keV, with the Si L, B K and Mo M edges and the "
-            "13.5 and 6.7 nm lines; dashed where δ is negative. (b) n(λ) of the VUV crystals from the Sellmeier fits, "
-            "drawn only inside each entry's accepted range and dashed where the page calls the fit extrapolated; dots are "
-            "the tabulated VUV coatings and the resist stand-in, approximate transcriptions and never measured resist "
-            "data. <em>Model: X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅ · materials database 🔶 (Sellmeier fits "
-            "extrapolated into the VUV; VUV tables approximate).</em>",
+    caption="<strong>The database spans the bands: CXRO/Henke constants from 30 eV to 30 keV, Sellmeier "
+            "fits in the VUV.</strong> (a) δ and β of Si, Mo, Ru, Ta, La, B₄C and Au, with the Si L, B K "
+            "and Mo M edges and the 13.5 and 6.7 nm lines, dashed where δ is negative; (b) n(λ) of the "
+            "VUV crystals inside each entry's accepted range, dashed where the fit is extrapolated, with "
+            "dots for the tabulated VUV coatings and the resist stand-in (approximate transcriptions, "
+            "never measured resist data). <em>Model: X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅ · "
+            "materials database 🔶 (Sellmeier fits extrapolated into the VUV; VUV tables "
+            "approximate).</em>",
     pages=("materials.md",),
     extra={"crops": {"vuv": dict(
         pages=("history/157nm-detour.md",),
@@ -684,7 +685,7 @@ def coverage_draw(d, th: S.Theme) -> str:
                 s.rect(lx, ly - 10, 16, 11, fill=hatch, stroke=s.c("green"), sw=0.8, rx=2)
             s.text(lx + 22, ly, label, size=K.SMALL, anchor="start", color="ink2")
             tw = K.text_width(label, K.SMALL)
-            K.chip(s, lx + 22 + tw + 8, ly - 4, grade, size=K.SMALL)
+            K.chip(s, lx + 22 + tw + 8, ly - 4, grade, size=15.6)   # chip text 0.9 × 15.6 ≥ 10 px at the 688 px column
         ly += 22
     return s.render()
 
@@ -701,12 +702,13 @@ register(FigureSpec(
     fmt="svg",
     kind="schematic",
     alt=COVERAGE_ALT,
-    caption="<strong>Every entry has a stated range; outside it the lookup fails.</strong> One row per database entry "
-            "on a log wavelength axis: bands are where <code>refractive_index</code> returns a value, coloured by the "
-            "source behind it, white where it raises <code>WavelengthOutOfRange</code>; the hatched bands are the "
-            "Henke fallback of Si, Cr and SiO₂ and the dashed outlines the Sellmeier fits extrapolated into the VUV. "
-            "Probed from the behaviour of the compiled module and asserted against the page's range table, not "
-            "transcribed from it. <em>Model: materials database 🔶 (no extrapolation; VUV tables approximate; resist "
-            "entries are stand-ins) · X-ray/EUV/BEUV optical constants (CXRO/Henke) ✅.</em>",
+    caption="<strong>Every entry has a stated range; outside it the lookup fails.</strong> One row per "
+            "database entry on a log wavelength axis: a band where <code>refractive_index</code> returns "
+            "a value, coloured by its source, white where it raises <code>WavelengthOutOfRange</code>; "
+            "hatched, the Henke fallback of Si, Cr and SiO₂; dashed outlines, the Sellmeier fits "
+            "extrapolated into the VUV. Probed from the compiled module and asserted against the page's "
+            "range table, not transcribed from it. <em>Model: materials database 🔶 (no extrapolation; "
+            "VUV tables approximate; resist entries are stand-ins) · X-ray/EUV/BEUV optical constants "
+            "(CXRO/Henke) ✅.</em>",
     pages=("materials.md",),
 ))

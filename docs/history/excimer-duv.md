@@ -22,7 +22,7 @@ description: >-
 <picture><source media="(max-width: 600px)" srcset="../assets/images/history/what-changed-at-248-narrow-light.svg"><img class="huv-no-zoom" src="../assets/images/history/what-changed-at-248-light.svg#gh-light-mode-only" alt="A four-column before-and-after strip for the move to 248 nm: light source from a mercury lamp to a KrF excimer laser, lens glass from BK7 and quartz to fused silica with calcium fluoride, resist from DNQ-novolac to chemically amplified, and masks from plain chrome to chrome with OPC and phase shift."></picture>
 <picture><source media="(max-width: 600px)" srcset="../assets/images/history/what-changed-at-248-narrow-dark.svg"><img class="huv-no-zoom" src="../assets/images/history/what-changed-at-248-dark.svg#gh-dark-mode-only" alt="A four-column before-and-after strip for the move to 248 nm: light source from a mercury lamp to a KrF excimer laser, lens glass from BK7 and quartz to fused silica with calcium fluoride, resist from DNQ-novolac to chemically amplified, and masks from plain chrome to chrome with OPC and phase shift."></picture>
 
-<figcaption><strong>What had to change at 248 nm.</strong> Leaving the mercury lamp meant a new source, a new lens material, a new resist chemistry and, soon after, corrected masks — the four columns, each summarising the paragraph it cites. <em>Qualitative; each cell summarises the paragraph it cites. No model badge.</em></figcaption>
+<figcaption><strong>What had to change at 248 nm.</strong> Leaving the mercury lamp meant a new source, a new lens material, a new resist chemistry and, soon after, corrected masks — four qualitative columns, each summarising the paragraph it cites. <em>Schematic, not to scale.</em></figcaption>
 </figure>
 
 ## Why the mercury lamp ran out, 1980s
@@ -64,10 +64,10 @@ A free-running excimer laser emits a band far too wide for an all-fused-silica l
 and etalon **line narrowing** cuts it to the picometre level, and the residual bandwidth still
 matters: every picometre shifts best focus slightly.
 
-**What highuvlith models here: sources carry a line shape and bandwidth, the refractive
-optics carry an axial-chromatic coefficient, and the polychromatic image is computed either
-exactly per spectral sample or as a narrow-band focus shift.** The default coefficient, 15 nm
-of defocus per pm, is the 157 nm CaF₂ value, so set your own for a KrF or ArF lens.
+**What highuvlith models here: the laser line, and what its residual bandwidth does to the
+image.** The table gives one row per claim. The refractive optics carry the axial-chromatic
+coefficient behind the focus shift; its default, 15 nm of defocus per pm, is the 157 nm CaF₂
+value, so set your own for a KrF or ArF lens.
 
 <!-- huv-table: stack -->
 

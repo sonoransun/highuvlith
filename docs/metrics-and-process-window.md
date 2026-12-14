@@ -4,9 +4,9 @@ description: "Image metrics (CD, ILS, NILS, MEEF) with sub-pixel threshold cross
 
 # Metrics & process window
 
-**Status:** 🔶 Simplified (✅ CD / ILS / NILS / MEEF metrics) — the process window rests on a dose-aware constant-threshold resist with no blur, diffusion or development; the metrics beneath it find threshold crossings to sub-pixel accuracy and are validated against closed forms · [matrix](capability-matrix.md#masks-metrics-and-process-window)
+**Status:** 🔶 Simplified (✅ CD / ILS / NILS / MEEF metrics) — the metrics find threshold crossings to sub-pixel accuracy and match closed forms; the process window rests on a constant-threshold resist with no blur, diffusion or development · [matrix](capability-matrix.md#masks-metrics-and-process-window)
 
-<p class="huv-lead">This page is the last stage of the pipeline: how a CD, an image log-slope, a NILS or a MEEF is read off the aerial image, what "feature tone" means on a periodic field, and how a focus–exposure window is built from one image per focus with a constant-threshold resist. It is for anyone who reads the numbers <code>simulate</code> and <code>sweep</code> print or calls <code>process_window</code>. The mask that produces the image is on <a href="masks.md">Masks</a>; a developed resist profile is a different thing and lives under <a href="processes/resist-models.md">Resist models</a>.</p>
+<p class="huv-lead">This page is the last pipeline stage: how CD, image log-slope, normalized log-slope (NILS) and mask error enhancement (MEEF) are read off the aerial image. A process window is built from one image per focus and a constant-threshold resist. Trust the metrics to sub-pixel accuracy; read the window as an aerial-image window, not a resist one.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -15,13 +15,15 @@ description: "Image metrics (CD, ILS, NILS, MEEF) with sub-pixel threshold cross
 ![Three panels for 65 nm lines on a 180 nm pitch: Bossung curves of printed CD versus focus for five doses; the focus-dose window where the CD stays within ten percent, with the 5 percent exposure-latitude and maximum-area rectangles; and exposure latitude versus depth of focus.](assets/images/sim/masks-process-window-light.png#gh-light-mode-only)
 ![Three panels for 65 nm lines on a 180 nm pitch: Bossung curves of printed CD versus focus for five doses; the focus-dose window where the CD stays within ten percent, with the 5 percent exposure-latitude and maximum-area rectangles; and exposure latitude versus depth of focus.](assets/images/sim/masks-process-window-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The dose-aware process window of 65 nm lines on a 180 nm pitch.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 2 % flare, from <code>BatchSimulator.process_window</code>: printed CD per (dose, focus) with a constant-threshold resist, Bossung curves around the dose-to-size, the continuous dose limits, the largest-DOF window at 5 % exposure latitude, the max-area rectangle and the EL–DOF curve. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, diffusion or development; CD on the y = 0 cut).</em></figcaption>
+<figcaption><strong>65 nm lines on a 180 nm pitch: Bossung curves, the process window they bound, and EL against DOF.</strong> F<sub>2</sub> 157.63 nm, NA 0.75, σ 0.7, 2 % flare, from <code>BatchSimulator.process_window</code>: printed CD per (dose, focus) with a constant-threshold resist; the window shows the continuous dose limits, the largest-DOF window at 5 % exposure latitude and the max-area rectangle. <em>Model: process window / ED analysis 🔶 (constant threshold; no resist blur, diffusion or development; CD on the y = 0 cut).</em></figcaption>
 </figure>
+
+**What to look at.** In (a) each Bossung curve (printed CD against focus) is one dose: while a curve stays inside the shaded ±10 % CD band that dose prints on size, and the focus range it stays there is its depth of focus. In (b) the shaded region holds every focus and dose that prints on size; a taller rectangle inside it buys exposure latitude, a wider one buys depth of focus. Panel (c) prices that trade: the exposure latitude you keep falls as the depth of focus you ask for grows, and the dot marks the largest depth of focus at 5 % exposure latitude.
 
 | What is modeled | Grade | Dominant approximation | Details |
 |---|---|---|---|
 | CD / ILS / NILS / MEEF metrics | ✅ Implemented | threshold contour on the y = 0 cut; monotone-cubic crossings | [Sub-pixel crossings](#sub-pixel-threshold-crossings) |
-| Process window / ED analysis | 🔶 Simplified | constant-threshold resist $E_\mathrm{th}/d$; inscribed rectangles only | [Process window](#process-window-and-ed-analysis) |
+| Process window / ED analysis | 🔶 Simplified | constant-threshold resist E<sub>th</sub>/d; inscribed rectangles only | [Process window](#process-window-and-ed-analysis) |
 | Hopkins imaging (factorized TCC/SOCS) | ✅ Implemented | one scalar image per focus, thin mask | [Simulation pipeline](pipeline.md) |
 | Exact thin-mask spectrum | ✅ Implemented | closed-form orders; sub-pixel mask bias is continuous | [Masks](masks.md#exact-spectrum) |
 
@@ -76,10 +78,10 @@ explicit `FeatureTone`:
 |---|---|
 | `measure_cd_periodic(profile, x, t, tone)` | width of the `tone` feature whose centre is nearest the field centre |
 | `periodic_features(profile, x, t, tone)` | every feature: edges, width, centre, edge slopes |
-| `image_log_slope(profile, x, t, tone)` | ILS $= \lvert dI/dx\rvert / t$ (1/nm), mean of the two edges |
-| `nils_periodic(profile, x, t, tone, width)` | NILS $= w \cdot$ ILS, $w$ = measured CD or a supplied nominal width |
-| `meef(...)`, `meef_central(cd, δ, f)` | MEEF $= \partial CD_\mathrm{wafer}/\partial CD_\mathrm{mask}$ (both at wafer scale) |
-| `centre_profile(image)` | y = 0 cross-section: four-row cubic midpoint rule $(-r_{-2}+9r_{-1}+9r_{+1}-r_{+2})/16$ |
+| `image_log_slope(profile, x, t, tone)` | ILS = \|dI/dx\| / t (1/nm), mean of the two edges |
+| `nils_periodic(profile, x, t, tone, width)` | NILS = w · ILS, w = measured CD or a supplied nominal width |
+| `meef(...)`, `meef_central(cd, δ, f)` | MEEF = ∂CD<sub>wafer</sub>/∂CD<sub>mask</sub> (both at wafer scale) |
+| `centre_profile(image)` | y = 0 cross-section: four-row cubic midpoint rule (−r₋₂ + 9r₋₁ + 9r₊₁ − r₊₂)/16 |
 
 The legacy open-profile functions `measure_cd`, `measure_cd_2d` and `nils` keep their
 signatures and semantics — the width between the two consecutive crossings whose
@@ -169,11 +171,11 @@ feature does not print or has merged with its neighbours (it used to hold 0.0).
 | Method | Definition |
 |---|---|
 | `nominal_dose()` | median of the swept doses |
-| `best_focus()` | focus of $dCD/dz = 0$ on the Bossung curve at the dose-to-size (least-squares quadratic vertex through the 5 samples around the extremum); falls back to the centre of the in-spec focus interval |
+| `best_focus()` | focus of dCD/dz = 0 on the Bossung curve at the dose-to-size (least-squares quadratic vertex through the 5 samples around the extremum); falls back to the centre of the in-spec focus interval |
 | `dose_to_size()` | dose printing the target CD at best focus |
 | `depth_of_focus()` | in-spec focus range around best focus at the dose-to-size (spec crossings interpolated between focus samples) |
-| `exposure_latitude()` | EL at best focus, $\mathrm{EL} = (d_\mathrm{max} - d_\mathrm{min}) / \tfrac12(d_\mathrm{max} + d_\mathrm{min}) \times 100$ % |
-| `iso_focal_dose()` | dose minimizing $\max_z CD - \min_z CD$ over the focus samples that print at every swept dose |
+| `exposure_latitude()` | EL at best focus, EL = (d<sub>max</sub> − d<sub>min</sub>) / ½(d<sub>max</sub> + d<sub>min</sub>) × 100 % |
+| `iso_focal_dose()` | dose minimizing max<sub>z</sub> CD − min<sub>z</sub> CD over the focus samples that print at every swept dose |
 | `el_vs_dof(n)` | exposure–defocus curve: for each DOF, the largest EL of any in-window rectangle of that focus extent |
 | `dof_at_el(el)` | largest-DOF rectangle with EL ≥ `el` (DOF@5 %EL = `dof_at_el(5.0)`) |
 | `el_at_dof(dof)`, `max_area_rectangle()` | largest-EL rectangle of a given DOF; rectangle maximizing DOF × EL |
@@ -199,9 +201,9 @@ propagates to the wafer — the MEEF, which rises steeply as k₁ falls:
 
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
-| `cd_threshold` / `dose_to_clear_mj_cm2` | intensity fraction / mJ/cm² | the printed-edge contour $E_\mathrm{th}/d$ | live |
+| `cd_threshold` / `dose_to_clear_mj_cm2` | intensity fraction / mJ/cm² | the printed-edge contour E<sub>th</sub>/d | live |
 | `doses`, `focuses` | mJ/cm², nm | rows of `cd_matrix`, the nominal dose; focus samples | live (dose continuous, focus sampled) |
-| `cd_target_nm`, `cd_tolerance_pct` | nm, % | the in-spec interval $CD_t(1 \mp \mathrm{tol})$ | live |
+| `cd_target_nm`, `cd_tolerance_pct` | nm, % | the in-spec interval CD<sub>t</sub>(1 ∓ tol) | live |
 | `FeatureTone` | — | every periodic metric | live |
 | resist blur, diffusion, development, thickness | — | — | not modelled (see [Resist models](processes/resist-models.md)) |
 
@@ -289,14 +291,14 @@ which gives (numpy, asserted in the tests on a 10 nm focus grid):
 
 | Quantity | Closed form | Tolerance in test |
 |---|---:|---:|
-| dose limits at $z_0$ | 28.3940 – 38.2171 mJ/cm² | 0.02 % |
+| dose limits at z₀ | 28.3940 – 38.2171 mJ/cm² | 0.02 % |
 | EL at best focus | 29.494 % | 0.2 % |
 | best focus | 40 nm | 0.5 nm |
-| dose-to-size | 32.7273 mJ/cm² ($t^* = a - b_0/2$) | 0.01 % |
+| dose-to-size | 32.7273 mJ/cm² (t* = a − b₀/2) | 0.01 % |
 | DOF at dose-to-size | 120.656 nm | 0.5 % |
 | EL of the 100 nm-DOF rectangle | 18.493 % | 0.3 % |
 | DOF @ 5 % EL / 10 % EL | 160.745 / 139.277 nm | 0.3 % |
-| iso-focal dose | 18 mJ/cm² ($= E_\mathrm{th}/a$: CD = p/2 at every focus) | 0.01 % |
+| iso-focal dose | 18 mJ/cm² (= E<sub>th</sub>/a: CD = p/2 at every focus) | 0.01 % |
 
 The metrics' closed-form checks (CD = 60 nm, NILS 2.418399, MEEF 2.1892 on the cosine
 and two-beam fixtures above) are asserted in `metrics.rs`.

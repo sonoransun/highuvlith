@@ -4,9 +4,9 @@ description: "Storage-ring synchrotron radiation as a lithography source: the be
 
 # Synchrotron
 
-**Status:** ✅ Implemented (🔶 coherence bound) — wavelength, the sinc² undulator line, harmonic content and absolute flux and power are derived from machine parameters and fixture-tested; the emittance-derived coherent fraction is a matched-beta upper bound; 0.232 W central-cone line power at the source · [matrix](../capability-matrix.md#light-sources)
+**Status:** ✅ Implemented (🔶 coherence bound) — wavelength, undulator line, harmonics, absolute flux and power are derived from machine parameters and fixture-tested; the coherent fraction from emittance is an upper bound; 0.232 W central-cone line power at the source · [matrix](../capability-matrix.md#light-sources)
 
-<p class="huv-lead">Storage-ring synchrotron radiation spans VUV to hard X-ray with high average power and sub-percent stability, which is why it anchors two very different lithographic roles: the bending-magnet white beam is the canonical exposure source for LIGA deep X-ray lithography (millimetre-thick PMMA, aspect ratios above 50), and undulator beamlines provide the quasi-monochromatic, partially coherent EUV used for actinic mask metrology and resist studies at PTB's BESSY II beamlines or PSI's XIL-II.</p>
+<p class="huv-lead">Storage-ring synchrotron radiation anchors two lithographic roles: the bending-magnet white beam exposes LIGA deep X-ray resists, and undulator EUV serves actinic mask metrology. <code>SynchrotronSource</code> derives the wavelength, line shape, absolute flux and power and the coherent fraction from the machine: change the machine and the light changes. One compact-ring undulator delivers 0.23 W in its usable line, three orders of magnitude below a 250 W production EUV source. Use it for LIGA exposure and metrology beamlines, not as a production candidate.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -15,15 +15,7 @@ description: "Storage-ring synchrotron radiation as a lithography source: the be
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-light.svg#gh-light-mode-only)
 ![Three lanes: a storage ring feeds a bending magnet or an undulator whose sinc-squared line and coherent fraction set a coherent-core pupil; a 100 TW laser drives a wakefield bunch that lases in an undulator only if its energy spread is below rho; a keV electron skims a grating (Smith-Purcell).](../assets/images/diagrams/sources-cluster-accelerator-dark.svg#gh-dark-mode-only)
 
-<figcaption><strong>Mechanism.</strong> Synchrotron: the ring's electrons radiate a broad bending-magnet spectrum (the LIGA white beam) or, in an undulator of N periods, the sinc² line at λ_n with first zeros at ±λ/(nN); the emittances against λ/4π give the coherent fraction that becomes a coherent-core pupil. LPA-FEL: a 100 TW-class pulse drives a wakefield, the 100–500 MeV bunch enters an undulator and lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
-</figure>
-
-<figure markdown="span">
-
-![Four synchrotron panels: sample weights on the sinc-squared undulator line, harmonic factors F and Q against K for n = 1, 3, 5, the matched-beta coherent fraction against emittance (compact ring at 0.089), and the LIGA bending-magnet flux spectrum falling away above its 6.23 keV critical energy.](../assets/images/sim/sources-synchrotron-physics-light.png#gh-light-mode-only)
-![Four synchrotron panels: sample weights on the sinc-squared undulator line, harmonic factors F and Q against K for n = 1, 3, 5, the matched-beta coherent fraction against emittance (compact ring at 0.089), and the LIGA bending-magnet flux spectrum falling away above its 6.23 keV critical energy.](../assets/images/sim/sources-synchrotron-physics-dark.png#gh-dark-mode-only)
-
-<figcaption><strong>What the synchrotron model derives from the machine.</strong> (a) The on-axis sinc² line of the compact preset (FWHM 119.65 pm) and the five samples the engine images with; (b) F_n(K) and Q_n(K) for n = 1, 3, 5 with the preset's K = 1 marked; (c) the per-plane coherent fraction (λ/4π)/(ε + λ/4π), an upper bound with matched beta functions, giving ζ = 0.089 for the illustrative compact ring; (d) the LIGA white beam: the bending-magnet shape S(E/E<sub>c</sub>) at the preset's E<sub>c</sub> = 6.23 keV (2.5 GeV, 1.5 T), the K<sub>5/3</sub> integral evaluated here and scaled to the engine's 8.0 × 10¹² photons/s/mrad/0.1 % BW at the 0.2 nm selection, which integrates back to its 19.8 W/mrad; the band is the [0.1, 8] E<sub>c</sub> window the LIGA module samples. Undulator flux values are filament-beam figures. <em>Model: Synchrotron (bending magnet / undulator) ✅ (🔶 coherence bound) · Machine-parameter physics layer ✅.</em></figcaption>
+<figcaption><strong>Ring, wakefield and grating: three electron-beam routes to EUV light.</strong> Synchrotron: a broad bending-magnet spectrum (the LIGA white beam) or an undulator's sinc² line at λ_n with first zeros at ±λ/(nN), whose emittances against λ/4π set the coherent-core pupil; LPA-FEL: a 100 TW-class pulse drives a wakefield and the 100–500 MeV bunch lases (SASE) only while σ_δ &lt; ρ. Smith–Purcell: an electron skimming a grating of period a radiates in phase at λ = (a/m)(1/β − cos θ). <em>Schematic, not to scale; no model badge.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -35,11 +27,7 @@ description: "Storage-ring synchrotron radiation as a lithography source: the be
 | Coherent fraction and the coherent-core pupil | 🔶 Simplified | matched-beta convolution (an upper bound) and the Gaussian–Schell σ bridge | [From coherence to pupil fill](index.md#from-coherence-to-pupil-fill) |
 | The LIGA white beam | ✅ Implemented | `XraySpectrum::from_synchrotron` samples S(E/E_c) from the critical energy | [LIGA deep X-ray](../processes/liga-deep-xray.md#spectrum-and-absolute-flux) |
 
-**Same thing elsewhere:** Python `SourceConfig.synchrotron_compact_euv()` · TOML `[source] type = "synchrotron"` · CLI `highuvlith sources --family synchrotron` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
-
 </div>
-
-<p class="huv-lead"><code>SynchrotronSource</code> is the simulator's live-physics showcase: the wavelength is computed from electron energy, undulator period, K and harmonic, the line shape is the true on-axis sinc², the absolute flux and power follow from the ring current, and with ring emittances the coherent fraction is derived too — change the machine and the light changes. The flip side is derived as well: one compact-ring undulator delivers 0.23 W in its usable line, three orders of magnitude below a 250 W production EUV source. Flux values are filament-beam figures, and the coherent fraction is an upper bound.</p>
 
 <div class="huv-glance" markdown>
 
@@ -50,8 +38,9 @@ description: "Storage-ring synchrotron radiation as a lithography source: the be
 | Coherence → pupil | undulator: emittance-derived ζ = 0.089 (compact ring) → coherent-core σ 0.168; bending magnet 0 → top-hat σ 0.8 |
 | Power | undulator 0.232 W **central-cone line power at the source** (200 mA); bending magnet reported per mrad only (19.8 W/mrad white beam), `average_power_w()` = `None` |
 | Presets | `synchrotron_undulator(...)`, `synchrotron_compact_euv()`, `synchrotron_liga_bending_magnet()` |
-| Grade | ✅ Implemented (🔶 coherence bound) |
 | Compare with | [XFEL](xfel.md) (gap-tunable, so a set-point) · [SSMB](ssmb.md) · [LIGA deep X-ray](../processes/liga-deep-xray.md) · [X-ray tube](xray-tube.md) |
+
+**Same thing elsewhere:** Python `SourceConfig.synchrotron_compact_euv()` · TOML `[source] type = "synchrotron"` · CLI `highuvlith sources --family synchrotron` · GUI Source panel · physics → [Pipeline](../pipeline.md#stage-1--source)
 
 </div>
 
@@ -129,6 +118,8 @@ y &= E/E_c
 
 ## Real machines
 
+Synchrotron radiation spans VUV to hard X-ray with high average power and sub-percent stability. The bending-magnet white beam is the canonical exposure source for LIGA deep X-ray lithography (millimetre-thick PMMA, aspect ratios above 50), and undulator beamlines provide the quasi-monochromatic, partially coherent EUV used for actinic mask metrology and resist studies at PTB's BESSY II beamlines or PSI's XIL-II.
+
 <!-- huv-table: stack -->
 
 | Machine | E (GeV) | Field / undulator | Output | Plane / provenance | Role · reference |
@@ -149,6 +140,16 @@ The XIL-II figure is power delivered to the sample after the beamline optics —
 </figure>
 
 ## What the model does
+
+<figure markdown="span">
+
+![Four synchrotron panels: sample weights on the sinc-squared undulator line, harmonic factors F and Q against K for n = 1, 3, 5, the matched-beta coherent fraction against emittance (compact ring at 0.089), and the LIGA bending-magnet flux spectrum falling away above its 6.23 keV critical energy.](../assets/images/sim/sources-synchrotron-physics-light.png#gh-light-mode-only)
+![Four synchrotron panels: sample weights on the sinc-squared undulator line, harmonic factors F and Q against K for n = 1, 3, 5, the matched-beta coherent fraction against emittance (compact ring at 0.089), and the LIGA bending-magnet flux spectrum falling away above its 6.23 keV critical energy.](../assets/images/sim/sources-synchrotron-physics-dark.png#gh-dark-mode-only)
+
+<figcaption><strong>What the synchrotron model derives from the machine.</strong> (a) The compact preset's sinc² line (FWHM 119.65 pm) and the five samples the engine images with; (b) F_n(K) and Q_n(K) at the preset's K = 1; (c) the matched-beta coherent fraction, an upper bound: ζ = 0.089 for the illustrative ring; (d) the LIGA bending magnet (E<sub>c</sub> = 6.23 keV) scaled to the engine's 8.0 × 10¹² photons/s/mrad/0.1 % BW at 0.2 nm, which integrates back to 19.8 W/mrad. Undulator fluxes are filament-beam figures. <em>Model: Synchrotron (bending magnet / undulator) ✅ (🔶 coherence bound) · Machine-parameter physics layer ✅.</em></figcaption>
+</figure>
+
+The wavelength is computed from electron energy, undulator period, K and harmonic, the line shape is the true on-axis sinc², the absolute flux and power follow from the ring current, and with ring emittances the coherent fraction is derived too. Flux values are filament-beam figures, and the coherent fraction is an upper bound.
 
 [`SynchrotronSource`](../../crates/highuvlith-core/src/source_models/synchrotron.rs) holds a `SynchrotronBeamline` enum (`BendingMagnet { electron_energy_gev, field_t, selected_wavelength_nm, mono_bandwidth_pm }` or `Undulator { electron_energy_gev, period_mm, k, num_periods, harmonic }`) plus `ring_current_ma`, `spectral_samples`, `illumination`, `transverse_coherence_fraction` and the optional `ring_beam: StorageRingBeam` (emittances, energy spread).
 

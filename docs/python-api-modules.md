@@ -67,7 +67,7 @@ The same list, drawn beside 51 published values:
 ![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](assets/images/sim/sources-landscape-light.png#gh-light-mode-only)
 ![Average source power at 13.5 nm per family, where only tin LPP reaches the 250 W to 1 kW band and accelerator sources are hollow projections, then on log-log axes against wavelength from X-ray tubes to excimer lasers with 51 published values beside the simulator's presets.](assets/images/sim/sources-landscape-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The source landscape: 51 published values beside every preset.</strong> Blue: measured or shipping = filled, projection or design = open, discharge plasmas into 2π at the source = squares, ranges as bars — each cited in <code>docs/figures/sim/data/source_power_vs_wavelength.csv</code>; orange diamonds: what the presets report as <code>average_power_w</code> (open = projection or what-if; X-ray tubes: 4π emission with their spectral span). In (b) published points sit 4 % left and presets 4 % right of their wavelength so both stay visible. Powers are defined at different planes (IF, laser output, source), so compare orders of magnitude, not percent. <em>Data chart from source_power_vs_wavelength.csv and the presets; grades per family on each family page; no model badge.</em></figcaption>
+<figcaption><strong>Only tin LPP reaches the production band: 51 published values beside every preset.</strong> Blue, cited in <code>docs/figures/sim/data/source_power_vs_wavelength.csv</code>: filled measured or shipping, open projection or design, squares discharge plasmas into 2π, bars ranges; orange diamonds: each preset's <code>average_power_w</code> (open = projection; X-ray tubes 4π with their spectral span), 4 % right of published points in (b). Powers sit at different planes, so compare orders of magnitude. <em>Data chart from source_power_vs_wavelength.csv and the presets; grades per family on each family page; no model badge.</em></figcaption>
 </figure>
 
 CLI: [`sources`](cli.md#sources), [`throughput`](cli.md#throughput) · GUI: [Source panel](gui.md#source-panel) · physics: [Sources](sources/index.md).
@@ -256,7 +256,7 @@ The two development solvers at full resolution, on the same exposure map:
 ![Two cross-sections of a developing resist trench over an exposure map: the level-set and fast-marching development fronts after 3 seconds coincide; with surface inhibition both show a narrowed neck a few nanometres below the top surface (T-top).](assets/images/sim/volumetric-levelset-vs-fmm-light.png#gh-light-mode-only)
 ![Two cross-sections of a developing resist trench over an exposure map: the level-set and fast-marching development fronts after 3 seconds coincide; with surface inhibition both show a narrowed neck a few nanometres below the top surface (T-top).](assets/images/sim/volumetric-levelset-vs-fmm-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Two solvers, one front.</strong> 3-D development of an exposed trench (PAC m = 1 − 0.9·exp(−x²/2·20²), uniform in depth; default Mack resist): the moving-boundary level set (thin line) and the static-rate fast-marching arrival time (thick line) agree to within a grid cell after 3 s, and surface inhibition (top-surface rate × 0.1, 10 nm decay) necks the opening just below the surface — the T-top. <em>Model: 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first order; phenomenological inhibition constants).</em></figcaption>
+<figcaption><strong>Two solvers, one front: the thin and the thick line coincide.</strong> 3-D development of an exposed trench (PAC m = 1 − 0.9·exp(−x²/2·20²), uniform in depth; default Mack resist): the moving-boundary level set (thin) and the static-rate fast-marching arrival time (thick) agree within a grid cell after 3 s, and surface inhibition (top-surface rate × 0.1, 10 nm decay) necks the opening just below the surface, the T-top. <em>Model: 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first order; phenomenological inhibition constants).</em></figcaption>
 </figure>
 
 CLI: [`deep` modes `volumetric`, `grayscale`](cli.md#deep) · TOML: [`[deep]`](configuration.md#deep) · GUI: Volume viewer ([gui.md](gui.md#views)).
@@ -302,10 +302,10 @@ The same call at full resolution gives:
 <!-- talbot-carpet -> python-api.md -->
 <figure markdown="span">
 
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
-![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; beside it, the displacement Talbot image averaged over the gap has half the grating period.](assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](assets/images/sim/talbot-carpet-light.png#gh-light-mode-only)
+![A Talbot carpet: the intensity behind a 100 nm grating, 25 percent open, lit at 13.5 nm repeats itself at the Talbot length and shows shifted and frequency-doubled images in between; below it, the displacement Talbot image averaged over the gap has half the grating period.](assets/images/sim/talbot-carpet-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Talbot self-imaging at 13.5 nm.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open (±10 orders, exact angular-spectrum propagation): the grating re-images at the Talbot length (2p²/λ ≈ 1481 nm paraxially, 1475 nm exactly for the ±1 orders) with the half-shifted and doubled images in between; a 50 % open grating is uniform at z<sub>T</sub>/4 and has no doubled image. (b) Averaging over a scanned gap (displacement Talbot lithography) gives a stationary image with half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
+<figcaption><strong>The grating re-images itself at the Talbot length, and averaging over the gap halves the period.</strong> (a) Intensity behind a 100 nm-period binary amplitude grating, 25 % open, at 13.5 nm (±10 orders, exact angular-spectrum propagation): self-images at z<sub>T</sub> (1475 nm for the ±1 orders, 2p²/λ ≈ 1481 nm paraxially), shifted and period-halved images between, and a fine herringbone where the high orders beat; each drawn z step averages eight finer samples (display anti-aliasing); a 50 % open grating is uniform at z<sub>T</sub>/4. (b) The image averaged over a scanned gap (displacement Talbot lithography) has half the period. <em>Model: Talbot / DTL / ATL 🔶 (scalar thin mask, coherent normal illumination, wavelength-independent grating coefficients).</em></figcaption>
 </figure>
 
 CLI: [`deep` modes `interference`, `talbot`](cli.md#deep) · GUI: Volume viewer, Talbot dataset ([gui.md](gui.md#views)) · physics: [Interference](processes/interference-volumetric.md), [Talbot](processes/talbot.md).
@@ -337,7 +337,7 @@ print(round(huv.photons_per_square(30.0, 13.5, 16.0)), round(huv.relative_shot_n
     5219 0.0138
     ```
 
-Physics: [The stochastic frontier](future/stochastic-frontier.md), [Research modules](research-modules.md).
+Physics: [The stochastic frontier](future/stochastic-frontier.md), [Optimization & research](research-modules.md).
 
 ## Quantum (N-photon) research module
 
@@ -497,7 +497,7 @@ The assumed membrane writer (1 nA at the emitter, a 100 ps gate, 200× demagnifi
 
 ## MNSL
 
-MNSL is 🧪 Theoretical: the lattice geometry and the moiré period are exact, but the emission map is a heuristic. The native classes are exported as `MnslConfig`, `MnslEngine`, `MnslResult`, `NanosphereArrayConfig`, `SpherePacking`, `SubstrateCoupling` and `py_simulate_moire_emission`. The Python helpers are `simulate_moire_emission(sphere_diameter_nm, array_pitch_nm, rotation_angle_deg, *, separation_nm=100, wavelength_nm=157, grid_size=256, pixel_nm=2, …)`, which returns an `MnslSimResult` (the native result as `.result`, its arrays as NumPy, `coordinates`, `cross_section_x/y`, `num_peaks`, and the native `status` (🧪) and `notes` forwarded), plus `create_nanosphere_array`, `sweep_rotation_angle`, `sweep_separation` and `optimize_moire_parameters`. `MnslResult` fields: `emission_pattern`, `moire_pattern`, `enhancement_factors`, `moire_period_nm`, `peak_enhancement`, `peak_positions`, `status`, `notes`. Physics: [Research modules](research-modules.md).
+MNSL is 🧪 Theoretical: the lattice geometry and the moiré period are exact, but the emission map is a heuristic. The native classes are exported as `MnslConfig`, `MnslEngine`, `MnslResult`, `NanosphereArrayConfig`, `SpherePacking`, `SubstrateCoupling` and `py_simulate_moire_emission`. The Python helpers are `simulate_moire_emission(sphere_diameter_nm, array_pitch_nm, rotation_angle_deg, *, separation_nm=100, wavelength_nm=157, grid_size=256, pixel_nm=2, …)`, which returns an `MnslSimResult` (the native result as `.result`, its arrays as NumPy, `coordinates`, `cross_section_x/y`, `num_peaks`, and the native `status` (🧪) and `notes` forwarded), plus `create_nanosphere_array`, `sweep_rotation_angle`, `sweep_separation` and `optimize_moire_parameters`. `MnslResult` fields: `emission_pattern`, `moire_pattern`, `enhancement_factors`, `moire_period_nm`, `peak_enhancement`, `peak_positions`, `status`, `notes`. Physics: [Optimization & research](research-modules.md).
 
 ## Visualization
 
@@ -538,4 +538,4 @@ print(ax.get_xscale(), ax.get_yscale())
     log log
     ```
 
-**Where next:** [Python API](python-api.md) — the core classes and the canonical run · [CLI](cli.md) · [GUI](gui.md) · [Research modules](research-modules.md) · [Reference](reference/index.md)
+**Where next:** [Python API](python-api.md) — the core classes and the canonical run · [CLI](cli.md) · [GUI](gui.md) · [Optimization & research](research-modules.md) · [Reference](reference/index.md)

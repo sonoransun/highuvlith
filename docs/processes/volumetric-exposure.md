@@ -4,21 +4,9 @@ description: "The z-resolved resist path: the separable volumetric latent image 
 
 # Volumetric exposure
 
-**Status:** 🔶 Simplified (✅ bake and fast marching) — separable I_aer·S(z) latent image, exact bake, three development tiers; first-order fronts and phenomenological rate modifiers · [matrix](../capability-matrix.md#resist-and-development)
+**Status:** 🔶 Simplified (✅ bake and fast marching) — separable latent image (aerial image × film intensity), exact bake, three development tiers; first-order fronts and phenomenological rate modifiers · [matrix](../capability-matrix.md#resist-and-development)
 
-<p class="huv-lead">The 2-D resist path collapses depth into one coupling scalar and cannot see standing-wave ripple, resist loss at depth, sidewall angle, undercut or T-topping. <code>volumetric.rs</code> provides the z-resolved path — exposure on a <code>Grid3D</code>, a post-exposure bake and three development tiers up to a moving-boundary solve — reusing the thin-film field and the resist chemistry, so no physics is re-derived, only re-dimensioned.</p>
-
-<div class="huv-glance" markdown>
-
-| Property | Value |
-|---|---|
-| Computes | `(x, y, z)` latent image; Gaussian or CAR bake; three development tiers; CD per slice |
-| Does not | vector in-film imaging; developer transport; curvature-dependent rates; swelling |
-| Default scene | `examples/volumetric.toml`: F₂, NA 0.75, 150 nm on Si, 24 mJ/cm² |
-| Grade | 🔶 Simplified (✅ bake and fast marching) |
-| Compare with | [Resist models](resist-models.md) · [Thin film](thin-film.md) · [LIGA](liga-deep-xray.md) |
-
-</div>
+<p class="huv-lead">The 2-D resist path collapses depth into one scalar and cannot see standing-wave ripple, resist loss at depth, sidewall angle, undercut or T-topping. <code>volumetric.rs</code> adds the z-resolved path (exposure on a <code>Grid3D</code>, a bake, three development tiers) and reuses the thin-film and resist physics. Use it for depth effects and development fronts, not calibrated profiles: its default resist is illustrative.</p>
 
 <div class="huv-physics huv-physics--single" markdown>
 
@@ -28,7 +16,7 @@ description: "The z-resolved resist path: the separable volumetric latent image 
 ![Four x–z latent images of 150 nm lines in 150 nm resist: bare silicon with strong standing-wave bands, a 60 nm anti-reflection layer that suppresses them, and the bare case after 5 and 20 nm vertical bakes; beside them, latent linewidth against depth, undefined at the nodes until a bake smooths it.](../assets/images/sim/volumetric-latent-xz-light.png#gh-light-mode-only)
 ![Four x–z latent images of 150 nm lines in 150 nm resist: bare silicon with strong standing-wave bands, a 60 nm anti-reflection layer that suppresses them, and the bare case after 5 and 20 nm vertical bakes; beside them, latent linewidth against depth, undefined at the nodes until a bake smooths it.](../assets/images/sim/volumetric-latent-xz-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>The separable model, seen.</strong> Latent image 1 − m(x, z) of 150 nm lines on a 300 nm pitch (157.63 nm, NA 0.75, σ 0.7, 24 mJ/cm²): (a) 150 nm resist on bare Si bands with the λ/2n standing wave, (a′) a 60 nm ARC (1.8 + 0.3i, the test fixture's constants) suppresses it; (b, b′) the bare-Si image after a 5 nm and a 20 nm vertical Gaussian bake, damped by exp(−2π²σ<sub>z</sub>²/P²) = 0.81 and 0.03; (c) the latent linewidth per slice, undefined at the nodes until the bake smooths them. The default resist is illustrative. <em>Model: volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · thin-film transfer matrix ✅.</em></figcaption>
+<figcaption><strong>Standing waves band the latent image; an ARC or a vertical bake removes the bands.</strong> 150 nm lines on a 300 nm pitch (157.63 nm, NA 0.75, σ 0.7, 24 mJ/cm²) in 150 nm of resist: (a) on bare Si, banded every λ/2n; (a′) over a 60 nm ARC (1.8 + 0.3i, the test fixture's constants); (b, b′) bare Si after a 5 and a 20 nm vertical bake, damped by exp(−2π²σ<sub>z</sub>²/P²) = 0.81 and 0.03; (c) the latent linewidth against depth, undefined at the nodes until the bake. The default resist is illustrative. <em>Model: volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · post-exposure bake ✅ · thin-film transfer matrix ✅.</em></figcaption>
 </figure>
 
 <!-- config-volumetric-dose-window -> processes/volumetric-exposure.md -->
@@ -37,7 +25,7 @@ description: "The z-resolved resist path: the separable volumetric latent image 
 ![Developed resist-line width at mid-height and at the substrate, and the mean remaining resist height, against dose for the default volumetric stack; the spaces clear just above the open-frame dose-to-clear, the line then narrows with dose and the 30 mJ/cm2 fallback leaves under 10 nm of resist.](../assets/images/sim/config-volumetric-dose-window-light.png#gh-light-mode-only)
 ![Developed resist-line width at mid-height and at the substrate, and the mean remaining resist height, against dose for the default volumetric stack; the spaces clear just above the open-frame dose-to-clear, the line then narrows with dose and the 30 mJ/cm2 fallback leaves under 10 nm of resist.](../assets/images/sim/config-volumetric-dose-window-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Why no single volumetric dose fits.</strong> The documented default stack (F<sub>2</sub> 157.63 nm, NA 0.75, 150/300 nm lines, 150 nm resist on Si, Gaussian bake 30 nm, fast-marching development for 60 s, 64 × 9.375 nm grid, nz 16) against dose: the spaces clear only above the open-frame dose-to-clear, the resist line then narrows with dose and the 30 mJ/cm² fallback leaves under 10 nm of resist; the dots are the rows of the dose table. <em>Model: volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅; illustrative low-contrast resist; computed, not transcribed.</em></figcaption>
+<figcaption><strong>No single volumetric dose fits: the spaces clear late, then the line thins fast.</strong> The documented default stack (F<sub>2</sub> 157.63 nm, NA 0.75, 150/300 nm lines, 150 nm resist on Si, 30 nm Gaussian bake, 60 s of fast-marching development) against dose: the spaces clear only above the open-frame dose-to-clear, the resist line then narrows, and the 30 mJ/cm² fallback leaves under 10 nm of resist; the dots are the rows of the dose table. <em>Model: volumetric exposure 🔶 · post-exposure bake ✅ · 3D development (fast marching) ✅; illustrative low-contrast resist; computed, not transcribed.</em></figcaption>
 </figure>
 
 <!-- huv-table: stack -->
@@ -48,6 +36,7 @@ description: "The z-resolved resist path: the separable volumetric latent image 
 | Chemically amplified bake (acid/quencher reaction–diffusion) | 🔶 Simplified | no acid loss, constant diffusivities | [Post-exposure bake](#post-exposure-bake) |
 | 3D development (fast marching) | ✅ Implemented | static rate field, first-order upwind | [Tier 2](#development-tier-2-fast-marching) |
 | 3D development (level set) | ✅ Implemented (🔶 phenomenological rate modifiers) | first-order front; separable rate factors | [Tier 3](#development-tier-3-level-set) |
+| Not modelled | — | vector in-film imaging; developer transport; curvature-dependent rates; swelling | [Limits](#limits) |
 
 **Same thing elsewhere:** Python `api.simulate_volumetric(...)` · CLI `deep --config examples/volumetric.toml` · TOML `[deep] develop = "level_set"` · GUI volume viewer · physics → [pipeline](../pipeline.md)
 
@@ -61,6 +50,8 @@ description: "The z-resolved resist path: the separable volumetric latent image 
 - **The default resist is illustrative and low-contrast**; every number on this page is a model property, not a calibration.
 
 ## How it works
+
+The z-resolved path reuses the thin-film field and the resist chemistry, so no physics is re-derived, only re-dimensioned: the aerial image is refocused to each depth and multiplied by S(z), bleached in dose steps, baked and handed to one of three development tiers.
 
 ```mermaid
 flowchart TD
@@ -110,7 +101,7 @@ The total dose is applied in `dose_steps` increments $\Delta D = D/\mathrm{steps
 | `PebModel` | What it does | Solver |
 |---|---|---|
 | `None` | latent image goes straight to development | — |
-| `Gaussian(PebDiffusion)` | Fickian diffusion of the latent image with separate lateral and vertical lengths $\sigma = \sqrt{2Dt}$, optional depth-dependent $D_z(z)$ | `resist::peb_diffuse_anisotropic` |
+| `Gaussian(PebDiffusion)` | Fickian diffusion of the latent image with separate lateral and vertical lengths σ = √(2Dt), optional depth-dependent D_z(z) | `resist::peb_diffuse_anisotropic` |
 | `ChemicallyAmplified(CarParams)` | acid/quencher reaction–diffusion; the latent image is read as the remaining PAG and replaced by the protected-site fraction | `resist::car_peb` |
 
 **Gaussian (z-anisotropic) bake.** Each axis gets the exact Gaussian transfer function (FFT; periodic or zero-flux even-extension boundaries), with $\sigma_{xy}$ = `lateral_nm` on x and y and $\sigma_z$ = `vertical_nm` on z. The top and bottom are always zero-flux; the lateral edges are periodic (default, matching the FFT aerial image) or reflecting. With `vertical_diffusivity_scale = Some(s)` the vertical diffusivity varies with depth and the bake solves $\partial_t c = \partial_z (D_z \partial_z c)$ exactly in time; `PebDiffusion::with_exponential_depth_profile` builds $s(z) = 1 + (r - 1)e^{-z/\delta}$. The solver, its side lobes and the depth-dependent propagator are documented on [resist-models.md](./resist-models.md#exact-spectral-diffusion-helpers). `peb_diffuse_3d_anisotropic(latent, &peb)` is the direct entry point; the historical isotropic `peb_diffuse_3d(latent, diffusion_nm, pixel_xy_nm, pixel_z_nm)` keeps its signature as a wrapper for $\sigma_{xy} = \sigma_z$ with reflecting lateral edges.
@@ -135,9 +126,9 @@ f_\mathrm{inh}(d) = 1 - (1 - r_s)\, e^{-d/\delta_\mathrm{inh}},
 | Variant | *g* | Meaning |
 |---|---|---|
 | `None` | 1 | fresh developer throughout |
-| `Exponential { time_constant_s }` | $e^{-t/\tau}$ | developer ageing (e.g. puddle exhaustion) |
-| `Loading { capacity_nm }` | $\max(0,\ 1 - \bar h/h_\mathrm{cap})$ | developer consumed by dissolved resist; $\bar h$ = dissolved volume per unit area over the whole field |
-| `LocalLoading { capacity_nm, length_nm }` | $\max(0,\ 1 - \tilde h(x,y)/h_\mathrm{cap})$ | as `Loading` with $\tilde h$ the per-column dissolved thickness Gaussian-smoothed over `length_nm` — dense open areas deplete their developer faster than isolated openings (micro-loading) |
+| `Exponential { time_constant_s }` | e^(−t/τ) | developer ageing (e.g. puddle exhaustion) |
+| `Loading { capacity_nm }` | max(0, 1 − h̄/h_cap) | developer consumed by dissolved resist; h̄ = dissolved volume per unit area over the whole field |
+| `LocalLoading { capacity_nm, length_nm }` | max(0, 1 − h̃(x, y)/h_cap) | as `Loading` with h̃ the per-column dissolved thickness Gaussian-smoothed over `length_nm` — dense open areas deplete their developer faster than isolated openings (micro-loading) |
 
 **Surface inhibition uses the standard exponential inhibition-layer form; the ageing and loading factors are phenomenological first-order models with user-supplied constants, not fitted developer chemistry.** `development_rate_volume(latent, params, inhibition)` returns the static part $R_\mathrm{bulk} f_\mathrm{inh}$ as a volume (nm/s).
 
@@ -166,7 +157,7 @@ For static rates both front solvers are first order and agree within grid error;
 ![Two cross-sections of a developing resist trench over an exposure map: the level-set and fast-marching development fronts after 3 seconds coincide; with surface inhibition both show a narrowed neck a few nanometres below the top surface (T-top).](../assets/images/sim/volumetric-levelset-vs-fmm-light.png#gh-light-mode-only)
 ![Two cross-sections of a developing resist trench over an exposure map: the level-set and fast-marching development fronts after 3 seconds coincide; with surface inhibition both show a narrowed neck a few nanometres below the top surface (T-top).](../assets/images/sim/volumetric-levelset-vs-fmm-dark.png#gh-dark-mode-only)
 
-<figcaption><strong>Two solvers, one front.</strong> 3-D development of an exposed trench (PAC m = 1 − 0.9·exp(−x²/2·20²), uniform in depth; default Mack resist): the moving-boundary level set (thin line) and the static-rate fast-marching arrival time (thick line) agree to within a grid cell after 3 s, and surface inhibition (top-surface rate × 0.1, 10 nm decay) necks the opening just below the surface — the T-top. <em>Model: 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first order; phenomenological inhibition constants).</em></figcaption>
+<figcaption><strong>Two solvers, one front: the thin and the thick line coincide.</strong> 3-D development of an exposed trench (PAC m = 1 − 0.9·exp(−x²/2·20²), uniform in depth; default Mack resist): the moving-boundary level set (thin) and the static-rate fast-marching arrival time (thick) agree within a grid cell after 3 s, and surface inhibition (top-surface rate × 0.1, 10 nm decay) necks the opening just below the surface, the T-top. <em>Model: 3D development (fast marching) ✅ · 3D development (level set) ✅ (🔶 first order; phenomenological inhibition constants).</em></figcaption>
 </figure>
 
 ### Development tier 1: threshold depth map
@@ -200,10 +191,10 @@ with the rate re-evaluated at the front every step. `evolve_level_set` exposes t
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/levelset-development-still-light.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/levelset-development-anim-light.png#gh-light-mode-only" alt="Animation: a level-set development front advancing through the baked latent image of 150 nm lines in 150 nm of resist over 30 seconds, the developed region opening from the top and the remaining resist height per column shrinking beside it." data-huv-still="../assets/images/sim/anim/levelset-development-still-light.png"></picture>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/images/sim/anim/levelset-development-still-dark.png"><img class="huv-no-zoom huv-anim" src="../assets/images/sim/anim/levelset-development-anim-dark.png#gh-dark-mode-only" alt="Animation: a level-set development front advancing through the baked latent image of 150 nm lines in 150 nm of resist over 30 seconds, the developed region opening from the top and the remaining resist height per column shrinking beside it." data-huv-still="../assets/images/sim/anim/levelset-development-still-dark.png"></picture>
 
-<figcaption><strong>Development as a moving front.</strong> x–z slice of the baked latent image with the developed region and the level-set front at t = 0 … 30 s (F<sub>2</sub> σ 0.7, NA 0.75, 150/300 nm lines, 150 nm resist on Si, 24 mJ/cm², Gaussian bake 20/10 nm, surface inhibition 15 nm, surface-rate ratio 0.3); right, resist remaining per column. The default resist is illustrative and low-contrast. <em>Model: volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · anisotropic Gaussian bake ✅ · level-set development ✅ (🔶 first-order front, rate re-evaluated at the front).</em></figcaption>
+<figcaption><strong>Development is a moving front: watch it open the spaces from the top.</strong> x–z slice of the baked latent image with the developed region and the level-set front at t = 0 … 30 s (F<sub>2</sub>, σ 0.7, NA 0.75, 150/300 nm lines, 150 nm resist on Si, 24 mJ/cm², Gaussian bake 20/10 nm, surface inhibition 15 nm, surface-rate ratio 0.3); right, the resist remaining per column. The default resist is illustrative and low-contrast. <em>Model: volumetric exposure 🔶 (separable I<sub>aer</sub>·S(z)) · anisotropic Gaussian bake ✅ · level-set development ✅ (🔶 first-order front, rate re-evaluated at the front).</em></figcaption>
 </figure>
 
-**Honest scope.** Every rate factor implemented here is *separable* — a static spatial field times a time factor. The static and exponential-ageing cases are therefore also reachable with fast marching plus a time reparametrization (and the level set reproduces the static FMM fronts within grid error); the loading factors depend on the history of the developed geometry (and, for `LocalLoading`, vary laterally), and those need the moving boundary. The level-set machinery itself is general and ready for non-separable rates.
+**What the rate factors cover.** Every rate factor implemented here is *separable* — a static spatial field times a time factor. The static and exponential-ageing cases are therefore also reachable with fast marching plus a time reparametrization (and the level set reproduces the static FMM fronts within grid error); the loading factors depend on the history of the developed geometry (and, for `LocalLoading`, vary laterally), and those need the moving boundary. The level-set machinery itself is general and ready for non-separable rates.
 
 <details markdown="1">
 <summary>Solver details — upwind gradient, time step, narrow band, extension speeds, the top reservoir, the developer factor</summary>
@@ -237,9 +228,9 @@ From [`metrics.rs`](../../crates/highuvlith-core/src/metrics.rs): `cd_at_z(volum
 | `dose_steps` | 1 (thin/weak bleaching) to 5–20 (thick/strong bleaching) |
 | Dose | 10–100 mJ/cm² |
 | PEB diffusion length | 5–30 nm lateral; vertical often shorter (interfaces, bake-plate gradients) |
-| CAR bake | 60–90 s; quencher ≈ 0.1 of the PAG and measured EUV-CAR deprotection blur ≈ 2–5.5 nm reported for a calibrated model — see [resist-models.md](./resist-models.md#process-regime); the default $\sqrt{2D_h t}$ ≈ 15.5 nm is illustrative |
-| Development | 10–60 s; Mack $R_\mathrm{max}$ ~ 100 nm/s |
-| Surface inhibition | $r_s$ ≈ 0.1–0.5, $\delta_\mathrm{inh}$ ≈ 5–30 nm (illustrative) |
+| CAR bake | 60–90 s; quencher ≈ 0.1 of the PAG and measured EUV-CAR deprotection blur ≈ 2–5.5 nm reported for a calibrated model — see [resist-models.md](./resist-models.md#process-regime); the default √(2D_h·t) ≈ 15.5 nm is illustrative |
+| Development | 10–60 s; Mack R_max ~ 100 nm/s |
+| Surface inhibition | r_s ≈ 0.1–0.5, δ_inh ≈ 5–30 nm (illustrative) |
 | Aspect ratios | up to ~10 with tier-2/3 development |
 
 ## What the code provides
@@ -262,21 +253,23 @@ Everything lives in [`crates/highuvlith-core/src/volumetric.rs`](../../crates/hi
 | `n_defocus_planes` | — | aerial-image plane count + interpolation (`>= nz`: one exact plane per slice) | live |
 | `dose_steps` | — | bleaching update count | live |
 | `base_defocus_nm` | nm | focus of the aerial image at the resist top | live |
-| `resist_layer` | index | stack slicing, `z_offset`, $n_r$, thickness | live |
+| `resist_layer` | index | stack slicing, `z_offset`, n_r, thickness | live |
 
 `PebDiffusion` and `CarParams` are documented on [resist-models.md](./resist-models.md#model-coverage) (every field live). Development:
 
 <!-- huv-table: stack -->
 | Field | Unit | Consumed by | Status |
 |---|---|---|---|
-| `SurfaceInhibition.surface_rate_ratio`, `.depth_nm` | —, nm | $r_s$ and $\delta_\mathrm{inh}$ in $f_\mathrm{inh}$ (FMM and level set) | live |
+| `SurfaceInhibition.surface_rate_ratio`, `.depth_nm` | —, nm | r_s and δ_inh in f_inh (FMM and level set) | live |
 | `DevelopmentOptions.surface_inhibition`, `.lateral_boundary` | option, enum | rate volume and edges of both solvers (default periodic; the legacy `develop_fast_marching` is always mirror) | live |
 | `LevelSetConfig.dev_time_s`, `.cfl`, `.reinit_interval`, `.band_cells`, `.max_steps` | s, —, steps, cells, — | end time, time step, reinitialization cadence, narrow-band half-width (≥ `reinit_interval·cfl + 2`), step budget | live |
-| `DeveloperDepletion::Exponential.time_constant_s` | s | $\tau$ in $g = e^{-t/\tau}$ | live |
-| `DeveloperDepletion::{Loading, LocalLoading}.capacity_nm`, `LocalLoading.length_nm` | nm | $h_\mathrm{cap}$; lateral smoothing σ of the dissolved-thickness map | live |
+| `DeveloperDepletion::Exponential.time_constant_s` | s | τ in g = e^(−t/τ) | live |
+| `DeveloperDepletion::{Loading, LocalLoading}.capacity_nm`, `LocalLoading.length_nm` | nm | h_cap; lateral smoothing σ of the dissolved-thickness map | live |
 | Rate dependence on local front geometry (curvature, normal), developer transport in trenches | — | — | planned |
 
 ## Usage
+
+**Default scene:** [`examples/volumetric.toml`](../../examples/volumetric.toml): F₂, NA 0.75, 150 nm on Si, 24 mJ/cm².
 
 ### Python
 
@@ -410,24 +403,24 @@ let developed_cd = cd_at_z(&developed_indicator(&ls.arrival_times, 60.0), 0.5);
 
 | Test | What it pins | Tolerance |
 |---|---|---|
-| `test_closed_form_beer_lambert_exposure` | index-matched, non-bleaching resist under a uniform clear mask: $m(z) = \exp(-C D I_0 e^{-\alpha z})$ | — |
-| `test_exposing_intensity_includes_resist_index` | vacuum over n = 1.65 + iκ resist on an index-matched substrate: $m(z) = \exp(-C D T e^{-\alpha z})$ with $T = n_r \lvert 2/(1 + n_r)\rvert^2$ = 0.939819, fixtures 0.570343 / 0.591635 / 0.612255 / 0.649026 at z = 4.69 / 79.7 / 154.7 / 295.3 nm; an index-matched superstrate gives $T = 1$ | 2e-3 |
-| `test_z_mean_matches_effective_coupling` | the z-mean of the exact $S(z)$ equals the 2D path's coupling factor | — |
+| `test_closed_form_beer_lambert_exposure` | index-matched, non-bleaching resist under a uniform clear mask: m(z) = exp(−C·D·I₀·e^(−αz)) | — |
+| `test_exposing_intensity_includes_resist_index` | vacuum over n = 1.65 + iκ resist on an index-matched substrate: m(z) = exp(−C·D·T·e^(−αz)) with T = n_r·\|2/(1 + n_r)\|² = 0.939819, fixtures 0.570343 / 0.591635 / 0.612255 / 0.649026 at z = 4.69 / 79.7 / 154.7 / 295.3 nm; an index-matched superstrate gives T = 1 | 2e-3 |
+| `test_z_mean_matches_effective_coupling` | the z-mean of the exact S(z) equals the 2D path's coupling factor | — |
 | `test_per_plane_imaging_uses_engine_focus` | slices exposed with the engine's own focus-exact images at `base_defocus_nm + z/n_r`, interpolated or one plane per slice | 1e-12 |
 | `test_split_step_converges_toward_more_exposure_at_depth`, `test_dose_monotonicity_and_bounds`, `test_invalid_config_rejected`, `test_develop_depth_map_synthetic` | bleaching convergence, monotonicity, guards; tier-1 contiguous-depth semantics | — |
 
-| `test_apply_peb_models` | `None` is the identity; vertical-only Gaussian leaves a z-uniform field unchanged and lateral diffusion conserves the mean; CAR without quencher or diffusion gives $m = \exp(-k_\mathrm{amp}(1 - m_\mathrm{exp})t)$ | 1e-12 |
-| `test_peb_3d_anisotropic_axis_variances`, `test_peb_3d_reduces_variance_preserves_bounds` | an interior impulse spreads with $\sigma_z^2 = 9$ and $\sigma_{xy}^2 = 64$ nm² (the legacy isotropic entry point gives $\sigma^2$ on every axis); variance reduction, bounds | 1e-6 |
-| `test_fmm_uniform_rate_front`, `test_fmm_blocked_column_stays_undeveloped`, `test_fmm_with_options_reproduces_legacy_solver` | planar front at $T = z/R$; unexposed columns only trickle-develop; the three FMM entry points agree bit for bit | exact |
-| `test_surface_inhibition_factor_fixture` | $f_\mathrm{inh}(0) = r_s$, $f_\mathrm{inh}(\delta) = 1 - 0.8/e$ = 0.705696447… for $r_s = 0.2$, → 1 at depth | — |
-| `test_level_set_uniform_rate_planar_front_is_exact` | slice $k$ arrives at $(k + \tfrac12) dz/R$ with periodic and reflecting edges; dissolved thickness $R t$ | 1e-9 (observed ~4e-16) |
+| `test_apply_peb_models` | `None` is the identity; vertical-only Gaussian leaves a z-uniform field unchanged and lateral diffusion conserves the mean; CAR without quencher or diffusion gives m = exp(−k_amp(1 − m_exp)t) | 1e-12 |
+| `test_peb_3d_anisotropic_axis_variances`, `test_peb_3d_reduces_variance_preserves_bounds` | an interior impulse spreads with σ_z² = 9 and σ_xy² = 64 nm² (the legacy isotropic entry point gives σ² on every axis); variance reduction, bounds | 1e-6 |
+| `test_fmm_uniform_rate_front`, `test_fmm_blocked_column_stays_undeveloped`, `test_fmm_with_options_reproduces_legacy_solver` | planar front at T = z/R; unexposed columns only trickle-develop; the three FMM entry points agree bit for bit | exact |
+| `test_surface_inhibition_factor_fixture` | f_inh(0) = r_s, f_inh(δ) = 1 − 0.8/e = 0.705696447… for r_s = 0.2, → 1 at depth | — |
+| `test_level_set_uniform_rate_planar_front_is_exact` | slice k arrives at (k + ½)·dz/R with periodic and reflecting edges; dissolved thickness Rt | 1e-9 (observed ~4e-16) |
 | `test_level_set_matches_fast_marching_for_static_rates` | Gaussian exposure spot, with and without inhibition: median relative arrival-time difference < 5 %, 90th percentile < 8 % (1.8–3.8 % and ≤ 5.1 % measured); every voxel classified differently lies within one voxel of the FMM front | asserted bounds |
-| `test_level_set_spherical_growth_from_a_seed` | front radius $r_0 + Rt$ from a 3-cell seed: max radial error ≤ 1 cell, mean ≤ ½ cell | — |
-| `test_inhibited_planar_front_converges_to_analytic_integral` | $t(z) = (\delta/R)\ln[(e^{z/\delta} - a)/(1 - a)]$, $a = 1 - r_s$ (fixture 0.6311377 s at 40.25 nm): FMM 8.5 → 5.2 → 3.0 %, level set 8.0 → 5.5 → 2.8 % at dz = 2, 1, 0.5 nm | first order |
-| `test_surface_inhibition_produces_t_top_in_both_solvers` | $r_s = 0.1$, $\delta = 10$ nm: the opening necks just below the surface (FMM 70.4 nm at 6 nm vs 73.5 nm at 34 nm; level set 70.5 vs 73.7 nm) | one 2 nm pixel |
-| `test_exponential_ageing_is_exact_time_reparametrization` | planar arrivals equal $-\tau\ln(1 - \tau_k/\tau)$; slices beyond $R\tau(1 - e^{-t/\tau})$ never develop; aged arrivals equal the time-mapped static arrivals | 1e-9 |
-| `test_global_loading_planar_front_matches_analytic` | arrival $-(h_\mathrm{cap}/R)\ln(1 - z/h_\mathrm{cap})$ (0.41 % observed); dissolved thickness within 0.5 nm of $h_\mathrm{cap}(1 - e^{-Rt/h_\mathrm{cap}})$ | 1 % |
-| `test_local_loading_slows_openings_near_dense_areas` | a 20 nm trench next to a 100 nm opening develops shallower (70 vs 80 nm alone; $h_\mathrm{cap}$ = σ = 60 nm, 1 s); a 1 nm depletion length decouples them | — |
+| `test_level_set_spherical_growth_from_a_seed` | front radius r₀ + Rt from a 3-cell seed: max radial error ≤ 1 cell, mean ≤ ½ cell | — |
+| `test_inhibited_planar_front_converges_to_analytic_integral` | t(z) = (δ/R)·ln[(e^(z/δ) − a)/(1 − a)], a = 1 − r_s (fixture 0.6311377 s at 40.25 nm): FMM 8.5 → 5.2 → 3.0 %, level set 8.0 → 5.5 → 2.8 % at dz = 2, 1, 0.5 nm | first order |
+| `test_surface_inhibition_produces_t_top_in_both_solvers` | r_s = 0.1, δ = 10 nm: the opening necks just below the surface (FMM 70.4 nm at 6 nm vs 73.5 nm at 34 nm; level set 70.5 vs 73.7 nm) | one 2 nm pixel |
+| `test_exponential_ageing_is_exact_time_reparametrization` | planar arrivals equal −τ·ln(1 − τ_k/τ); slices beyond Rτ(1 − e^(−t/τ)) never develop; aged arrivals equal the time-mapped static arrivals | 1e-9 |
+| `test_global_loading_planar_front_matches_analytic` | arrival −(h_cap/R)·ln(1 − z/h_cap) (0.41 % observed); dissolved thickness within 0.5 nm of h_cap(1 − e^(−Rt/h_cap)) | 1 % |
+| `test_local_loading_slows_openings_near_dense_areas` | a 20 nm trench next to a 100 nm opening develops shallower (70 vs 80 nm alone; h_cap = σ = 60 nm, 1 s); a 1 nm depletion length decouples them | — |
 | `test_periodic_lateral_boundary_is_translation_invariant` | both solvers invariant under a whole-pixel roll with periodic edges; mirror edges are not | 1e-12 |
 | `test_level_set_rejects_invalid_configuration`, `test_developed_indicator_matches_height_map`; `metrics.rs`: `test_cd_at_z_synthetic`, `test_sidewall_angle_conventions` | guards; indicator ↔ height map; per-slice CD; 90°/45°/re-entrant conventions | — |
 | Python `tests/python/test_volumetric.py` (`test_volumetric_result_from_array_round_trip`, `test_level_set_planar_front_is_exact`, `test_level_set_agrees_with_fast_marching`, `test_surface_inhibition_rate_and_top_arrival`, `test_level_set_exponential_developer_ageing`, `test_peb_gaussian_anisotropic_moments`, `test_peb_car_exact_limit_and_mass_balance`, `test_simulate_volumetric_end_to_end`, the exposure tests); CLI `test_parse_volumetric_bake_and_development_keys`, `test_volumetric_bake_and_development_end_to_end` | the Python and CLI surfaces | — |
@@ -443,4 +436,4 @@ let developed_cd = cd_at_z(&developed_indicator(&ls.arrival_times, 60.0), 0.5);
 - J. A. Sethian, *Level Set Methods and Fast Marching Methods*, 2nd ed., Cambridge University Press (1999) — upwind schemes, narrow bands, reinitialization, extension velocities.
 - D. Adalsteinsson, J. A. Sethian, "The fast construction of extension velocities in level set methods," *J. Comput. Phys.* **148**, 2 (1999).
 
-**Part of Processes · see also:** [index](index.md) · [Thin film](thin-film.md) · [Resist models](resist-models.md) · [Interference & two-photon](interference-volumetric.md) · [Talbot lithography](talbot.md) · [Grayscale](grayscale.md) · [GUI volume viewer](../gui.md#views) · [configuration](../configuration.md#deep)
+**Part of Processes · see also:** [index](index.md) · [Thin film](thin-film.md) · [Resist models](resist-models.md) · [Interference & two-photon](interference-volumetric.md) · [Talbot lithography](talbot.md) · [Grayscale](grayscale.md) · [LIGA deep X-ray](liga-deep-xray.md) · [GUI volume viewer](../gui.md#views) · [configuration](../configuration.md#deep)

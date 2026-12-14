@@ -5,6 +5,8 @@
 //   node scripts/qa_site.mjs --site <url> --all --github-preview --out <dir>        # nightly / INT
 //   node scripts/qa_site.mjs --github-preview README.md CONTRIBUTING.md docs/future/index.md   # no server
 //   node scripts/qa_site.mjs --self-test                                            # fixtures prove the asserts fire
+// Modes: light, dark, print, phone, print-dark (slate + print emulation: the CSS fallback alone). The print mode
+// also runs the print-dark checks, and the dark mode opens one lightbox per page.
 //
 // Two classes of assert (DESIGN §10.4, m2):
 //   STRUCTURAL — errors in every mode: html.scrollWidth <= clientWidth; mjx-merror = 0; no broken image;
@@ -20,7 +22,9 @@
 //     first figure; data-huv-section per path; image bytes and animated weight within §10.2; <= 1 autoplaying
 //     raster; every -anim- image has a resolvable data-huv-still and shows its still under reduced motion; every
 //     figure image is in the lightbox (a.glightbox, .huv-no-zoom opts out); no reveal effect leaves a figure at
-//     opacity 0 on the first screen, under reduced motion or in print. Pairs inside figure[data-huv-fallback]
+//     opacity 0 on the first screen, under reduced motion or in print. DARK PASS — errors: printing from the dark
+//     scheme shows exactly one variant per pair and it is the light one, and --huv-implemented prints #1b7f3b
+//     (print-dark); the open lightbox shows the figure on a transparent background (lightbox-bg). Pairs inside figure[data-huv-fallback]
 //     (calculator fallbacks hidden on mount) and closed <details> are skipped.
 // The github.com preview (markdown-it 14.1.0 GFM, vendored under scripts/cdp/vendor/) checks the §10.1-8 leak
 // heuristic, the collapsed-block form, <picture> structure and the verify-example output rule; see qa_lib.mjs.
@@ -35,15 +39,16 @@ import { basename, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "./cdp/driver.mjs";
 import {
-  BUDGETS, GITHUB_PREVIEW_SAMPLE, MODES, SAMPLE_PAGES, findingsFromProbe, githubPreview, lightboxFindings, pageSlug,
-  pairFindings, pairsExpression, probeExpression, sitemapPaths, wrapPreviewHtml,
+  BUDGETS, GITHUB_PREVIEW_SAMPLE, MODES, SAMPLE_PAGES, findingsFromProbe, githubPreview, lightboxBgFindings, lightboxFindings,
+  lightboxOpenExpression, lightboxStateExpression, pageSlug, pairFindings, pairsExpression, printDarkFindings, probeExpression,
+  sitemapPaths, wrapPreviewHtml,
 } from "./cdp/qa_lib.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function usage(code = 0) {
-  const text = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//")).slice(0, 28).map((l) => l.slice(3)).join("\n");
+  const text = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("//")).slice(0, 32).map((l) => l.slice(3)).join("\n");
   (code ? console.error : console.log)(text);
   process.exit(code);
 }
@@ -71,7 +76,7 @@ function parseArgs(args) {
     else if (a.startsWith("--")) { console.error(`unknown option ${a}`); usage(2); }
     else o.files.push(a);
   }
-  for (const m of o.modes) if (!MODES[m]) { console.error(`unknown mode "${m}" (light, dark, print, phone)`); process.exit(2); }
+  for (const m of o.modes) if (!MODES[m]) { console.error(`unknown mode "${m}" (${Object.keys(MODES).join(", ")})`); process.exit(2); }
   if (o.strict === null) o.strict = process.env.HUV_QA_STRICT === "1";
   if (!o.site && !o.preview && !o.selfTest) usage(2);
   if (!o.sample && !o.all && !o.pages.length) o.sample = true;
@@ -121,6 +126,7 @@ async function runSite(o, report) {
           const f = findingsFromProbe(probe, { path, mode, strict: o.strict });
           row.errors.push(...f.errors); row.warnings.push(...f.warnings); row.info.push(...f.info);
           if (mode === "light") await extraPasses(page, row, o);
+          if (mode === "print" || mode === "print-dark") await printDarkPass(page, row, mode);
         } catch (e) {
           row.errors.push({ rule: "driver", msg: `probe failed: ${e.message.slice(0, 200)}` });
         }
@@ -134,6 +140,7 @@ async function runSite(o, report) {
           const file = join(o.out, `${pageSlug(path)}-${mode}.png`);
           try { await page.screenshot(file, { full: true }); row.screenshot = file; } catch (e) { row.warnings.push({ rule: "screenshot", msg: e.message.slice(0, 120) }); }
         }
+        if (mode === "dark") await lightboxPass(page, row);
         row.ms = Date.now() - t0;
         report.rows.push(row);
         if (!o.quiet) console.log(`${(row.errors.length ? "FAIL" : row.warnings.length ? "warn" : "ok  ")} ${mode.padEnd(5)} ${path.padEnd(34)} e=${row.errors.length} w=${row.warnings.length} ${row.info[0] || ""} (${row.ms} ms)`);
@@ -172,6 +179,38 @@ async function extraPasses(page, row, o) {
   for (const f of p.faded || []) row.warnings.push({ rule: "effect-hidden", msg: `print: figure "${f.text}" at opacity ${f.opacity} (every figure prints)` });
   await page.setMedia({ media: "" });
   await sleep(100);
+}
+
+/** Printing from dark: slate attribute + print emulation, then the pair, lightbox and grade-token checks.
+ *  The print mode runs it as a sub-pass and restores the light scheme afterwards. */
+async function printDarkPass(page, row, mode) {
+  if (mode === "print") {
+    await page.evaluate(`document.body.setAttribute("data-md-color-scheme", "slate"); true`);
+    await sleep(150);
+  }
+  try {
+    const p = await page.evaluate(pairsExpression());
+    p.implemented = await page.evaluate(`getComputedStyle(document.body).getPropertyValue("--huv-implemented").trim()`);
+    row.errors.push(...printDarkFindings(p));
+  } finally {
+    if (mode === "print") await page.evaluate(`document.body.setAttribute("data-md-color-scheme", "default"); true`);
+  }
+}
+
+/** Dark mode: open the first visible lightbox anchor and require a transparent image background; then close it. */
+async function lightboxPass(page, row) {
+  try {
+    const href = await page.evaluate(lightboxOpenExpression());
+    if (!href) return;
+    let state = null;
+    for (let i = 0; i < 10 && !state; i++) { await sleep(150); state = await page.evaluate(lightboxStateExpression()); }
+    if (!state) { row.warnings.push({ rule: "lightbox-open", msg: `dark: clicking ${href} opened no .gslide.current img within 1.5 s` }); return; }
+    row.errors.push(...lightboxBgFindings(state, "dark", href));
+    row.info.push(`lightbox ${href}: img ${state.bg}, media ${state.media}`);
+  } finally {
+    await page.evaluate(`(() => { const c = document.querySelector(".gclose"); if (c) c.click(); return true; })()`);
+    await sleep(450);
+  }
 }
 
 // ------------------------------------------------------------------------------------------ github preview
